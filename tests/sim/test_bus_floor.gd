@@ -41,7 +41,7 @@ func test_a_bill_on_the_floor_goes_where_the_bus_goes() -> void:
 
 func test_nobody_but_the_hero_takes_it() -> void:
 	var w := _riding()
-	w.add_vendor("hot_dog_stand", Vector2(-20, 0), 10.0)  # (so there is a grid and a town)
+	w.add_vendor("bakery", Vector2(-20, 0), 10.0)  # (so there is a grid and a town)
 	var d := w.add_drifter(Vector2(0.5, -1.0), 0.0)
 	var b := _drop(w, 10.0, Vector2(0.4, -1.0))
 	check(w.cash.nearest_loose(d.pos, 14.0, "district") == null, "a drifter right beside it does not see it as loose money in the street")

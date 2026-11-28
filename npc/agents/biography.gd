@@ -24,12 +24,10 @@ const HOPES := ["They want a room with a lock and a window.", "They are saving f
 const HERE := {"drifter": "Gets by on what the street gives.", "runner": "Pushes a cart between the bins and the stands.",
 	"attendant": "Takes in the town's empties at the bottle depot, and pays a dollar on each.",
 	"medic": "Patches people up at the first aid post.", "tent": "Keeps the tent city, and makes tents and barrels from scrap.",
-	"hostel": "Keeps the hostel, and makes tents and barrels from scrap.", "bakery": "Bakes the town's bread.",
-	"bake_shop": "Runs the bake shop.", "lemonade_stand": "Mixes lemonade from fountain water and what fruit the bins give up.",
-	"coffee_stop": "Runs the coffee stop.", "hot_dog_stand": "Sells hot dogs: a bun, and whatever the bins gave up.",
-	"burger_bar": "Runs the burger bar.", "scrap_camp": "Builds old skateboards out of scrap.",
-	"bike_camp": "Builds old bikes out of scrap.", "thrift_stall": "Stitches old coats from scrap.",
-	"clothing_shop": "Runs the clothing shop."}
+	"bakery": "Bakes the town's bread.", "lemonade_stand": "Mixes lemonade from fountain water and what fruit the bins give up.",
+	"scrap_camp": "Builds old skateboards and bikes out of scrap.", "thrift_stall": "Stitches old coats from scrap.",
+	"grain_farm": "Grows grain, and takes the town's compost.",
+	"cotton_farm": "Grows cotton, and takes the town's compost."}
 
 
 ## {id, hometown, was, fell, hope, here}: `id` an ID-card number, the rest lines of their story.
@@ -44,5 +42,11 @@ static func of(d: Drone, w: World) -> Dictionary:
 		"was": WAS[dice.randi() % WAS.size()],
 		"fell": FELL[dice.randi() % FELL.size()],
 		"hope": HOPES[dice.randi() % HOPES.size()],
-		"here": HERE.get(role, ""),
+		"here": _here(m, role),
 	}
+
+
+# What their work here is: what their business's level says of them, if it says, else by their role.
+static func _here(m: Machine, role: String) -> String:
+	var bio: String = m.def().ladder.at(m.level, "bio") if m != null else ""
+	return bio if bio != "" else HERE.get(role, "")

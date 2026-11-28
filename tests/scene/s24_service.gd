@@ -22,7 +22,7 @@ func run() -> void:
 		await _stand_by(cart.kerb_point())
 		check(qc.boardable() == "shuttle", "trip %d: by the shuttle the hero can get on" % (trip + 1))
 		var to := model.next_stop()
-		await qc.shuttle_service()
+		await qc.board()
 		check(model.state == Vehicle.State.ARRIVED and model.stop == to and model.pos.distance_to(model.line.stops[to].at) < 0.5 and p.controls_enabled, "it goes to the other end of its line: %s" % model.line.stops[to].name)
 
 	# The trams: the one that brought the hero goes on east; the one the other way goes back toward town.

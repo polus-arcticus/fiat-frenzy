@@ -49,9 +49,12 @@ func setup(w: World, p: PlayerController, h: Hud, s: InventoryScreen) -> Interac
 	aim = Aim.new(p, w)
 	name = "Interaction"
 	screen.buy_requested.connect(_on_buy)
+	screen.make_requested.connect(func(m: Machine, item: String):
+		var why := world.levels.switch_to(m, item)
+		screen.refresh("The %s is making %s now." % [m.display_name().to_lower(), item.replace("_", " ")] if why == "" else why))
 	screen.use_requested.connect(_on_use)
 	screen.unequip_requested.connect(func(item: String): screen.refresh(world.loadout.unequip(item).text))
-	screen.add_tent_requested.connect(func(tent: Machine): screen.refresh(world.commerce.put_up_tent(tent).text))
+	screen.add_tent_requested.connect(func(tent: Machine, role: String): screen.refresh(world.commerce.put_up_tent(tent, role).text))
 	screen.warm_requested.connect(func(tent: Machine): screen.refresh(world.commerce.warm_at(tent)))
 	_build_verbs()
 	return self

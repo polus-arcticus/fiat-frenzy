@@ -102,6 +102,23 @@ func _carry_on(v: Vehicle) -> void:
 ## by hand (else along the streets). If its way starts behind it, it first turns round to the left in a half circle `uturn` metres
 ## across (into the other lane; 0: it doesn't, the way is never behind it). False if it is already out, or there is none.
 func board(v: Vehicle, dest: Vector2, via: Array = [], direct := false, uturn := 0.0, flag := "") -> bool:
+	if not _set_off(v, dest, via, direct, uturn, flag):
+		return false
+	v.aboard = true
+	return true
+
+
+## `v` sets off for `dest` along the streets with nobody aboard (a taxi called to someone). False if it is already out, or there
+## is no way.
+func send(v: Vehicle, dest: Vector2, uturn := 0.0) -> bool:
+	if not _set_off(v, dest, [], false, uturn, ""):
+		return false
+	v.aboard = false
+	return true
+
+
+# Lays `v` its way to `dest` and starts it (see `board`).
+func _set_off(v: Vehicle, dest: Vector2, via: Array, direct: bool, uturn: float, flag: String) -> bool:
 	if v == null or v.state == Vehicle.State.DRIVING or not dest.is_finite():
 		return false
 	var route := PackedVector2Array([v.pos])
@@ -122,7 +139,6 @@ func board(v: Vehicle, dest: Vector2, via: Array = [], direct := false, uturn :=
 			route.append_array(_route(at, target))
 		at = target
 	var sp := v.spec()
-	v.aboard = true
 	v.dest = dest
 	v.flag = flag
 	v.then = PackedVector2Array()

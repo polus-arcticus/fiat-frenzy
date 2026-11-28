@@ -25,6 +25,8 @@ const JOIN := 1.0         # metres within which two ways' ends are the same poin
 
 ## What kind of dressing an area's tags make: "green", "pitch", "wood", or "" (water is OsmWater's).
 static func kind_of(tags: Dictionary) -> String:
+	if OsmFarms.kind_of(tags) != "":
+		return ""  # (an allotment garden is farm land, not park: OsmFarms)
 	if tags.get("leisure", "") in ["pitch", "playground"]:
 		return "pitch"
 	if tags.get("landuse", "") == "forest" or tags.get("natural", "") in ["wood", "scrub"]:

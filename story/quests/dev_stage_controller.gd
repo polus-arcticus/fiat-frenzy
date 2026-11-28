@@ -2,7 +2,7 @@
 ## without playing what comes before. It does not fake the state: it sets up what the story would have, and then plays the
 ## real rides (the quest controller's `fast` mode), so the world is as the game would have left it. Forward only: to go back,
 ## load a chapter checkpoint (SaveStore.CHAPTERS) or start again.
-## Reached from the pause menu (debug builds) and from the command line: `godot --path . -- --skip-intro --stage=gate`.
+## Reached from the quest log (debug builds) and from the command line: `godot --path . -- --skip-intro --stage=gate`.
 class_name DevStageController
 extends Node
 
@@ -75,11 +75,11 @@ func _step(id: String) -> void:
 			if not q.done("rode_tram"):
 				_by_the_tram(qc)
 				game.advance(0.2)
-				await qc.ride()
+				await qc.ride("tram_out")
 		"repaired":
 			if not q.done("repaired"):
 				w.sage.tell(Stories.FIRST)
-				q.farewell_to_sage()
+				q.happened("farewell sage")
 				for i in 3:
 					await get_tree().process_frame
 				_by_the_tram(qc)
@@ -87,20 +87,20 @@ func _step(id: String) -> void:
 			if not q.done("rode_on"):
 				_by_the_tram(qc)
 				game.advance(0.2)
-				await qc.ride_on()
+				await qc.ride("tram_on")
 		"inside":
 			if not q.done("cleared_gate"):
-				q.clear_gate()
+				q.hear("doorman")
 			if not q.done("rode_shuttle"):
 				var k: Vector3 = game.shuttle.kerb_point()
 				_put(Vector2(k.x, k.z))
 		"desk":
 			if not q.done("rode_shuttle"):
 				game.advance(0.2)
-				await qc.ride_shuttle()
+				await qc.ride("shuttle_first")
 		"lift":
 			if q.state.get(QuestBook.LETTER, "") != "done":
-				q.deliver()
+				q.hear("receptionist")
 			if w.cast.lift != null:
 				_put(w.cast.lift.exit_point())
 		"room":
@@ -114,7 +114,7 @@ func _step(id: String) -> void:
 
 ## Puts the hero at the tram's door, on its platform side.
 func _by_the_tram(qc: QuestController) -> void:
-	var view := qc.tram_view()
+	var view := qc.view_of(Scenario.TRAM_QUEST)
 	if view != null:
 		view.door_to_alight()
 		var k := view.kerb_point()

@@ -46,7 +46,7 @@ func _initialize() -> void:
 					down += 1
 					var name: String = w.events[i].split(" ", false, 1)[1].trim_suffix(" collapsed")
 					who[name] = who.get(name, 0) + 1
-				elif "built up" in w.events[i]:
+				elif "reached level" in w.events[i]:
 					who["day %d" % (day + 1)] = w.events[i].split(" ", false, 1)[1].left(60)
 			seen = w.events.size()
 			if day + 1 == 30:

@@ -9,7 +9,7 @@ User space: the hero's controls, screens and vehicles. The engine's rules are in
 | WASD, Shift, Space | move, run, jump |
 | hold left mouse | spray $1 bills (gift), or charge a contract (invest) |
 | scroll | switch gift / invest |
-| E | open a stand (trading), the tent city (its tents), a tram, bus or shuttle door |
+| E | open a stand (trading), the tent city (its tents), a tram, bus or shuttle door, the taxi or its stand |
 | Tab | your bag |
 | Q | talk |
 | F | on and off the bike |
@@ -17,6 +17,7 @@ User space: the hero's controls, screens and vehicles. The engine's rules are in
 | U | the money gun's upgrade tree |
 | V | first or third person |
 | M | the map |
+| J | the quest log (the story's) |
 | T | time speed |
 | F3 | the inspector |
 | Esc | close a screen, or free the mouse |
@@ -36,11 +37,20 @@ User space: the hero's controls, screens and vehicles. The engine's rules are in
 - **Invest**: hold to charge ($25 up to $250 a shot) and release a contract. One that reaches a business buys a share; anywhere
   else it is void. A runner (the cart pushers) is a business too: a share of one is a share of its $0.40 delivery fees, paid as it
   delivers. Its card (aim at it) says what they haul with, what the business is worth and how much of it you own.
-- **A bike for the runner**: give a cart runner enough ($60, on top of the $10 they keep back; the card counts it) and at dawn
-  they buy a pedal bike with a trailer: more than twice as fast, 40 units a load instead of 16, and out to bins up to 350 m
-  off (waste baskets and fountains), which is new supply for the stands.
-- Every dollar given is **experience**, for the receiver and for the hero: $50 to level 2, then 1.5× each level
-  (`engine/core/growth.gd`). A business levels with its owner: +25% production and more shelf.
+- **Levelling a business** (`engine/systems/levels.gd`; the table is in `docs/upgrade_trees.md`). Level 2 costs $50, each level
+  after ten times more.
+  1. **Give the owner the money.** Once they have the price, the materials' worth and $10 to live on, they pay by themselves.
+     Their card and stand screen say what it takes and what they have saved.
+  2. **The materials come in.** Runners bring them to the stand; the screen counts them ("waiting on 20 of 40 scrap").
+  3. **It levels up:** a new name and look, 25% more production, and something new it can make. Switch it under **Makes**. It
+     makes one thing at a time; what is already made stays for sale, each in its own slot.
+- **A bike for the runner:**
+  1. Take the **homeless camp** to level 2 ($50 and 20 scrap) and press **Old Bike** under **Makes**.
+  2. Give the **runner** $120 in all: $50 for their level 2, $60 for the bike, $10 to live on. They pay nothing until some camp
+     near can make bikes. They then walk over, buy one and hitch a trailer to it: more than twice as fast, 40 units a load
+     instead of 16, and out to bins up to 350 m off, which is new supply for the stands.
+- Every dollar given is also **experience**, for the person receiving it and for the hero: $50 to level 2, then 1.5× each level
+  (`engine/core/growth.gd`). That is your own level, and passersby's; a business owner shows their business's level.
 - The heroes together own at most **49%** of any business (`engine/core/equity.gd`).
 - Bills never end up where nobody can reach them: one that lands in a building is put on the nearest open ground
   (`Navigation.nearest_open`).
@@ -109,12 +119,17 @@ New Game opens the landing picker, as in Planet Crafter.
 - **The tent city** opens on the same trading screen as any stand:
   - **For sale:** its keeper's tents ($15) and barrel fires ($5), made from scrap; right-click to buy one into the bag. Sold out,
     they show greyed.
-  - **Wants:** scrap, for the wares and for building it up into a hostel.
+  - **Wants:** scrap, for the wares and, once its keeper has paid for level 2, for the hostel.
   - **A third panel, "Who lives here":**
     - an ID card for each resident (`user/view/ui/id_card.gd`): name, ID number, tent number, level, role, hometown, since when,
       and whether they're home, out or in care;
     - click a card to open out their story (`npc/agents/biography.gd`, the same every time for the same person);
-    - **Put up a tent** ($15 of your cash, to its keeper: someone new comes to live in it), and **Sit by the barrels** to warm up.
+    - what the town is missing ("Nobody brings: drink, care") and who is on the way;
+    - **Put up a tent for** one of eight workers ($15 of your cash, to its keeper): depot attendant, medic, cart runner,
+      lemonade seller, baker, thrift seller, camp keeper or farmer. Each button says what they bring, or why they can't come
+      (already here, no room, no farm land within walking reach). The tent city holds you to seven besides its keeper until it
+      is a hostel, so choose;
+    - **Sit by the barrels** to warm up.
 - **Right-click in the bag** does what the item is for (`ItemDef.use`, one rule): gear is equipped, food and drink are had, a tent
   or a barrel fire is put down. Anything else is only carried.
 - **Putting things down** (`user/hero/placing.gd`, `placement_controller.gd`), as in Planet Crafter: the bag closes and a ghost
@@ -122,11 +137,27 @@ New Game opens the landing picker, as in Planet Crafter.
   needs open ground, clear of stands, fires and tent rows. Left click puts it down; right click or Esc puts it back. The gun is
   held meanwhile.
   - A **barrel fire** is lit there: anyone near it warms up.
-  - A **tent** founds a tent city of its own at tier 0 (`Lodging.found`), its open end toward you, kept by a newcomer who lives
-    in it. Put up more tents there (E at it) and others come, as at any tent city.
+  - A **tent** founds a tent city of its own at level 1 (`Lodging.found`), its open end toward you, kept by a newcomer who lives
+    in it. Put up more tents there (E at it) and choose who comes, as at any tent city.
 - **The map** (M): the whole district, places known, the goal, and the hero. It works from a seat.
-- **The pause menu** (Esc): save, chapters, the developer jumps.
+- **The pause menu** (Esc): resume, the quest log, save, quit. The sim waits.
+- **The quest log** (J, or from the pause menu; the story only): the quests you know of, each with the steps done and the one in
+  hand, and the tutorial's goals; beside them, going back to a chapter and, in a debug build, the developer jumps. The sim waits.
 - Screens never switch the controls or the mouse themselves: they register with `ScreenStack`, which does.
+
+## Farms
+
+- A farm grows **in harvests**. Winter wheat takes 3 game days (30 minutes), cotton under glass 2. Between harvests the shelf
+  only empties.
+- **The farmer does the work**: sowing, feeding or tending, and harvest. They walk the rows between eating and drinking. No
+  farmer on their feet, no harvest.
+- **Watch the field:** the bed behind the stand shows the plants at each stage, and an open field changes colour (bare soil,
+  green, gold; cotton flowers and white bolls).
+- **The stand screen** has the crop's calendar: each stage with when it really happens, what the crop is waiting for, how long
+  to harvest, and a fact.
+- **Q at a farmer** (story): they tell you what is happening to the crop now.
+- **Compost** (leftovers), brought by runners, adds 2 to a harvest for each load.
+- **Level 2** ($50 and 60 scrap) is a tractor: the work goes four times as fast.
 
 ## The hero (`user/hero/`)
 
@@ -137,6 +168,13 @@ When a bar reaches 0 the hero collapses. The ambulance takes them to the medical
 cash (`user/hero/collapse_controller.gd`).
 
 ## Vehicles
+
+**The taxi** (the story's, once the letter is delivered): an ivory car that waits on the road by the bank's gate, for now
+running to the farm town at Im Bärengarten and back.
+- **E** at the car or its stand takes you to the other stand. Free for now.
+- At a stand it is away from, **E** calls it: it drives over empty, and the prompt counts it down.
+- The ride is about two minutes, warm, and the town carries on: that is about five hours of game time (**T** speeds it up).
+  Set off in the afternoon and you arrive after dark.
 
 Rides are **gear**: they live in the loadout (below), so F or B gets on wherever the hero stands.
 - **The bike** (`user/bike/`): $3,000 at the shop; about 2.4× walking; no sprint, jump or gun.
@@ -179,9 +217,10 @@ of walking by day (`Cold.DAY_BLOCKS`, a block being 110 m: about 49 s) and **thr
 - A barrel fire fills the bar in a few seconds, standing beside it. At night you must be within about 3 m to gain on the cold.
 - Shops, the sage's house, a tram or bus and the bank's shuttle are warm inside.
 - The feed warns you when the bar falls past 40%. At 0 you collapse (and are robbed).
-- Fires: every atom has one by its market (in the story, the station forecourt's and the bank's market's), and one stands on the
-  bank's plaza by the entrance. The tent keeper sells more, for the hero to put down. (The street fires, every 60 m, went with
-  the hand-made market: the hero's cold, tuned against them, is open: docs/review.md.)
+- Fires: every town has one by its tent city, one stands on the bank's plaza by the entrance, and in the story they line the
+  road from the bank to the farm town, one every 300 m at most. The tent keeper sells more, for the hero to put down. (The
+  station's street fires, every 60 m, went with the hand-made market: the hero's cold, tuned against them, is open:
+  docs/review.md.)
 
 ## What the hero sees
 

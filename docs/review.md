@@ -1,6 +1,6 @@
-# Code review (2026-11-25)
+# Code review (2026-11-25, brought up to date 11-27)
 
-About 38,000 lines: the four spaces 24,500 (engine 10,200, npc 2,200, user 8,800, story 3,200), tests 9,100, tools 4,700. What holds
+About 41,100 lines: the four spaces 26,400 (engine 11,400, npc 2,600, user 9,100, story 3,200), tests 10,000, tools 4,700. What holds
 up, how the code is split, what is still owed. How it got here is in the git history (the reviews of 11-18 and 11-23, and the
 refoundation of 11-25: tests, the economy as data, the atom's founders, the transport, the story on the atom).
 
@@ -38,23 +38,28 @@ Frankfurt's streets). What is still owed is listed in the test; a new debt fails
 
 1. **The hero's cold** (Cold) was tuned against fires every 60 m down Kaiserstraße, gone with the hand-made market: away from the
    market's one fire it is harsh. The scene suite hardens the hero. A decision for the story.
-2. **A full town is flat**, not weakly growing: no business builds up with money in a season. Wants a lever (docs/balance.md).
+2. **A full town is flat**, not weakly growing: no business levels in a season without the hero. Wants a lever (docs/balance.md).
 3. **The story reads the economy's internals** (`Tutorial`, `Quests`: `Machine.working`, `Ledger`, `Residence`): a small read-only
    facade would let them change apart.
 4. **`GameController` wires the story by hand** (`scenario != null` branches): a story bootstrap could take them.
 5. **`Snapshot.DERIVED` names fields as strings.** A leading underscore could mark them instead.
-6. **`tools/` is one drawer** of about 70 scripts; captures move onto `CaptureTool` as they are touched (most already take the
-   story's town grown: `--grown`).
-7. Parked, kept with their tests in the slow tier: merging saves (co-op), dormant zones, crossing between tiles.
+6. **`tools/` is one drawer** of about 75 scripts; captures move onto `CaptureTool` as they are touched (most already take the
+   story's town grown: `--grown`). All of them compile; not all have been run lately.
+7. Parked, kept with their tests in the slow tier: merging saves (co-op), dormant zones, crossing between tiles. The Red Cross
+   van is reached only through `Cluster.build` (benches and tests).
 8. **Logistics at scale: the horizon.** Planet Crafter's autocrafter (every recipe automated, machines pull their inputs) meets
-   Factorio's logistic network (requesters and providers with priorities, carriers dispatched to the best match). Today each idle
-   runner scans every source against every shop (`Hauling.haul_job`: roughly cubic in a zone, `bench_zones`), greedy and tuned by
-   hand (`need × 10 − distance`, `MIN_LOAD`). Before the second or third supply chain: a board of requests and offers, matched in
-   batches (sorted once by value, greedy, no reuse), distances cached per source (Dijkstra over the road graph, refreshed with
-   navigation), and urgency as data on the request. Walking stays as it is.
+   Factorio's logistic network (requesters and providers with priorities, carriers dispatched to the best match). The first step
+   is in: the freight board (`FreightBoard`, docs/ENGINE.md §4.4), matched greedily, one runner at a time, by hand-tuned value
+   (`need × 10 − distance`, `MIN_LOAD`). Still to come if a zone must hold more than some 100 people: the idle planning less often
+   than every tick, matching in batches, distances cached per source, urgency as data on the request.
+9. **Two town builders.** `TileLanding` and `Scenario` each build their world; the shared builder planned for the refoundation
+   was not made.
+10. **Two kinds of objective.** Quests are data (`QuestBook`); the tutorial's goals are closures of their own.
+11. **The city is one mesh a material**, kilometres wide, so nothing out of sight is culled: the story town draws 6.4 million
+    triangles a frame, 15 fps on an integrated GPU (tiles: 50 to 65). Left until the procedural meshes are redone.
 
 ## Tests
 
-`tools/test.sh` runs the sim, story, scene and intro suites at once in about 27 s; the scene suite sets the pace. The slow tier
+`tools/test.sh` runs the sim, story, scene and intro suites at once in about 43 s; the scene suite sets the pace. The slow tier
 (`test_slow_*`, `tools/test.sh slow`) holds the long simulations and the parked machinery. `tests/expected_checks.json` counts
-both. Known broken tools, untouched for a while: `capture_skate.gd`, `fetch_relief.gd`.
+both.

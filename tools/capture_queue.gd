@@ -1,4 +1,4 @@
-## Windowed screenshots of a queue at the hot dog stand.
+## Windowed screenshots of a queue at the bakery.
 ##   godot --path . --script tools/capture_queue.gd -- <output dir>
 extends SceneTree
 
@@ -28,13 +28,13 @@ func _run(game: Node, dir_out: String) -> void:
 	for i in 20:
 		await physics_frame
 	var w: World = game.world
-	var hot: Drone = game.scenario.cast.hot_dog
-	var m := w.machine_of(hot)
+	var seller: Drone = game.scenario.cast.bakery
+	var m := w.machine_of(seller)
 	m.working = true
 	m.output.add(m.item, 20)
 	m.refresh()
 	for i in 10:
-		var d := w.add_drifter(hot.pos + m.front * (12.0 + i * 0.7), 30.0)
+		var d := w.add_drifter(seller.pos +m.front * (12.0 + i * 0.7), 30.0)
 		d.bars.hunger = 0.05
 		game.add_drone_view(d)
 	game.advance(9.0)

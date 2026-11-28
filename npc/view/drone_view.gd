@@ -25,7 +25,8 @@ var _anim: AnimationPlayer
 var _label: Label3D
 var _bars: BarsRig
 var _cart: Node3D = null  # what a runner hauls with (CartView, or BikeTrailerView), for the rig they had when it was made...
-var _rig := -1            # ...which rig that is (Runner.TIERS)
+var _rig := -1            # ...the level it was made for (Runner.LADDER)
+var _tractor: TractorView  # a farmer's tractor, while they work the land with one
 var _bubble: Bubble
 var _aura: AuraView
 var _last_level := 1
@@ -83,7 +84,7 @@ func setup(d: Drone, w: World) -> DroneView:
 	Look.pick_area(self, _capsule(), Vector3(0, 0.9, 0), LAYER_NPC, "drone", d)
 	position = Ground.at(d.pos)
 	_last = position
-	_last_level = d.growth.level
+	_last_level = w.levels.shown(d)
 	for m in w.machines:
 		if m.shelter != null:
 			_tent_shelters.append(m.shelter)
@@ -92,16 +93,33 @@ func setup(d: Drone, w: World) -> DroneView:
 
 ## A runner's cart or bike, made again when they have traded up; a rider sits up over the pedals.
 func _rig_up() -> void:
-	if drone.runner == null or drone.runner.tier == _rig:
+	if drone.runner == null or drone.runner.rank.level == _rig:
 		return
-	_rig = drone.runner.tier
+	_rig = drone.runner.rank.level
 	if _cart != null:
 		_cart.queue_free()
-	var bike: bool = drone.runner.rig().id != "cart"
+	var bike: bool = drone.runner.rig().look == "bike"
 	_cart = BikeTrailerView.new() if bike else CartView.new()
 	add_child(_cart)
 	_model.position = Vector3(0, BikeTrailerView.SADDLE, -0.2) if bike else Vector3.ZERO  # (the model faces +Z here)
 	_model.rotation.x = BikeTrailerView.LEAN if bike else 0.0
+
+
+## A farmer's tractor, once their farm has one (level 2): under them while they work the land, fitted for the work in hand.
+func _farm_rig() -> void:
+	var m := world.machine_of(drone)
+	if m == null or m.crop == null:
+		return
+	var tool: String = m.crop.now(m).get("tool", "") if m.level > 1 and drone.job.get("for", "") == "field" and drone.care == "" else ""
+	if tool == (_tractor.tool if _tractor != null else ""):
+		return
+	if _tractor != null:
+		_tractor.queue_free()
+		_tractor = null
+	if tool != "":
+		_tractor = TractorView.new(tool)
+		add_child(_tractor)
+	_model.position = Vector3(0, TractorView.SEAT, 0.35) if tool != "" else Vector3.ZERO
 
 
 func _capsule() -> CapsuleShape3D:
@@ -128,7 +146,7 @@ func _process(delta: float) -> void:
 	elif drone.face_to.is_finite() and drone.pos.distance_to(drone.face_to) > 0.1:  # standing still, looking at something
 		var to := drone.face_to - drone.pos
 		rotation.y = lerp_angle(rotation.y, atan2(-to.x, -to.y), 1.0 - exp(-6.0 * delta))
-	if drone.growth.level > _last_level:
+	if world.levels.shown(drone) > _last_level:
 		_celebrate()
 	_model.visible = (drone.sheltered_in == null or not (drone.sheltered_in in _tent_shelters)) and drone.care != "carried"
 	_bars.refresh(drone, _model.visible and drone.kind != "sage", get_viewport().get_camera_3d())
@@ -141,6 +159,7 @@ func _process(delta: float) -> void:
 		_label.text = _caption()
 		_label.visible = _model.visible
 		_rig_up()
+		_farm_rig()
 		if _cart != null:
 			_cart.refresh(drone)
 
@@ -161,11 +180,11 @@ func _lie_down(delta: float) -> void:
 		rotation.y = lerp_angle(rotation.y, atan2(-front.x, -front.y) + PI, k)  # head toward the street end
 
 
-## The bar filled: a burst of gold and "LEVEL UP!" floating up over their head.
+## They reached a level: a burst of gold and "LEVEL UP!" floating up over their head.
 func _celebrate() -> void:
-	_last_level = drone.growth.level
+	_last_level = world.levels.shown(drone)
 	var root_node := get_parent()
-	var l := Look.label3d(root_node, "LEVEL UP!  Lv %d" % drone.growth.level, global_position + Vector3(0, 3.2, 0), 44, 80.0)
+	var l := Look.label3d(root_node, "LEVEL UP!  Lv %d" % _last_level, global_position + Vector3(0, 3.2, 0), 44, 80.0)
 	l.modulate = Color(1.0, 0.9, 0.4)
 	var tw := l.create_tween()
 	tw.set_parallel(true)
@@ -191,8 +210,12 @@ func _pick_animation() -> String:
 		return "Walk" if _speed > 0.3 else "Idle"
 	if drone.kind == "vendor":
 		var m := world.machine_of(drone)
+		if _tractor != null:
+			return "Idle"  # (driving)
 		if walking:
 			return "Walk"
+		if drone.job.get("for", "") == "field":
+			return "Search"  # (bent to the ground)
 		return "Hammer" if m != null and m.working and m.stock() < m.capacity() / 2 else ("Search" if m != null and not m.working else "Idle")
 	if walking:
 		return "Shamble"
@@ -214,10 +237,10 @@ func _caption() -> String:
 	elif drone.sheltered_in != null:
 		line = "warming up"
 	elif not wants.is_empty():
-		line = {"food": "hungry", "drink": "thirsty", "warmth": "cold", "repair": "wants to fix the stand", "restock": "needs stock", "haul": "making deliveries"}.get(wants[0], "")
+		line = {"food": "hungry", "drink": "thirsty", "warmth": "cold", "repair": "wants to fix the stand", "restock": "needs stock", "rig": "off to buy a better rig", "haul": "making deliveries", "field": "working the land"}.get(wants[0], "")
 	var head := drone.label if drone.label != "" else drone.kind
 	if drone.kind != "sage" and (drone.kind != "drifter" or drone.growth.level > 1):
-		head += "  ·  Lv %d" % drone.growth.level
+		head += "  ·  Lv %d" % world.levels.shown(drone)
 	var job := world.profession_of(drone)  # (what they do, under their name)
 	if job != "":
 		head += "\n" + job

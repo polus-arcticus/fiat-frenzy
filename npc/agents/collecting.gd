@@ -13,7 +13,7 @@ extends RefCounted
 ## A resident with less than this goes collecting (a few days' food and drink, about $7 a day): the deposit is for who is short,
 ## not the town's savings. (The welfare office's net was cut off at the same line: Deposit.)
 const ENOUGH := 25.0
-const CARRY := 20    # bottles one carries by hand, a bag's worth (a runner's takes what their rig holds: Runner.TIERS)
+const CARRY := 20    # bottles one carries by hand, a bag's worth (a runner's takes what their rig holds: Runner.LADDER)
 const MIN_PICK := 2  # a bin with fewer isn't worth the walk ($2: at 4 a broke medic lost every race to the trickle)
 const ITEM := "recyclables"
 const NEVER := ["player"]  # (the hero. Whoever stands behind a counter, the depot's attendant or the story's clerks, is aloof)
@@ -53,9 +53,8 @@ func _sells_to_the_town(m: Machine) -> bool:
 ## Can `d` pay for a runner's load of each input the runners bring their stand? (If not, the stand will run dry: the bottles are
 ## what pays for it.)
 func _can_restock(d: Drone, m: Machine) -> bool:
-	var def := Catalog.machine(m.kind)
 	for raw in m.recipe:
-		if def.fetched_by(raw) == "runner" and _w.logistics.hauling.affordable(d, raw) < Hauling.MIN_LOAD:
+		if m.fetched_by(raw) == "runner" and _w.logistics.hauling.affordable(d, raw) < Hauling.MIN_LOAD:
 			return false
 	return true
 
@@ -76,8 +75,9 @@ func job(d: Drone) -> Dictionary:
 		return {"for": "collect", "stage": "redeem", "target": depot, "item": ITEM, "qty": n}
 	var best: WasteBin = null
 	var near := INF
+	var claimed := _claimed(d)
 	for bin in _w.zones.bins_in(d.zone):
-		if bin.item != ITEM or bin.output.count(ITEM) - _inbound(bin, d) < MIN_PICK:
+		if bin.item != ITEM or bin.output.count(ITEM) - int(claimed.get(bin, 0)) < MIN_PICK:
 			continue
 		var gap := d.pos.distance_to(bin.pos)
 		if not _w.needs.would_last(d, _w.walking.effort([d.pos, bin.pos, depot.pos])):  # (metres on the flat: hills count)
@@ -87,7 +87,7 @@ func job(d: Drone) -> Dictionary:
 			best = bin
 	if best == null:
 		return {}
-	var qty := mini(best.output.count(ITEM) - _inbound(best, d), mini(capacity(d), needed(d)))
+	var qty := mini(best.output.count(ITEM) - int(claimed.get(best, 0)), mini(capacity(d), needed(d)))
 	return {"for": "collect", "stage": "pickup", "target": best, "item": ITEM, "qty": qty}
 
 
@@ -102,13 +102,14 @@ func capacity(d: Drone) -> int:
 	return int(d.runner.rig().load) if d.runner != null else CARRY
 
 
-## Bottles others are already on their way to take from `bin`.
-func _inbound(bin: WasteBin, except: Drone) -> int:
-	var n := 0
-	for o in _w.zones.drones_in(bin.zone):
-		if o != except and not o.job.is_empty() and o.job["for"] == "collect" and o.job.stage == "pickup" and is_same(o.job.target, bin):
-			n += int(o.job.qty)
-	return n
+## Bottles others than `except` are already on their way to take, bin by bin (counted once for the search, whatever the
+## number of bins).
+func _claimed(except: Drone) -> Dictionary:
+	var out := {}
+	for o in _w.zones.drones_in(except.zone):
+		if o != except and not o.job.is_empty() and o.job["for"] == "collect" and o.job.stage == "pickup":
+			out[o.job.target] = int(out.get(o.job.target, 0)) + int(o.job.qty)
+	return out
 
 
 ## At the bin: take the bottles, and set off for the depot. At the depot: hand them in, and be paid.

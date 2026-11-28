@@ -22,7 +22,8 @@ func test_maslow_demands() -> void:
 	d.bars = Fixtures.bars(1.0, 1.0, 1.0)
 	d.wallet = 500.0
 	check(w.needs.demands(d).is_empty(), "covered: nothing, however much money it has")
-	var v := w.add_vendor("hot_dog_stand", Vector2(5, 0), 30.0, false)
+	Fixtures.add_snack_bar()
+	var v := w.add_vendor("snack_bar", Vector2(5, 0), 30.0, false)
 	v.bars = Fixtures.bars(1.0, 1.0, 1.0)
 	check(w.needs.demands(v).is_empty(), "a vendor with a broken stand and too little to fix it: nothing")
 	v.wallet = 60.0
@@ -33,12 +34,13 @@ func test_maslow_demands() -> void:
 	var stand := w.machine_of(v)
 	stand.working = true
 	v.bars = Fixtures.bars(1.0, 1.0, 1.0)
-	check(w.needs.demands(v) == ["restock"], "once it works, a stand with two buns in hand wants more bread (protein is delivered, not fetched)")
+	check(w.needs.demands(v) == ["restock"], "once it works, a stand with two loaves in hand wants more bread (leftovers are delivered, not fetched)")
 	stand.input.add("bread", 1)
 	check(w.needs.demands(v).is_empty(), "with three in hand it runs")
 	stand.input.take("bread", 3)
 	v.bars = Fixtures.bars(1.0, 0.3, 1.0)
 	check(w.needs.demands(v) == ["drink", "restock"], "and a thirsty vendor drinks before restocking")
+	Fixtures.remove_snack_bar()
 
 
 func test_most_pressing_need_goes_first() -> void:

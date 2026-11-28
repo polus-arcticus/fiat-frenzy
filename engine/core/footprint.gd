@@ -55,12 +55,15 @@ var parts: Array[Part] = []
 var enclosure: Part = null  # a tent's inside
 var hull: Part = null       # a tent's whole outline: what to go round (its walls only hold you once you are close)
 var door := Vector2.ZERO    # outside its open front
-var _at := Vector2.ZERO
+## A circle that holds every part, swelled: a move that stays outside it touches none of them (so most solids in a street
+## need no closer look: Walking).
+var centre := Vector2.ZERO
+var reach := 0.0
 var _front := Vector2(0, 1)
 
 
 func _init(at: Vector2, front: Vector2) -> void:
-	_at = at
+	centre = at
 	_front = front
 
 
@@ -79,7 +82,7 @@ static func of(kind: String, at: Vector2, front: Vector2) -> Footprint:
 
 ## World position of the spot (x, z) in this thing's frame.
 func world_at(lx: float, lz: float) -> Vector2:
-	return _at + Vector2(-_front.y, _front.x) * lx - _front * lz
+	return centre + Vector2(-_front.y, _front.x) * lx - _front * lz
 
 
 func box(lx: float, lz: float, hx: float, hz: float) -> Part:
@@ -88,6 +91,7 @@ func box(lx: float, lz: float, hx: float, hz: float) -> Part:
 	p.half = Vector2(hx, hz)
 	p.ax = Vector2(-_front.y, _front.x)
 	parts.append(p)
+	reach = maxf(reach, p.c.distance_to(centre) + (p.half + Vector2(BODY, BODY)).length())
 	return p
 
 
@@ -96,6 +100,7 @@ func circle(lx: float, lz: float, radius: float) -> void:
 	p.c = world_at(lx, lz)
 	p.r = radius
 	parts.append(p)
+	reach = maxf(reach, p.c.distance_to(centre) + radius + BODY)
 
 
 ## Two side walls and a back wall, open at the front (z0 is the open end, z1 the back).

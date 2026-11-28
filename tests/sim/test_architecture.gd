@@ -112,7 +112,7 @@ func test_the_engine_runs_without_the_hero_or_the_story() -> void:
 		w.tick(1.0)
 	check(Fixtures.sold(w, "atom") > 0 and is_equal_approx(w.total_money(), w.ledger.printed), "an atom trades on it, the money accounted for (%d sold in two minutes)" % Fixtures.sold(w, "atom"))
 	var data: Dictionary = JSON.parse_string(JSON.stringify(Snapshot.new(w).capture()))
-	check(not data.systems.has("gun") and data.systems.has("trades"), "and it saves only what it has")
+	check(not data.systems.has("gun") and data.systems.has("lodging"), "and it saves only what it has")
 
 
 func test_every_script_is_in_one_of_the_four_spaces() -> void:
@@ -126,7 +126,7 @@ func test_every_script_is_in_one_of_the_four_spaces() -> void:
 ## the clock and names; and for views, Ground (the height of the street's surface, that every view stands its things on).
 const WORLD_DIRS := ["res://engine/map/", "res://engine/view/world/"]
 const ECONOMY_DIRS := ["res://engine/entities/", "res://engine/deposit/", "res://engine/salvage/", "res://engine/lodging/", "res://engine/relief/", "res://npc/agents/", "res://npc/medical/"]
-const ECONOMY_CORE := ["Equity", "Catalog", "Cluster", "Atom", "Stacks", "Shelter", "Growth", "MachineDef", "ItemDef", "Inventory", "Pricing", "Wealth", "Levels", "Trades", "Heating", "Ledger", "TileSummary"]
+const ECONOMY_CORE := ["Equity", "Catalog", "Cluster", "Atom", "Stacks", "Shelter", "Growth", "MachineDef", "ItemDef", "Inventory", "Pricing", "Wealth", "Levels", "Ladder", "LevelDef", "Rank", "Heating", "Ledger", "TileSummary"]
 const SHARED := ["Ground"]
 ## Where they still meet, to be undone (docs/review.md): each "file uses Class".
 const CONCERN_DEBT := [

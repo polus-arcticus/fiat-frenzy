@@ -13,6 +13,8 @@ const INK := Color(0.16, 0.14, 0.2)
 const PAPER := Color(0.93, 0.9, 0.8)
 const BUILDING := Color(0.74, 0.69, 0.6)
 const WATER := Color(0.62, 0.76, 0.84)
+const FARMS := {"grain": Color(0.90, 0.80, 0.50), "cotton": Color(0.77, 0.69, 0.60), "allotment": Color(0.70, 0.78, 0.55),
+	"glasshouse": Color(0.78, 0.86, 0.88)}
 const MIN_SCALE := 0.12  # pixels per metre
 const MAX_SCALE := 5.0
 const START_SCALE := 1.6
@@ -30,6 +32,7 @@ var _district: Dictionary
 var _roads: ArrayMesh
 var _buildings: ArrayMesh
 var _water: ArrayMesh
+var _farms: ArrayMesh
 var _names: Array = []  # [{text, pos, major}]
 var _root: Control
 var _scale := START_SCALE
@@ -179,6 +182,15 @@ func _build_meshes() -> void:
 			wv.append(Vector3(poly[i].x, poly[i].y, 0))
 			wc.append(WATER)
 	_water = _mesh(wv, wc)
+	var fv := PackedVector3Array()  # the farm land (OsmFarms), under everything built
+	var fc := PackedColorArray()
+	for farm in _district.get("farms", []):
+		var field: PackedVector2Array = farm.poly
+		var col: Color = FARMS[farm.crop if farm.kind == "field" else farm.kind]
+		for i in Geometry2D.triangulate_polygon(field):
+			fv.append(Vector3(field[i].x, field[i].y, 0))
+			fc.append(col)
+	_farms = _mesh(fv, fc)
 	var bv := PackedVector3Array()
 	var bc := PackedColorArray()
 	for b in _district.buildings:
@@ -217,6 +229,7 @@ func _draw_map() -> void:
 	var size := _root.size
 	_root.draw_rect(Rect2(Vector2.ZERO, size), PAPER)
 	_root.draw_set_transform(size * 0.5 - _center * _scale, 0.0, Vector2(_scale, _scale))
+	_root.draw_mesh(_farms, null)
 	_root.draw_mesh(_water, null)
 	_root.draw_mesh(_roads, null)
 	_root.draw_mesh(_buildings, null)

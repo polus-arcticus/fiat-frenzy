@@ -1,7 +1,7 @@
 ## Putting things down in the street, as in Planet Crafter: a tent or a barrel fire from the hero's bag (ItemDef.use "place").
 ## These are the rules; the ghost that shows where it would go is PlacementController's.
 ##   a barrel fire   becomes a barrel fire there: anyone near it warms up (see Cold, Needs)
-##   a tent          founds a tent city of its own at tier 0, with a newcomer who keeps it (Lodging.found)
+##   a tent          founds a tent city of its own at level 1, with a newcomer who keeps it (Lodging.found)
 ##   a camp kit      only in a park (World.parks): a homeless camp with its own fire, a newcomer keeping it (Camp.found)
 ## It goes only where someone could stand: on open ground (not in a wall or a stand: Navigation.blocked), no steeper than
 ## MAX_GRADE (World.landform), within REACH of the hero, and not on top of anything else that stands in the street.

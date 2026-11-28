@@ -24,7 +24,7 @@ func test_a_newcomer_has_a_date() -> void:
 	w.begin_play()
 	check(w.zones.drones_in("atom").all(func(d): return d.arrived_at < 0.0), "the atom's people were there from the start")
 	city.residence.tents_cap = city.residence.tents + 1  # (an atom's tent city is full for its tier: room for one more)
-	w.lodging.add_tent(city)
+	w.lodging.add_tent(city, "runner")
 	Fixtures.run(w, int(Lodging.ARRIVE_EVERY) + 2)
 	var new: Array = w.lodging.housed(city).filter(func(d): return d.arrived_at >= 0.0)
 	check(new.size() == 1, "a newcomer's card says when they came (%s)" % [new.map(func(d): return IdCard._when(d.arrived_at))])

@@ -20,7 +20,7 @@ const BARS := {
 	"warmth": {"cls": "warmth", "seconds": 0.0, "eaten": false},  # (fires and tent beds, by the clock and the clothes: Needs)
 }
 const NEEDS := ["hunger", "thirst", "warmth"]  # (BARS' keys, in order: a constant, so anything may name it)
-const RESERVE := 10.0  # dollars an agent keeps back for groceries before it spends on stock, repairs or building up
+const RESERVE := 10.0  # dollars an agent keeps back for groceries before it spends on stock, repairs or a level
 ## How two saves of the same drone combine (see Merge): what each save added to these is added up; anything not listed is
 ## taken from the host's save.
 const MERGE := {"wallet": "sum", "rep": "max"}

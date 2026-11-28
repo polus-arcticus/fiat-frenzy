@@ -18,6 +18,7 @@ static func register() -> void:
 	_key("view", KEY_V)
 	_key("board", KEY_B)
 	_key("gun_tree", KEY_U)
+	_key("quest_log", KEY_J)
 	_keys("skip", [KEY_ENTER, KEY_SPACE])
 	_key("speed", KEY_T)
 	_key("help", KEY_F1)

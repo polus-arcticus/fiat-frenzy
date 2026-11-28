@@ -3,14 +3,14 @@
 A first-person game about money, set in Frankfurt's abandoned station district (the Bahnhofsviertel, from OpenStreetMap).
 Everyone left is broke, hungry and cold, and the hero has a money gun that cannot be put down. Gift money and people buy food,
 fix their stands and get by. Invest and you own a share of what they make. The town is a Planet Crafter-style automation with
-people as the drones, and it grows: every business is a trade that its owner builds up, tier by tier. The undertone is that the
+people as the drones, and it grows: every business is a trade that climbs levels, with money and materials. The undertone is that the
 gun is a curse (see `docs/story.md`).
 
 ## Where to read
 
 | doc | what |
 |---|---|
-| [docs/ENGINE.md](docs/ENGINE.md) | **the rules of the simulation**: agents, assets, trades and tiers, needs, prices, money, zones, saves (start here) |
+| [docs/ENGINE.md](docs/ENGINE.md) | **the rules of the simulation**: agents, assets, levels, needs, prices, money, zones, saves (start here) |
 | [docs/balance.md](docs/balance.md) | what the benches measured, and the fixes they led to |
 | [docs/upgrade_trees.md](docs/upgrade_trees.md) | every trade's ladder, built and to come |
 | [docs/player.md](docs/player.md) | the controls, the gun, the screens and the vehicles |
@@ -69,13 +69,13 @@ features have their own folders (`user/gun/`, `story/sage/`), with model, view a
 (it builds the app). Everywhere else, the user space reaches the story only through shapes the user space defines:
 - `Objectives`, which the tutorial fills in;
 - `InteractionController.add_verb`, which the story's talks use (`StoryVerbs`);
-- `PauseScreen.stages`, which is handed the developer jumps.
+- `PauseScreen.has_log` and its `log_requested`, which the story's quest log answers.
 
 The world holds the story's scripted cast (`World.cast`, a story `Cast`) without looking inside.
 
 **Conventions that keep it honest.**
-- **Each fact is defined once.** Prices, rates and costs live in the Catalog (`engine/core/catalog.gd`); trades and their tiers in
-  `Catalog.TRADES`; how a field merges in its class's `MERGE` table.
+- **Each fact is defined once.** Prices, rates and costs live in the Catalog (`engine/core/catalog.gd`); each business's levels in its
+  ladder (`MachineDef.ladder`, `Runner.LADDER`); how a field merges in its class's `MERGE` table.
 - **Money is conserved.** It enters only by the gun, the seed or the deposit on bottles, all counted in `Ledger.printed`. Every test
   that moves money checks `total_money == ledger.printed`.
 - **Everything has a uid** (`World.mint`): `<zone>#n` while the map is seeded, `<author>/n` in play. References are uids, so
@@ -96,7 +96,7 @@ The world holds the story's scripted cast (`World.cast`, a story `Cast`) without
 ## Tests
 
 	tools/test.sh                    # everything, about 26 s (the scene suite; the sim shards take under 10): all at once
-	tools/test.sh sim --only=trades  # the sim tests whose name contains "trades", in one process
+	tools/test.sh sim --only=levels  # the sim tests whose name contains "levels", in one process
 	tools/test.sh scene | intro      # one suite
 	tools/test.sh slow               # the slow tier (test_slow_*), about 5 s
 	godot --headless --path . --script tests/run.gd -- [--only=x] [--verbose] [--update-manifest] [--shard=i/n] [--slow]
@@ -105,7 +105,7 @@ The world holds the story's scripted cast (`World.cast`, a story `Cast`) without
   calling `check(ok, what)`, with the builders in `tests/support/fixtures.gd`. The runner reseeds the RNG before each test, so any
   test can run alone, and prints each one's time.
 - **The slow tier**: a method named `test_slow_*` runs only with `--slow`. It holds the long simulations (a season, a hostel built
-  of scrap) and the machinery the game does not call yet (merging saves, dormant towns in summary, crossing between tiles).
+  of scrap off the street) and the machinery the game does not call yet (merging saves, dormant towns in summary, crossing between tiles).
 - **`tests/expected_checks.json`** holds how many checks each test makes, both tiers. A test that dies partway fails by name. After
   adding tests, run with `--update-manifest` (and `--slow --update-manifest` for the slow tier) and read the diff.
 - **The architecture guards** (`test_architecture`): the spaces only reach down; the world building (engine/map, the city's

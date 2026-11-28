@@ -1,4 +1,4 @@
-## Getting on and off a bike, and what riding does: you go about two and a half times as fast (an old bike from a bike camp,
+## Getting on and off a bike, and what riding does: you go about two and a half times as fast (an old bike from a camp,
 ## less), and can't jump. The bike is in the hero's loadout (see Loadout), so they get on wherever they stand (awake, and not
 ## on something else); getting off puts it away again.
 class_name Riding
@@ -26,7 +26,7 @@ func bike() -> String:
 func speed_factor() -> float:
 	if not riding() or bike() == "":
 		return 1.0
-	return lerpf(1.0, RIDE_FACTOR, Catalog.item(bike()).speed)  # (an old bike from a bike camp is slower)
+	return lerpf(1.0, RIDE_FACTOR, Catalog.item(bike()).speed)  # (an old bike from a camp is slower)
 
 
 ## Returns {ok, text}.

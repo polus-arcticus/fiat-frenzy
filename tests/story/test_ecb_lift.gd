@@ -15,7 +15,7 @@ func _deliver(w: World, sc: Scenario) -> void:
 	w.player.carry.add("letter", 1)
 	for k in ["rode_tram", "repaired", "rode_on", "cleared_gate", "rode_shuttle"]:
 		w.quests.set_flag(k)
-	w.quests.deliver()
+	w.quests.hear("receptionist")
 
 
 func test_the_lift_goes_up_to_a_room_of_its_own() -> void:
@@ -43,7 +43,7 @@ func test_the_receptionist_sends_the_hero_up_after_the_letter() -> void:
 	check(w.quests.objective().text.contains("technician"), "and now the technician is the one to see")
 	var t := w.cast.technician
 	check(t.pos.distance_to(w.player.pos) < 30.0, "who is there, in the room")
-	w.quests.meet_technician()
+	w.quests.hear("technician")
 	check(w.quests.state[QuestBook.UPGRADE] == "done" and w.quests.objective().is_empty(), "talking with him is the end of it, for now")
 	var back := w.cast.lift.twin
 	w.player.pos = back.pos

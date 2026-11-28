@@ -32,7 +32,7 @@ func test_they_are_made_of_scrap() -> void:
 	check(city.output.count("tent") == 1 and city.output.count("barrel_fire") == 1 and city.input.count("scrap") == 0, "four scrap make a tent and two a barrel, the emptiest first (%d tents, %d barrels, %d scrap left)" % [city.output.count("tent"), city.output.count("barrel_fire"), city.input.count("scrap")])
 	city.craft()
 	check(city.output.count("tent") == 1, "and with no scrap, nothing")
-	check(city.input.caps["scrap"] == city.per_craft("scrap") * Catalog.machine("tent").stock_crafts + Catalog.machine("hostel").build_goods.scrap, "its store holds the wares' scrap and the hostel's (%d)" % city.input.caps["scrap"])
+	check(city.input.caps["scrap"] == city.per_craft("scrap") * Catalog.machine("tent").stock_crafts, "its store holds the wares' scrap (%d)" % city.input.caps["scrap"])
 	var _w := w
 
 
@@ -47,12 +47,18 @@ func test_the_hero_buys_one_into_the_bag() -> void:
 	check(is_equal_approx(keeper.wallet - wallet, 15.0) and is_equal_approx(w.total_money(), w.ledger.printed), "the keeper has the $15, and the money adds up")
 
 
-func test_building_up_waits_on_the_wares_scrap() -> void:
+func test_the_next_level_waits_on_scrap_over_the_wares_own() -> void:
 	var c := _city()
 	var w: World = c[0]
 	var city: Machine = c[1]
-	city.working = true
-	city.input.counts["scrap"] = Catalog.machine("hostel").build_goods.scrap
-	check(w.trades.can_build(city) == "", "200 scrap isn't enough while the wares' stock is short")
+	var keeper: Drone = c[2]
+	keeper.wallet = 100.0
+	w.ledger.printed += 100.0
+	w.levels.step(1.0)
+	var hostel: int = city.materials_wanted().get("scrap", 0)
+	city.input.counts["scrap"] = hostel
+	w.levels.step(1.0)
+	check(hostel == 320 and city.level == 1, "320 scrap isn't enough while the wares' stock is short")
 	city.input.counts["scrap"] = city.input.caps["scrap"]
-	check(w.trades.can_build(city) == "hostel", "with its store full, it builds up into a hostel")
+	w.levels.step(1.0)
+	check(city.level == 2 and city.display_name() == "Hostel" and city.input.count("scrap") == city.per_craft("scrap") * Catalog.machine("tent").stock_crafts, "with its store full, it is a hostel, the wares' scrap still in hand")

@@ -139,6 +139,9 @@ static func bake(district: Dictionary, openings := {}, kerbs: Kerbs = null, land
 		drape.ground(ground, extent, GROUND)
 		ground_span = drape.land.span() - Vector2(datum, datum)
 
+	for farm in district.get("farms", []):
+		if not farm.get("built", false):  # (a glasshouse of buildings: the buildings are what is seen)
+			_farm(drape, ground, farm)
 	for sq in district.get("squares", []):
 		_square(drape, streets, _pts(sq.poly), str(sq.get("surface", "")))
 	for ri in district.roads.size():
@@ -271,6 +274,9 @@ static func _mapped_style(bd: Dictionary, pts: PackedVector2Array, style: Dictio
 	if bd.has("colour") and not st.has("walls"):
 		var base: Color = PALETTE[absi(int(bd.id)) % PALETTE.size()]
 		st["walls"] = base.lerp(bd.colour, MAPPED_COLOUR)
+	if str(bd.get("kind", "")) == "greenhouse":  # (glazed all over, its roof too)
+		st["walls"] = OsmImport.GLASS
+		st["roof_col"] = OsmImport.GLASS.lightened(0.25)
 	return st
 
 
@@ -535,6 +541,44 @@ static func _road(drape: Drape, streets: Buf, ri: int, pts: PackedVector2Array, 
 const SQUARE_Y := 0.012       # above the ground, under the streets crossing it
 const JOINT_EVERY := 3.0      # metres between the paving's joints, across it both ways
 const JOINT_WIDE := 0.09
+
+
+const FIELD_Y := 0.008        # above the ground and the parks, under the water, the squares and the streets
+## A farm's rows by its kind: how wide, and the two colours they take in turn (a field's by its crop).
+const ROWS := {
+	"grain": [5.0, Color(0.83, 0.71, 0.36), Color(0.74, 0.62, 0.30)],
+	"cotton": [5.0, Color(0.55, 0.45, 0.33), Color(0.84, 0.84, 0.78)],
+	"allotment": [7.0, Color(0.44, 0.60, 0.31), Color(0.57, 0.45, 0.31)],
+	"glasshouse": [3.0, Color(0.80, 0.88, 0.90), Color(0.62, 0.73, 0.78)],
+}
+
+
+## A farm's ground (OsmFarms): rows along its longest side.
+static func _farm(drape: Drape, ground: Buf, farm: Dictionary) -> void:
+	var poly: PackedVector2Array = farm.poly
+	var look: Array = ROWS[farm.crop if farm.kind == "field" else farm.kind]
+	var along := Vector2.RIGHT
+	var longest := 0.0
+	for i in poly.size():
+		var side := poly[(i + 1) % poly.size()] - poly[i]
+		if side.length() > longest:
+			longest = side.length()
+			along = side.normalized()
+	var across := along.orthogonal()
+	var lo := Vector2(INF, INF)  # (the polygon's extent: x along the rows, y across them)
+	var hi := -lo
+	for p in poly:
+		var q := Vector2(p.dot(along), p.dot(across))
+		lo = lo.min(q)
+		hi = hi.max(q)
+	var wide: float = look[0]
+	for k in ceili((hi.y - lo.y) / wide):
+		var from := lo.y + k * wide
+		var strip := PackedVector2Array()
+		for corner in [Vector2(lo.x - 1.0, from), Vector2(hi.x + 1.0, from), Vector2(hi.x + 1.0, from + wide), Vector2(lo.x - 1.0, from + wide)]:
+			strip.append(along * corner.x + across * corner.y)
+		for piece in Geometry2D.intersect_polygons(strip, poly):
+			drape.poly(ground, piece, FIELD_Y, look[1 + k % 2], "ground")
 
 
 ## A paved square (or pedestrian area): its slabs in the surface's colour, jointed in a grid.

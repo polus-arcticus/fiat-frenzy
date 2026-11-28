@@ -1,5 +1,5 @@
-## Windowed screenshots of a runner before and after trading up to the pedal bike with a trailer: pushing the cart, riding the
-## bike from the side with a load, and the card that says what they haul with.
+## Windowed screenshots of a runner before and after trading up to the pedal bike with a trailer: pushing the cart (with the card
+## that says what they save for), walking to the camp set to bikes to buy one, riding it with a load, and out on a trip.
 ##   godot --path . --script tools/capture_bike_runner.gd -- <output dir>
 extends CaptureTool
 
@@ -14,8 +14,25 @@ func _run() -> void:
 	game.sim_paused = true
 	var runner: Drone = w.zones.runners_in(Zones.HOME)[0]
 	await _look(runner, "1_with_the_cart")
-	w.levels.give(runner, 100.0)
-	w.trades.trade_up(runner)
+	var camp: Machine = w.machine_of(game.scenario.cast.camp)
+	camp.working = true  # (it starts wrecked)
+	camp.rank.level = 2  # (as if it had paid and had its scrap: test_levels)
+	camp.rank.paid = 2
+	camp.refit()
+	camp.make("old_bike")
+	camp.input.add("scrap", camp.recipe.scrap)
+	camp.craft()
+	w.levels.give(runner, w.levels.savings_needed(runner))
+	game._views_for_arrivals()
+	await _look(w.drone(camp.owner), "2a_the_bike_camp")
+	runner.job = {}
+	game.sim_paused = false
+	for i in 120:
+		await create_timer(0.5).timeout
+		if runner.runner.rank.level > 1:
+			break
+	game.sim_paused = true
+	print("bought: ", runner.runner.rank.level > 1)
 	runner.runner.cart.add("leftovers", 25)
 	game._views_for_arrivals()
 	await _frames(60)

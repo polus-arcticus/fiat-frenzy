@@ -20,7 +20,8 @@ bottle depot's attendant, a medic, a story character. An agent has:
 - a **position** and a **zone** (§6);
 - a **job**: the errand it is on (§3.3), or none;
 - a **home** (`bed`: the residential asset it sleeps in) and **work** (`stand`: the commercial asset it runs), or none;
-- **growth**: experience and level, which is money the hero has given it (`engine/core/growth.gd`).
+- **growth**: a person's experience and level, which is money the hero has given them (`engine/core/growth.gd`). Whoever runs
+  a business is shown its level instead (§2).
 
 Flags: `needless` (its bars stay full: the rich shop owners, the depot's attendant, story characters), `aloof` (takes part in no
 errands),
@@ -32,8 +33,8 @@ Assets follow the same rule: a tent city's homes are its `residence` (§3.5).
 
 **1.3 Asset** (`Premises`, `engine/entities/premises.gd`). Property in the town: a stand, a tent, the bottle depot, a first aid post.
 Every asset has an `owner` (an agent's uid), a `zone`, a place (`pos`, and `front`, the way it faces the street), and is a
-**trade at a tier**: its `kind` is a Catalog id, and `trade` and `tier` say where that kind stands on its ladder (§2). Its
-footprint is solid (`solid()`, `engine/core/footprint.gd`).
+a `kind` (a Catalog id) in a `trade`. A stand also climbs **levels** (§2). Its footprint is solid (`solid()`,
+`engine/core/footprint.gd`).
 
 The classes of asset:
 
@@ -43,8 +44,8 @@ The classes of asset:
 | residential | houses agents and warms them at night (§3.5) | `Machine` with a `Residence` (`engine/lodging/residence.gd`: its row of tents and their `Shelter`); it still crafts and sells the keeper's wares |
 | money | the bottle depot: pays the deposit on bottles handed in, out of the town's fund (§5.1) | `BottleDepot` (`engine/deposit/bottle_depot.gd`) |
 | medical | looks after the collapsed: a medic's first aid post (one bed; the medic tends those down nearby), then the medical tent (beds and an ambulance) | `Hospital` (`npc/medical/hospital.gd`) |
-| camp | the salvage trade: a homeless camp turns scrap into an old skateboard (tier 0); built up of scrap, a bike camp makes an old bike (tier 1). Both are sold to the hero at a flat price, cheap and slow (`ItemDef.speed`) | `Machine`, pitched with its pile by `Camp` (`engine/salvage/camp.gd`) |
-| clothing | a thrift stall stitches old coats from scrap (tier 0). Built up with money, it becomes a clothing shop that makes coats (still of scrap, until there is a cloth trade). Flat prices: the hero is the buyer, for now. In a custom game the first arrival to an atom's tent city is its keeper (`Lodging.FOUNDERS`), then a camp's | `Machine`, pitched with its own pile by `Camp.pitch` |
+| camp | the salvage trade: a homeless camp turns scrap into an old skateboard, or, at level 2 (a bike camp) and by the player's choice (§4.1), an old bike, which the hero rides and a runner needs for their own level 2. Both are sold at a flat price, cheap and slow (`ItemDef.speed`) | `Machine`, pitched with its pile by `Camp` (`engine/salvage/camp.gd`) |
+| clothing | a thrift stall stitches old coats from scrap. At level 2, a clothing shop, it can make coats of scrap and cotton. Flat prices: the hero is the buyer, for now | `Machine`, pitched with its own pile by `Camp.pitch` |
 
 **1.4 Resource.** Something that can be held in an inventory: an **item**, defined once in the Catalog (`ItemDef`), with a
 class: `food`, `drink`, `material`, `warmth`, `vehicle`, `board`, `clothes`, `document`.
@@ -57,9 +58,9 @@ class: `food`, `drink`, `material`, `warmth`, `vehicle`, `board`, `clothes`, `do
 
 **Money is not an item**: it is a number on a wallet, a hero's pocket, or a bill (§5).
 
-**1.4a The one root: what the town throws away.** At tier 0 everything is made of what is salvaged from the bins: food and drink of
-leftovers and water (or of another tier 0's ware: the hot dog stand's bread), everything else (boards, coats, tents) of scrap.
-Higher tiers may take other inputs as supply chains grow. `test_trades` checks this rule.
+**1.4a The one root: what the town throws away.** At level 1 everything is made of what is salvaged from the bins: food and
+drink of leftovers and water, everything else (boards, coats, tents) of scrap.
+Higher levels take other inputs as supply chains grow. `test_trades` checks this rule.
 
 **1.5 Inventory** (`engine/core/inventory.gd`). Counts of items, with per-item capacities. An asset's output inventory *offers*
 items (`offer`) and its input inventory *wants* them (`want`); these flags are what supply searches read. Stacks of ten make
@@ -68,32 +69,33 @@ slots (`engine/core/stacks.gd`).
 **1.6 Catalog** (`engine/core/catalog.gd`). All data: every item (`ItemDef`) and every kind of asset (`MachineDef`), each fact in one
 place. (A bin's kinds are in `WasteBin.KINDS`, the one place their rates are set.) Systems read it and never redefine a number in it.
 
-## 2. Ladders: trades and tiers
+## 2. Levels
 
-**2.1** `Catalog.TRADES` names every trade and its tiers in order, by Catalog id. It is the only place that says what climbs to
-what. `""` is a tier not built yet. The full ladders, with what each tier should add, are in `docs/upgrade_trees.md`.
+**2.1 One table a business.** Every business that levels has a `Ladder` (`engine/core/ladder.gd`): its rows (`LevelDef`),
+level 1 first. A stand's is `MachineDef.ladder` (in the Catalog), a hauler's `Runner.LADDER`. A row says the **materials** the
+level asks for, what it **opens** (products), and what changes with it (name, keeper's title, look, tent room, a hauler's speed
+and load). A new level, or a new trade's levels, is rows: no code. The whole table is in `docs/upgrade_trees.md`.
 
-**2.2** Each tier has a **build cost** (`MachineDef.build`). An asset climbs one tier when its owner pays the cost of the next
-(`Trades`, `engine/systems/trades.gd`):
-- at dawn, if the owner has the build cost **plus a float** (`Trades.float_for`: their reserve, and a full input store at base
-  prices for the new tier);
-- if the asset is working, and the owner is fit and has needs;
-- the money is **sunk** (`Ledger.sunk`), like a repair.
+**2.2 One price curve** (`Ladder.price`): level 2 costs $50, and each level after ten times the last.
 
-**2.3** A climbed asset keeps its uid, owner, place, level, the hero's stakes and its takings (`Machine.retier`). If its item
-changes, the old stock goes and the new tier opens with one unit.
+**2.3 The rule** (`Levels`, `engine/systems/levels.gd`):
+1. when the owner's savings (their wallet) cover the price, the materials' worth at base prices and their reserve, they **pay
+   the price**, sunk (`Ledger.sunk`), like a repair. Nothing is paid while some material can't be had near
+   (`Levels.missing_source`: what the bins give always can; anything else wants a business within a runner's reach that makes
+   it, or can);
+2. that is an **order** (`Rank`: the level reached and the level paid for). The materials are brought: a stand's by the runners,
+   into its input store, over what its own crafts keep in hand (`Machine.materials_wanted`, `materials_in`); a hauler fetches
+   their own, buying it like any customer (`Hauling.rig_job`, `Runner.parts`);
+3. when all are in, they are used up and it **is that level**, at once.
 
-**2.4** Nothing comes back down. There is no rent, no tax, no loan, no repossession.
+It needs a working business and an owner who is fit and has needs.
 
-**2.5 Built of goods.** A tier may instead cost goods (`MachineDef.build_goods`, item -> units): the hostel (320 scrap) and the
-bike camp (60 scrap).
-- The tier below then has room for those goods in its input (`Machine.set_level`), on top of its recipe's.
-- Runners pool them into it (§4.4); the keeper pays only their fee. The last few of a build's goods are worth a trip
-  (`Hauling.builds`).
-- At dawn, once that much of each is in hand beyond what its recipe keeps, the goods are used and the asset climbs
-  (`Trades.build`). No money is sunk.
+**2.4** A levelled business keeps its uid, kind, owner, place, stakes, takings and stock. Each level is 25% more production and
+a slot more shelf. Nothing comes back down. There is no rent, no tax, no loan, no repossession.
 
-Commercial stands are paid in money (2.2); residential assets and camps are paid in scrap. *(A tier costing both is not used yet.)*
+A person's level (`Growth`) is something else: experience from the money the hero gives, at 1.5× a level. The hero's opens the
+sage's stories. Savings are mostly the hero's printed money, since owners stop collecting bottles at `Collecting.ENOUGH` ($25),
+under the $60 a level 2 takes to start.
 
 ## 3. Agents: what they want and do
 
@@ -118,9 +120,10 @@ read it.
    (`Supply.best_offer`);
 2. **vocation**: `repair` (a vendor whose stand is wrecked, who can pay for the repair and keep `RESERVE`), else `restock` (their
    stand is short of a bought input);
-3. `haul` for a runner;
+3. for a runner, `rig` (their level waits on a part they can pay for, §2.3), then `haul`;
 4. `collect`: bottles to the depot, for anyone short of cash (`Collecting`, §5.1);
-5. `cash`: loose money within `Cash.SCAN`.
+5. `field`: a farmer's crop is waiting on work (§6.5);
+6. `cash`: loose money within `Cash.SCAN`.
 
 Survival comes first only when something can answer it: one who is hungry and can't pay for food goes on to the next demand (to
 collect bottles, say).
@@ -149,22 +152,37 @@ cluster's **spawn factory**:
 - It is tents for one person each, and it stands from the start.
 - Everyone in the zone has a tent in it (`Drone.bed`, `Lodging.house_everyone`), the depot's attendant included and the story's
   scripted cast left out. While it stands, a tent keeps its person warm, day and night (`Lodging.is_housed`).
-- Its tier holds at most `cap` tents: the first tier an atom's worth (§8.0). A bigger layout gets `Residence.tents_cap`. Growing
-  past the cap means building it up (the hostel).
-- Putting up a tent (`add_tent`; the hero pays the keeper $15, `Commerce.put_up_tent`) brings the next **founder** within `ARRIVE_EVERY` seconds, while the tent
-  city stands: always in the order of `Lodging.FOUNDERS` (bottle depot, medic, runner, lemonade stand, bakery, thrift stall,
-  camp, hot dog stand). Each sets up at the place its tent city keeps for it (`Residence.slots`, laid out by the atom; beside the
-  city otherwise) and moves in; a business comes wrecked, its keeper broke. Every tent city brings its own (a second one mirrors
-  the first, its own bottle depot too). Once all have come, **nobody else does**: a filled tent city grows on its own trades.
-- So the number of tents is the population. Nobody is turned out.
+- Its level holds at most so many tents (`Machine.tent_room`): level 1 an atom's worth (§8.0), the hostel (level 2) twice
+  that. A bigger layout gets `Residence.tents_cap`.
+- **The hero chooses who comes**, tent by tent. The workers are one table (`Workers.TABLE`, `engine/lodging/workers.gd`):
+
+  | worker | sees to | how many |
+  |---|---|---|
+  | depot attendant | bottles to cash | one a town |
+  | medic | care | one a town |
+  | cart runner | hauling | any |
+  | lemonade seller | drink | any |
+  | baker | food | any |
+  | thrift seller | old coats | any |
+  | camp keeper | boards and bikes | any |
+  | farmer | grain or cotton | one a farm within `FARM_REACH` (220 m) |
+
+- Putting up a tent (`add_tent(city, role)`; the hero pays the keeper $15, `Commerce.put_up_tent`) queues that worker
+  (`Residence.queue`); one arrives every `ARRIVE_EVERY` seconds while the tent city stands. `why_not` says why a worker can't
+  be had (no room, already here, no farm land, no clear ground), and `missing` which needs nobody sees to
+  (`Workers.NEEDS`). Choice is free: a town without food or drink collapses.
+- Each sets up at the place its tent city keeps for them (`Residence.slots`, laid out by the atom). A second of a trade, or
+  anyone with no place kept, takes the nearest clear ground along the city's street (`_place_for`); a farmer takes up the
+  nearest free farm land. A business comes wrecked, its keeper broke.
+- An empty tent nobody was chosen for stays empty. So a town never grows mouths without work. Nobody is turned out.
 
 - Its keeper makes **tents** and **barrel fires** from scrap and sells them (its wares, §4.1). A tent put down in the street
-  (`Lodging.found`) is a new tent city at tier 0, standing, one tent, kept by a newcomer who lives in it; a barrel fire put down
+  (`Lodging.found`) is a new tent city at level 1, standing, one tent, kept by a newcomer who lives in it; a barrel fire put down
   is a barrel fire. (The hero does the putting down: `user/hero/placing.gd`.)
 - Each resident has a story for their ID card (`npc/agents/biography.gd`, from dice seeded with their uid) and `arrived_at`.
 
 **3.6 Collapse and care** (`npc/medical/rescue.gd`). A bar at 0 and the agent is `down`. An idle ambulance carries them to the
-medical tent in their zone; care refills the bars and lets them go at 60% (the hero at 95%, five times as fast, but robbed of
+medical tent in their zone (the hero also from a zone with no care of its own); care refills the bars and lets them go at 60% (the hero at 95%, five times as fast, but robbed of
 their cash).
 
 ## 4. Production and prices
@@ -174,6 +192,12 @@ level) if every input of the recipe is in its input inventory and its shelf has 
 - **Wares** (`MachineDef.wares`): other things it makes and sells besides its item, each from its own recipe, at the item's flat
   price, on a shelf of `ware_cap`. A craft also makes one ware, the emptiest one its inputs allow. Its input store is sized by
   everything it crafts (`Machine.per_craft`). The tent city and the hostel: tents (4 scrap) and barrel fires (2 scrap).
+- **Products** (`MachineDef.products`): other things a business can be switched to **instead of** its item, each opened by a
+  level's row, with its own recipe, rate and shelf (that shelf doesn't grow with the level, and no more input is kept in hand
+  than fills it). It makes one at a time, the player's choice (`Levels.switch_to`, the **Makes** buttons on its screen); what it
+  had made stays for sale at the price it had. A product may need something grown near (its `supply`: a grain loaf wants three
+  plots of grain within a runner's reach, `Levels.short_supply`), or it can't be chosen.
+- A business with more than one thing for sale has a sell slot for each (`Machine.for_sale`).
 - What an item is for, when the hero uses one from the bag, is the item's own (`ItemDef.use`: equip, consume, place).
 
 **4.2 The price rule** (`Pricing.after_craft`, `engine/core/pricing.gd`). Once per craft:
@@ -186,7 +210,7 @@ shops) never changes its price.
 
 **4.3 The bins** (`WasteBin`, `engine/salvage/waste_bin.gd`). What the town throws away is what it runs on. Three bins, as a German
 street has them, and a fountain, each gathering its item at its rate (a minute), up to a cap, free to take:
-- **garbage**: scrap (tents, camps, coats; what the hostel is built of);
+- **garbage**: scrap (tents, camps, coats; the materials of most level 2s);
 - **recycling**: recyclables, bottles. It fills with what the people round it drink: its rate is a resident's, times the
   zone's residents (`Zones.heads_in`). Bottles are worth their deposit at the depot (§5.1);
 - **organics**: leftovers, the food stalls' one input;
@@ -207,32 +231,38 @@ The **Red Cross van** (`Relief`) brings `load_per_good` of leftovers and water t
 assets that want it.
 
 **4.4 Hauling** (`npc/agents/hauling.gd`). A runner takes a load from a source (up to what their rig holds: a bin's, free, or
-a shelf's, bought) and wheels it to the shop that wants it. **Cash on delivery:** the shop pays the goods' worth into the town's fund (`Deposit.fund`, the depot's
-attendant's wallet) and a flat `DELIVERY_FEE` ($0.40) to the runner for the trip, whatever the load; the fee is the runner's
-income.
-- **Who brings an input** is the buyer's to say (`MachineDef.fetch`, `fetched_by`): "runner" or "owner". Unset, runners bring
-  what the bins give and the owner walks to buy the rest a unit at a time (`restock`, §3). An input the runners bring may also
-  come off another business's shelf: the runner **buys the load there** out of their own pocket (a sale like any other,
-  `Logistics.pay_supplier`), and the shop pays it back on delivery with the fee (`Runner.paid`). That is a supply chain: raw
-  goods to parts to products, each leg on a cart.
+a shelf's, bought) and wheels it to the shop that wants it. **Cash on delivery:** the shop pays a bin load's worth into the
+town's fund (`Deposit.fund`, the depot's attendant's wallet) and a flat `DELIVERY_FEE` ($0.40) to the runner for the trip,
+whatever the load; the fee is the runner's income.
+- **Who brings an input** is the buyer's to say (`MachineDef.fetch`, `Machine.fetched_by`): "runner" or "owner". Unset, runners
+  bring what the bins give and the owner walks to buy the rest a unit at a time (`restock`, §3); what an order waits on, the
+  runners bring. An input the runners bring may also come off another business's shelf: **the buyer pays the seller there**, as
+  the runner loads up (a sale like any other, `Logistics.pay_supplier`), and the load is theirs (`Runner.bought`). So what a
+  shop can have brought doesn't depend on the runner's pocket. That is a supply chain: raw goods to parts to products, each leg
+  on a cart.
 - The fee goes into what the shop's inputs cost it (`cost + fee / units`), so into its floor price (§4.2): a baker's bread carries
   its share of the walk. A bigger load is cheaper a unit.
-- **A runner is a business** (`Drone.runner`, a `Runner`: its rig, load, deliveries, fees and `equity`, worth
-  `Runner.book_value` (the cart, and every rig paid for since) plus its experience, like a machine's repair cost plus its
+- **A runner is a business** (`Drone.runner`, a `Runner`: its rank, load, deliveries, fees and `equity`, worth
+  `Runner.book_value` (the cart, and what every level since cost) plus its experience, like a machine's repair cost plus its
   experience). The hero can invest in it (§5.2); every fee is then split, the heroes' shares into their pockets.
-- **Rigs** (`Runner.TIERS`, one table): the shopping cart (1.9 m/s, holds 16) and the pedal bike with a trailer (4.5 m/s,
-  holds 40, reaches 350 m, $60). A runner with the price and the reserve buys the next at dawn (`Trades`); the money is sunk.
-  Their fees alone barely keep them fed, so in practice someone gives it them. Next in mind: a moped, a tuk tuk, a delivery
-  vehicle: a row each.
+- **Its levels** (`Runner.LADDER`): the shopping cart (1.9 m/s, holds 16) and, at level 2, the pedal bike with a trailer
+  (4.5 m/s, holds 40, reaches 350 m), which asks $50 and an old bike (§2.3: $120 saved to start, of which $60 is the bike). Their
+  fees alone barely keep them fed, and a camp doesn't make bikes by itself, so the hero funds both. Next in mind: a moped, a tuk
+  tuk, a delivery vehicle: a row and a seller each.
 - **Rounds.** Past walking distance the map has more to be had (`SiteFinder.rounds`: the nearest waste baskets, organics bins
-  and fountains by turns, food and water first; `WasteBin.far_kinds`). Buying a rig that reaches them puts bins there
+  and fountains by turns, food and water first; `WasteBin.far_kinds`). A level whose rig reaches them puts bins there
   (`World.open_round`), each filling at `FAR_SHARE` of its kind's rate on top of the town's own; only a rig that reaches a bin
   fetches from it. It is how the town's supply grows past its station of bins.
-- How much a shop holds of each input is `MachineDef.stock_crafts` crafts' worth (6; the lemonade stand and coffee stop 16, a
-  cartload: their two goods come on two trips, and at six of each the stand sold out all day).
-- Scrap goes to whatever has room for it: a camp's input, or a tent city's build stock (§2.5). The keeper pays only the fee.
+- How much a shop holds of each input is `MachineDef.stock_crafts` crafts' worth (6; the lemonade stand 16, a cartload: its
+  goods come on separate trips, and at six of each the stand sold out all day), one more a level.
+- Scrap goes to whatever has room for it: a camp's input, or an order's (§2.3). The keeper pays only the fee.
+- **The freight board** (`npc/agents/freight_board.gd`) is what a runner plans from: the zone's **requests** (each business
+  short of an input the runners bring it, less what is already on the way) and **offers** (the bins and shelves holding a good
+  somebody asks for). It is read afresh for each search, and each offer is weighed against that good's requests alone, so a
+  search costs what is wanted, not every source times every business. A new supply chain needs nothing here: its inputs'
+  `fetch` puts them on the board.
 - A trip is worth making when the destination is `MIN_LOAD` short and its owner can pay for that much (`Hauling.affordable`).
-  Scrap goes as the last few of a store's room too: a build is not left waiting on its last pieces.
+  What an order waits on goes as the last few of a store's room too: a level is not left waiting on its last pieces.
 
 ## 5. Money
 
@@ -247,13 +277,13 @@ income.
   the hero. So new money is walked for, by who needs it, and bounded by how fast the recycling fills. An atom left alone holds
   just above baseline (docs/balance.md).
 - **People's names** are real ones (`Names`, picked by uid); what they do is their profession (`World.profession_of`: the story's
-  word for them, else their stand's keeper, `Catalog.KEEPERS`, else their kind's), shown under the name.
+  word for them, else their stand's keeper, its level's or `Catalog.KEEPERS`, else their kind's), shown under the name.
 - **A tile from anywhere** (§8): its map from OpenStreetMap (`OsmImport`, cached by `TileSource`, fetched by
   `TileFetchController`, `tools/make_tile.gd`), its atom where `SiteFinder` puts it (one site per tile, so two players' tiles
   agree), the hero where they chose (`TileLanding`).
 
 **5.2 Where money goes.** It moves only between wallets, the heroes' pockets (`Ledger.pockets`) and bills. It leaves only into
-`Ledger.sunk`: repairs, building up, and tents.
+`Ledger.sunk`: repairs, levels, and tents.
 
 **5.3 The invariant.** `World.total_money() == Ledger.printed`, on every tick, in every test that moves money.
 
@@ -271,7 +301,7 @@ each delivery fee is split the same way (§4.4). After a merge, both are put bac
 5. sleepers wake;
 6. agents act, in a shuffled order (`World.shuffle`);
 7. needs decay;
-8. the end-of-tick systems, in `World._end_of_tick`: the engine's are rescue, borders, trades, lodging, passersby and chatter (the
+8. the end-of-tick systems, in `World._end_of_tick`: the engine's are rescue, borders, levels, lodging, passersby and chatter (the
    deposit has no turn of its own: it pays when bottles are handed in). The game's world puts the hero first (`Hero`: their needs, their zone, the zones' `focus`) and the bus second, and
    the story's watchers (sage, quests, attention) last.
 
@@ -308,7 +338,7 @@ add demand, and the bins' rates are what limit how much of it can be met.
 
 **6.4 Transport** (`engine/transport/`). What the hero rides is a `Vehicle` (`World.vehicles`, each by its `name`: a bus, the
 bank's golf cart, a train, a tram), driven by `Transit` along a smooth `DrivePath` (corners rounded, speed by the bend), as big
-and as able as its kind (`Vehicle.SPECS`: bus, cart, train, tram; heating, the floor money lies on and a shot fired aboard go by
+and as able as its kind (`Vehicle.SPECS`: bus, cart, train, tram, taxi; heating, the floor money lies on and a shot fired aboard go by
 its size). It goes one of two ways:
 - **on a line** (`Line`: a polyline and its stops by distance along it; `Transit.add_on`, `ride`): stop to stop. Most go round
   (`Vehicle.wraps`): from the last stop off the line's end and on at its start, off one edge of the map and in at the other. The
@@ -317,7 +347,16 @@ its size). It goes one of two ways:
   (`Line.through`). A mapped route (`OsmRoute`: a route relation's ways and stops, kept in a district's `routes`) makes a line
   too, with a number and a colour: the colour is drawn between its rails (`RailBuilder`). Pavements are cut clear of a tram's
   track (`Kerbs`). The line is made again with the map on every build, so a save keeps only where each vehicle is on it.
-- **sent** (`Transit.board`): somewhere, through places on the way, by the streets or straight (a route laid out by hand).
+- **sent** (`Transit.board`, with the hero aboard; `Transit.send`, empty): somewhere, through places on the way, by the
+  streets or straight (a route laid out by hand).
+
+**Taxis** (`Taxis`, `engine/transport/taxis.gd`) are the sent kind: no line, only points. A **stand** is a named place laid out
+by the map (`Taxis.stands`); the service is shut until something opens it. `call_to(point)` drives the empty taxi there along
+the streets, `ride_to(point)` takes the hero, and `destinations` is every stand but the one it is at. Nothing in them says a
+point must be a stand, so a call from anywhere to anywhere is the same two calls. *(To come: the phone, which calls from where
+the hero stands and picks a point on the map; a fare; more taxis. For now there is one, free.)* The hero's side is
+`TaxiController` (`user/transit/`): E at the taxi or its stand rides to the other stand, and at a stand it is away from calls
+it over.
 A landing may keep a vehicle to itself: wholly (`Landing.own_rides`: the story's golf cart), or while it says so
 (`Landing.held`: the story's tram, until the letter quest has used it). `Transit.ride` takes it to its next stop, or straight
 through to a named one.
@@ -326,6 +365,38 @@ hero's side (the door, the walk in, the seat, the walk off) is one `RideControll
 boarded through a `LineRideController`, the story's through `QuestController`. A vehicle's sign is its line's name. A bus is drawn
 by `BusView`; a tram or train by `TramView` (doors on both sides: whoever gets on uses the side they stand on, and off the side
 with a platform); a tram's stops get a sign in its colour (`TramStopView`).
+
+**6.5 Farm land** (`OsmFarms`, `World.farms`). A tile's fields (`landuse=farmland`), glasshouses and allotment or community
+gardens, each cut to the tile (so a field over a border is each tile's own part of it), with its area, a crop (the map's `crop`
+where it is grain or cotton; else glasshouses cotton, a trial under glass, and fields and allotments wheat) and a post at its
+edge nearest a street. A plot mapped
+inside another of its kind is not counted again. Greenhouse buildings outside any farm area, taken together where they stand
+close, are glasshouses too. A small building on an allotment is a low garden hut (`OsmFarms.lower_huts`). The shapes are asked
+for whole (`TileSource.land_query`). The story's Frankfurt has its farm land and posts too (`Scenario.load_district`), but no
+stands yet.
+
+Land is worked once someone is chosen for it: a **farmer** is a tent's worker (§3.5) who takes up the nearest free farm
+within walking reach, with a stand at its post (`World.add_farm`, a `Machine` of `grain_farm` or `cotton_farm`) and a plot for
+every 1,000 m² of it, six at most (`OsmFarms.plots_of`). A farmer is one of the town like any keeper: they eat, drink, keep
+their takings and need their stand repaired. A stand grows its crop of nothing but their work and sells it off its shelf.
+
+**The crop** (`Crops`, data; `Crop`, `Machine.crop`, saved). A crop is a year in stages, squeezed into a few game days (winter
+wheat 3, cotton 2). Each stage lasts its share of that; a stage with **work** (sow, feed or tend, harvest) is not over until
+the work is done too, `work` seconds a plot. At the end of the harvest stage the whole crop comes onto the shelf: the farm's
+rate over the crop's days (15 grain or 10 cotton a plot); the shelf holds two harvests and the rest is lost. Nothing grows
+while the stand is wrecked.
+
+**The farmer's work** is the errand `field` (`Fieldwork`), after needs, repairs and bottles: a spell of `SPELL` seconds at one
+spot of the land, rows behind the stand, then they plan again. A town in summary does it too. **Level 2** (a tractor) does the
+work four times as fast. **Compost** (the bins' leftovers, `MachineDef.boost`) is never needed: it goes on as the crop is fed,
+each load adding two units to that harvest, and runners bring it only from a bin at least half full, after every other trip.
+
+What the player is shown: the field and a teaching bed behind the stand (`FieldView`), the tractor (`TractorView`), the stand
+screen's crop calendar (`CropPanel`), and in the story Q at a farmer (`FarmerTalk`). Every fact has its source in
+`docs/crops.md`. Grain goes into the bake shop's grain
+loaf and the coffee stop's coffee, cotton into the clothing shop's coats (§4.1). While nobody in town buys the crop, the farmer
+lives on bottles, as the camp keeper does. Haulers work inside one town, so a farm supplies only its own. *(The story's
+town at the station has no farm land within reach.)*
 
 ## 7. Determinism, names, saves
 
@@ -340,28 +411,28 @@ variable of the things in the world's lists and of the saved systems, by uid.
 
 **7.4 Merge** (`engine/core/merge.gd`). Two saves, three-way against their common seed. Each class's `MERGE` table says how a field
 combines (`sum`, `max`, `any`, `union`, else the host's), and `Merge.settle` puts right what adding up can break (stake caps, shelf
-room, tiers, levels). The merged world holds exactly host + guest − seed in money.
+room, levels). The merged world holds exactly host + guest − seed in money.
 
 ## 8. Clusters
 
 **8.0 The atom** (`Atom`, `engine/core/atom.gd`). The seed of every new tile, the smallest town that keeps itself going.
 `Atom.seed(w, zone, at, site)` puts down only the tent city and its keeper (standing, one tent), its bins (a station of garbage,
 recycling and organics, and a fountain; on a tile, the map's own where it has them, §4.3) and a barrel fire, and keeps a place
-on its street for each founder (`Atom.LAYOUT`). It grows by the one mechanic: each tent the hero puts up brings the next founder
-(§5.3), in the fixed order; `Atom.grow` does it at once (tests, benches). Grown, it is nine people: the keeper, the depot's
-attendant, a medic with a one-bed first aid post, a runner, and the keepers of the lemonade stand, bakery, thrift stall, camp
-and hot dog stand. No drifters, no van. Its tent city's first tier holds exactly them (`Atom.size`). The story's town is a special case: the atom
+on its street for each default worker (`Atom.LAYOUT`). It grows by the one mechanic: each tent the hero puts up brings the
+worker chosen for it (§3.5). `Atom.grow` grows it without choosing (tests, benches), in the table's order: eight people, the
+keeper, the depot's attendant, a medic with a one-bed first aid post, a runner, and the keepers of the lemonade stand,
+bakery, thrift stall and camp. No drifters, no van. Its tent city's first level holds exactly them (`Atom.size`). The story's town is a special case: the atom
 plus the story (docs/story.md).
 
 **8.1 The standard cluster** (`Cluster`, `engine/core/cluster.gd`). The atom grown, with a block's worth more: a second runner,
 two organics bins sharing `Cluster.ORGANICS` bins' worth, and the van's stop. (`DRIFTERS`, residents with no trade, is 0: six
-of them beside the founders were 100+ collapses a season.)
+of them beside the workers were 100+ collapses a season.)
 
 It is laid out along a street site, everyone housed. It is found wrecked and broke (`found`), and the hero gets it going
 (`fund`).
 
 **8.2 Its balance** (`docs/balance.md`). With bottles at $1 and the recycling filling per resident, a funded cluster runs 120
-days with no collapses, its tent city built up into a hostel on day 41 (`tools/epoch.gd`, the season test). Changing what is in it
+days with no collapses and nothing levelled (`tools/epoch.gd`, the season test). Changing what is in it
 means measuring again.
 
 **8.3 Where clusters stand** *(to come)*. On a map of anywhere, the engine will place clusters on the map's own blocks (buildings with

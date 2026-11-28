@@ -1,5 +1,5 @@
 ## Sim tests: the clothing trade (see Catalog "clothing"). A thrift stall stitches old coats from the street's scrap, which runners
-## bring it; built up with money it is a clothing shop, which makes proper coats. Clothes are gear: they go in the loadout.
+## bring it; at level 2, a clothing shop, it can make proper coats of scrap and cotton. Clothes are gear: they go in the loadout.
 extends TestCase
 
 
@@ -43,18 +43,18 @@ func test_the_hero_buys_an_old_coat_and_wears_it() -> void:
 	check(_accounted(w), "the money is accounted for")
 
 
-func test_built_up_it_is_a_clothing_shop_with_proper_coats() -> void:
+func test_at_level_two_it_is_a_clothing_shop_with_proper_coats() -> void:
 	var s := _stall(200.0)
 	var w: World = s[0]
 	var stall: Machine = s[1]
-	var owner := w.drone(stall.owner)
-	owner.wallet += 500.0
-	w.ledger.printed += 500.0
-	w.trades.day = -1
-	w.trades.step(1.0)
-	check(stall.kind == "clothing_shop" and stall.trade == "clothing" and stall.tier == 1, "with money saved, its owner builds it up into a clothing shop")
-	check(is_equal_approx(stall.price, Catalog.item("coat").price), "which sells coats at a coat's price ($%.0f)" % stall.price)
-	Fixtures.run(w, 900, true)
+	w.add_farm("cotton", stall.pos + Vector2(20, 0), Vector2(0, 1), 3)
+	w.levels.give(w.drone(stall.owner), 100.0)
+	w.levels.step(1.0)
+	check(stall.materials_wanted() == {"scrap": 20, "cotton": 4}, "with money saved, it pays for level 2 and orders scrap and a farm's cotton")
+	Fixtures.run(w, 3000, true)
+	check(stall.level == 2 and stall.display_name() == "Clothing shop", "the runner brings them, and it is a clothing shop")
+	check(w.levels.switch_to(stall, "coat") == "" and is_equal_approx(stall.price, Catalog.item("coat").price), "switched to coats, at a coat's price ($%.0f)" % stall.price)
+	Fixtures.run(w, 3000, true)
 	var r := w.commerce.buy(stall, "coat")
 	check(r.ok and w.loadout.insulation() >= Catalog.item("coat").insulation, "a coat keeps out more: %s" % r.text)
 	check(_accounted(w), "the money is accounted for")

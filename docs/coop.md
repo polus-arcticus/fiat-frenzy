@@ -33,7 +33,7 @@ Where two loaded tiles touch:
 | rule | meaning | examples |
 |---|---|---|
 | `sum` | seed + what each save added | wallets, stock, sales, experience, stakes, the ledger |
-| `max` / `any` | the larger / true if either | tiers, beds; a stand is working if either save repaired it |
+| `max` / `any` | the larger / true if either | levels, beds; a stand is working if either save repaired it |
 | `union` | both saves' keys | tiles |
 | (anything else) | the host's | positions, bars, the story |
 
@@ -41,8 +41,8 @@ Where two loaded tiles touch:
 - scales down stakes over 49% and refunds what the excess was worth;
 - cuts stock back to shelf room;
 - clears half-done errands;
-- retiers;
-- works out levels again from experience.
+- refits each stand to the higher level of the two saves;
+- works out people's levels again from experience.
 
 The merged world holds exactly host + guest − seed in money.
 

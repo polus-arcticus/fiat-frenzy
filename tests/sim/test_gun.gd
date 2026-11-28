@@ -28,7 +28,7 @@ func test_bills_fly_land_and_get_picked_up() -> void:
 func test_bills_hit_people() -> void:
 	note("bills: a gift bill that hits is a gift; any other falls as cash")
 	var w := World.new()
-	var vendor := w.add_vendor("hot_dog_stand", Vector2(0, 0), 0.0, false, false)
+	var vendor := w.add_vendor("bakery", Vector2(0, 0), 0.0, false, false)
 	var drifter := w.add_drifter(Vector2(5, 0))
 	var g := w.gun.fire(2.0, "gift")
 	var r := w.gun.hit(g, drifter)
@@ -98,7 +98,7 @@ func test_gift_earns_rep() -> void:
 func test_invest_buys_a_stake() -> void:
 	note("gun, invest mode: buy a share of a vendor's business, priced off the experience it has had")
 	var w := World.new()
-	var v := w.add_vendor("hot_dog_stand", Vector2(0, 0))
+	var v := w.add_vendor("bakery", Vector2(0, 0))
 	var stand := w.machine_of(v)
 	check(is_equal_approx(stand.value(), 40.0), "an untried stand is worth what it costs to rebuild: $40")
 	var stake := w.gun.invest(v, 20.0)
@@ -112,7 +112,7 @@ func test_invest_buys_a_stake() -> void:
 func test_investment_is_capped_at_49_percent() -> void:
 	note("invest: never more than 49% of a business")
 	var w := World.new()
-	var v := w.add_vendor("hot_dog_stand", Vector2(0, 0))
+	var v := w.add_vendor("bakery", Vector2(0, 0))
 	var stand := w.machine_of(v)
 	w.gun.invest(v, 20.0)
 	var room := stand.investable()
@@ -126,13 +126,13 @@ func test_investment_is_capped_at_49_percent() -> void:
 	w.gun.gift(v, 100.0)
 	check(stand.investable() == 0.0, "at 49%% the player stays maxed out however much the business grows: the cap is on the share")
 	var w3 := World.new()
-	var v3 := w3.add_vendor("hot_dog_stand", Vector2(0, 0))
+	var v3 := w3.add_vendor("bakery", Vector2(0, 0))
 	w3.gun.invest(v3, 20.0)
 	var before := w3.machine_of(v3).investable()
 	w3.gun.gift(v3, 100.0)
 	check(w3.machine_of(v3).investable() > before * 2.0, "while a part-owned business that has been given money takes more to reach the cap ($%.2f, up from $%.2f)" % [w3.machine_of(v3).investable(), before])
 	var w2 := World.new()
-	var v2 := w2.add_vendor("hot_dog_stand", Vector2(0, 0))
+	var v2 := w2.add_vendor("bakery", Vector2(0, 0))
 	w2.gun.invest(v2, 20.0)
 	var printed := w2.ledger.printed
 	var big := w2.gun.fire_contract(50.0)
@@ -147,9 +147,9 @@ func test_investment_is_capped_at_49_percent() -> void:
 func test_contracts_are_not_money_and_never_land() -> void:
 	note("contracts: an offer, not cash. Reaching a business it buys a stake; anywhere else it is void")
 	var w := World.new()
-	var vendor := w.add_vendor("hot_dog_stand", Vector2(0, 0), 0.0, false, false)
+	var vendor := w.add_vendor("bakery", Vector2(0, 0), 0.0, false, false)
 	var drifter := w.add_drifter(Vector2(5, 0))
-	var c := w.gun.fire_contract(20.0)
+	var c :=w.gun.fire_contract(20.0)
 	check(w.bills.is_empty() and w.ledger.printed == 0.0, "spitting a contract prints nothing and puts nothing on the ground")
 	var r := w.gun.hit_contract(c, vendor)
 	check(r.result == "invest" and is_equal_approx(r.stake, 1.0 / 3.0) and vendor.wallet == 20.0 and is_equal_approx(w.ledger.printed, 20.0), "a contract that hits a vendor buys a third of the stand with $20, and that $20 is printed")
@@ -183,7 +183,7 @@ func test_stake_earns_a_share_of_takings_forever() -> void:
 func test_investing_gets_a_broken_stand_going() -> void:
 	note("invest: the money lets a broken-down vendor open for business")
 	var w := World.new()
-	var v := w.add_vendor("hot_dog_stand", Vector2(0, 0), 20.0, false, false)
+	var v := w.add_vendor("bakery", Vector2(0, 0), 20.0, false, false)
 	var stand := w.machine_of(v)
 	Fixtures.run(w, 30, true)
 	check(not stand.working, "short of the money, the stand stays shut")
@@ -191,7 +191,7 @@ func test_investing_gets_a_broken_stand_going() -> void:
 	Fixtures.run(w, 3, true)
 	check(stand.working and is_equal_approx(w.ledger.sunk, stand.repair_cost), "with the player's money it was repaired")
 	Fixtures.run(w, 200, true)
-	check(stand.stock() > 0 and stand.equity.stake > 0.4, "and it makes hot dogs, nearly half of whose takings belong to the player")
+	check(stand.stock() > 0 and stand.equity.stake > 0.4, "and it makes bread, nearly half of whose takings belong to the player")
 
 
 ## A bill that comes down on a roof, in a building's footprint or inside a stand, is put on the nearest open ground: nobody can walk

@@ -16,6 +16,9 @@ extends RefCounted
 ## Storeys a building has when the map does not say, by its kind (each one jittered by a storey either way, by its id).
 const DEFAULT_LEVELS := {"apartments": 5, "commercial": 4, "office": 6, "hotel": 5, "public": 3, "residential": 4, "yes": 4}
 const STOREY := 3.3
+## Kinds that are one low room where the map gives no height or levels: how high (a garden's greenhouses and huts are not houses).
+const LOW_KINDS := {"greenhouse": 3.0, "hut": 2.6, "shed": 2.6}
+const GLASS := Color(0.74, 0.87, 0.90)  # a greenhouse's walls and roof
 ## The carriageway's width by the kind of street (only these kinds are drawn and walked).
 const ROAD_WIDTH := {"primary": 12, "secondary": 9, "tertiary": 8, "residential": 7, "unclassified": 6, "pedestrian": 6,
 	"service": 4, "living_street": 5}
@@ -193,6 +196,9 @@ static func _building(e: Dictionary, tags: Dictionary, raw: PackedVector2Array) 
 	if kind == "roof":
 		h = 3.5
 		levels = 1
+	elif LOW_KINDS.has(kind) and not (tags.has("height") or tags.has("building:levels")):
+		h = LOW_KINDS[kind]
+		levels = 1
 	var rounded := PackedVector2Array()
 	for p in pts:
 		rounded.append(Vector2(_r(p.x), _r(p.y)))
@@ -246,6 +252,8 @@ static func _looks(b: Dictionary, tags: Dictionary) -> void:
 			b["colour"] = c
 	elif MATERIAL_COLOUR.has(str(tags.get("building:material", ""))):
 		b["colour"] = MATERIAL_COLOUR[str(tags["building:material"])]
+	elif str(tags.get("building", "")) == "greenhouse":
+		b["colour"] = GLASS
 
 
 static func _road(tags: Dictionary, pts: PackedVector2Array, rect: Rect2) -> Dictionary:

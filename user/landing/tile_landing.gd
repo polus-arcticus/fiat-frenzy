@@ -9,6 +9,7 @@ const STARTS_AT := 1.0 / 24.0  # of a day: 07:00 (the clock's day begins at 06:0
 ## What the hero brings: a little food and drink (Commerce.START_KIT) and a barrel fire to put down if the market is far off,
 ## for the cold bites (see Cold).
 const KIT := {"barrel_fire": 1}
+const FARMS_MARKED := 6       # farms named on the map, the biggest
 const STREET_POINTS := 8.0  # metres between the street graph's points (RoadGraph.add_polyline)
 const MARKET_REACH := 45.0  # metres within which the town walks straight (RoadGraph.shortcut): the atom's layout, end to end
 
@@ -50,6 +51,7 @@ func build() -> World:
 	for area in district.get("green", {}).get("areas", []):
 		if area.kind == "green":
 			w.parks.append(area.poly)
+	w.farms = district.get("farms", [])
 	Atom.seed(w, key, site.point, site)
 	_place_bins(w)
 	var taken: Array[Vector2] = []  # (the camp keeps clear of the atom, and of its tent row as far as it can grow)
@@ -58,9 +60,10 @@ func build() -> World:
 			taken.append(o.pos)
 	for m in w.machines:
 		if m.residence != null:
-			for i in Catalog.machine("hostel").cap + 1:
+			var tents := Catalog.machine("tent")
+			for i in int(tents.ladder.stat(tents.ladder.top(), "cap", tents.cap)) + 1:
 				taken.append(m.residence.bed_pos(m, i))
-			for role in m.residence.slots:  # (and where its founders will set up: Lodging.FOUNDERS)
+			for role in m.residence.slots:  # (and where its workers will set up: Workers)
 				taken.append(m.residence.slots[role].at)
 	camp = SiteFinder.camp(district, key, market, func(at: Vector2) -> float: return walked(w, market, at), taken, landform)
 	if not camp.is_empty():  # the park nearest the market has a homeless camp, with its own fire: its keeper lives by it
@@ -178,8 +181,11 @@ func landmarks(w: World) -> Array:
 	for h in w.hospitals:
 		marks.append({"pos": h.pos, "label": "first aid", "color": Color(0.9, 0.25, 0.25)})
 	for m in w.machines:
-		if m.kind in ["scrap_camp", "bike_camp", "thrift_stall", "clothing_shop"]:
+		if m.kind in ["scrap_camp", "thrift_stall"]:
 			marks.append({"pos": m.pos, "label": "camp" if m.kind.ends_with("camp") else "stall", "color": Color(0.45, 0.6, 0.35)})
+	var posted: Array = w.farms.filter(func(f): return (f.post as Vector2).is_finite())
+	for f in posted.slice(0, FARMS_MARKED):  # (the biggest: their fields are drawn on the map anyway)
+		marks.append({"pos": f.post, "label": OsmFarms.sign_of(f).get_slice("\n", 0).to_lower(), "color": Color(0.7, 0.55, 0.2)})
 	for v in w.vehicles:
 		if v.line != null:
 			for s in v.line.stops:

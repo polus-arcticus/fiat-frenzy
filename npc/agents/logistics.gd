@@ -15,6 +15,7 @@ var _w: World
 var supply: Supply
 var hauling: Hauling
 var collecting: Collecting
+var fieldwork: Fieldwork
 var queues := Queueing.new()
 
 
@@ -23,6 +24,7 @@ func _init(world: World) -> void:
 	supply = Supply.new(world)
 	hauling = Hauling.new(world)
 	collecting = Collecting.new(world)
+	fieldwork = Fieldwork.new(world)
 
 
 func act(d: Drone, dt: float) -> void:
@@ -37,7 +39,7 @@ func act(d: Drone, dt: float) -> void:
 		else:
 			d.route = PackedVector2Array()
 		return
-	if not _still_valid(d.job):
+	if not _still_valid(d, d.job):
 		d.job = {}
 		return
 	if Queueing.applies(d.job):
@@ -59,6 +61,10 @@ func act(d: Drone, dt: float) -> void:
 		_w.walking.step(d, stand, dt * _w.needs.pace(d, d.job))
 		return
 	d.route = PackedVector2Array()
+	if d.job["for"] == "field":  # (on the spot: at it until the spell is over)
+		if fieldwork.work(d.job, dt):
+			d.job = {}
+		return
 	var done := d.job
 	complete(d, done)
 	if is_same(d.job, done):  # a pickup sets up its own drop; anything else is simply finished
@@ -105,8 +111,12 @@ func plan(d: Drone) -> Dictionary:
 				job = supply.warmth_job(d)
 			"haul":
 				job = hauling.haul_job(d)
+			"rig":
+				job = hauling.rig_job(d)
 			"collect":
 				job = collecting.job(d)
+			"field":
+				job = fieldwork.job(d)
 			"cash":
 				var bill: Bill = _w.cash.nearest_loose(d.pos, Cash.SCAN, d.zone)
 				if bill != null:
@@ -124,7 +134,7 @@ func plan(d: Drone) -> Dictionary:
 ## Where this drone will stand to do its job: its own place near the target, so nobody ends up on
 ## anyone else's coordinates. The place is picked by how many other drones are already heading for the
 ## same target (so it is deterministic, and costs one pass over the drones). Customers of a stand fan out
-## in front of it, sleepers take the next free seat round a fire or tent, bill-fetchers stand a step apart,
+## in front of it, sleepers take the next free seat round a fire or go to their own bed in their tent city, bill-fetchers stand a step apart,
 ## and a vendor repairing their own stand stands at their post behind it.
 func stand_point(d: Drone, job: Dictionary) -> Vector2:
 	var target = job.target
@@ -134,22 +144,26 @@ func stand_point(d: Drone, job: Dictionary) -> Vector2:
 			rank += 1
 	if job["for"] == "repair":
 		return target.post()
+	if job["for"] == "field":
+		return fieldwork.spot(target)
 	if target is Bill:
 		return target.pos if rank == 0 else target.pos + Vector2.from_angle(TAU * float(rank) / 5.0) * 0.55
 	if target is BarrelFire:
 		return target.shelter.berth_pos(target.pos, target.shelter.berths.size() + rank)
-	if target is Machine and target.shelter != null:
-		return _w.lodging.bed_of(target, d)  # (their own tent)
+	if job["for"] == "warmth" and target is Machine and target.uid == d.bed:
+		return _w.lodging.bed_of(target, d)  # (to sleep, in their own tent: any other errand to a tent city ends at its front)
 	if Queueing.applies(job):
 		return Queueing.spot(target, rank)  # the back of the line (see Queueing)
 	return target.pos + target.front * SLOT_RADIUS
 
 
-func _still_valid(job: Dictionary) -> bool:
+func _still_valid(d: Drone, job: Dictionary) -> bool:
 	var t = job.target
 	match job["for"]:
 		"haul":
 			var dest = job.dest if job.stage == "pickup" else t
+			if job.stage == "drop" and d.runner.bought.get(job.item, {}).get("dest") == dest.uid:
+				return true  # (the shop's own load, paid for: it goes in, room or not)
 			if not dest.working or dest.input.room(job.item) < 1:
 				return false
 			return t.offers(job.item) if job.stage == "pickup" else true
@@ -159,6 +173,8 @@ func _still_valid(job: Dictionary) -> bool:
 			return t.loose and _w.bills.has(t)
 		"repair":
 			return not t.working
+		"field":
+			return t.working and t.crop.work_left(t) > 0.0
 		"warmth":
 			if t is BarrelFire:
 				return t.shelter.has_room()
@@ -185,6 +201,9 @@ func complete(d: Drone, job: Dictionary) -> void:
 		return
 	if job["for"] == "cash":
 		_w.cash.collect(d, t)
+		return
+	if job["for"] == "field":
+		fieldwork.work(job, Fieldwork.SPELL)  # (the whole spell at once: a town in summary)
 		return
 	if job["for"] == "haul":
 		hauling.complete(d, job)
@@ -215,6 +234,9 @@ func complete(d: Drone, job: Dictionary) -> void:
 		_w.machine_of(d).receive(item, d.carry.take(item, 1), price)
 		return
 	d.carry.take(item, 1)  # and use it
+	if job["for"] == "rig":
+		d.runner.parts.add(item, 1)  # (toward their next level: Levels takes it from there)
+		return
 	_w.needs.eat(d, item)
 
 

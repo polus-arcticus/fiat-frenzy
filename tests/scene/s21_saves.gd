@@ -42,11 +42,25 @@ func run() -> void:
 	var had := FileAccess.file_exists(SaveStore.path(slot))
 	check(SaveStore.write(slot, w, game._hero_state()), "a chapter checkpoint is an ordinary save")
 	game.pause.open()
+	check(game.pause.offered() == ["Resume", "Quest Log", "Save Game", "Quit to Title", "Quit to Desktop"], "the pause menu is short: %s" % [game.pause.offered()])
+	game.pause.log_requested.emit()
+	check(game.quest_log.visible and not game.pause.visible and game.sim.paused() and game.screens.depth() == 1, "its Quest Log opens the log in its place, the sim still waiting")
 	var buttons := 0
-	for b in game.pause._chapters.get_children():
+	for b in game.quest_log._chapters.get_children():
 		if b is Button and SaveStore.CHAPTERS[slot] in b.text:
 			buttons += 1
-	check(buttons == 1, "and the pause menu offers to go back to it")
-	game.pause.close()
+	check(buttons == 1, "and the log offers to go back to the chapter")
+	check(game.quest_log._stages.get_children().filter(func(c): return c is Button).size() == DevStageController.STAGES.size(), "with the developer's jumps beside it")
+	var titles: Array = game.quest_log._entries.get_children().filter(func(c): return c is Label).map(func(l): return l.text)
+	check(titles.any(func(t): return t.begins_with("A letter for the bank")) and titles.any(func(t): return t.begins_with("Settling the station district")), "it lists the quests and the tutorial")
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_J
+	key.pressed = true
+	game._unhandled_input(key)
+	check(not game.quest_log.visible and not game.sim.paused() and p.controls_enabled, "J closes it, and the game goes on")
+	game._unhandled_input(key)
+	check(game.quest_log.visible, "and J opens it from the street")
+	game.screens._unhandled_input(esc)
+	check(not game.quest_log.visible and not game.pause.visible and p.controls_enabled, "Esc closes it, and nothing else")
 	if not had:
 		SaveStore.delete(slot)

@@ -23,7 +23,7 @@ func show_target(d: Drone, w: World) -> void:
 		_panel.visible = false
 		return
 	_panel.visible = true
-	title.text = "%s  ·  level %d" % [d.label if d.label != "" else d.kind, d.growth.level]
+	title.text = "%s  ·  level %d" % [d.label if d.label != "" else d.kind, w.levels.shown(d)]
 	for k in Drone.NEEDS:
 		bars[k].value = d.bars[k] * 100.0
 	(bars["money"] as LevelBar).level = Wealth.tiers(d.wallet) + 1  # a notch for every order of magnitude: $10, $100, $1,000...
@@ -42,21 +42,27 @@ func _describe(d: Drone, w: World) -> String:
 		text += "\n%d trips, %d units, $%.2f in fees" % [r.deliveries, r.delivered_total, r.fees_earned]
 		var worth := r.equity.value(r.book_value(), d.growth.xp)
 		text += "\nbusiness worth $%.0f  ·  you own %d%% of its fees" % [worth, roundi(r.equity.share(w.ledger.local) * 100.0)]
-		var next := r.next_rig()
-		if not next.is_empty():
-			text += "\nsaving for a %s: $%.0f of $%.0f (buys it at dawn)" % [next.name, minf(d.wallet, float(next.cost) + Drone.RESERVE), float(next.cost) + Drone.RESERVE]
+		var step := LevelText.next_step(w, d)
+		if step != "":
+			text += "\n" + step
 	var m := w.machine_of(d)
 	if m != null:
 		if m.working and m.residence != null:
 			text += "\n%s: %d tents, %d lived in" % [m.display_name(), m.residence.tents, w.lodging.housed(m).size()]
 			text += "\nworth $%.0f  ·  you own %d%%" % [m.value(), roundi(m.equity.share(w.ledger.local) * 100.0)]
 		elif m.working:
-			text += "\n%s: $%.2f, %d in stock" % [m.display_name(), m.price, m.stock()]
+			if m.for_sale().size() <= 1:
+				text += "\n%s: $%.2f, %d in stock" % [m.display_name(), m.price, m.stock()]
+			else:
+				text += "\n%s: %s" % [m.display_name(), ", ".join(m.for_sale().map(func(thing): return "%s $%.2f (%d)" % [thing.replace("_", " "), m.price_of(thing), m.output.count(thing)]))]
 			text += "\nworth $%.0f  ·  you own %d%%" % [m.value(), roundi(m.equity.share(w.ledger.local) * 100.0)]
 			if m.investable() > 0.0:
 				text += "\n$%.0f more can be invested (the most you can own is 49%%)" % m.investable()
 			else:
 				text += "\nyou own the 49% maximum"
+			var step := LevelText.next_step(w, d)
+			if step != "":
+				text += "\n" + step
 		else:
 			text += "\n%s is wrecked: needs $%d" % [m.display_name(), int(m.repair_cost + Needs.RESERVE)]
 	return text

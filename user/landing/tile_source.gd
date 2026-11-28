@@ -4,7 +4,7 @@
 ## - **"osm"**: the tile's buildings and the kinds of street the game draws, with a margin round the tile for the streets that
 ##   cross its edge and the pavements measured to the buildings over the road.
 ## - **"land"**: what the ground is, besides streets and buildings: its water (lakes, ponds, river areas and waterways:
-##   OsmWater, solid), its green (parks, grass, woods: OsmDressing, where camps go and trees grow), and its street furniture
+##   OsmWater, solid), its farm land (fields, glasshouses, allotments: OsmFarms, their shapes whole), its green (parks, grass, woods: OsmDressing, where camps go and trees grow), and its street furniture
 ##   (lamps, stops, signs, bike stands, benches, bins, recycling, hedges and walls: StreetThings). Areas are cut to the
 ##   tile's box by the server (`out geom(box)`); a waterway's centre line comes whole (a way is a few km), so its band reaches
 ##   the tile's edge. Trees aren't asked for (a tile can have thousands of mapped ones): they are scattered in the green, the
@@ -22,7 +22,7 @@ const AGENT := "FiatFrenzy/0.1 (game; tile import)"
 
 ## Which version of a layer's query the cache holds: when a layer asks for more (the land's street furniture, say), its number
 ## goes up, and a tile cached with the older answer fetches it once more, the next time anyone lands there.
-const VERSIONS := {"land": 4}  # (3: drinking fountains, for the town's water; 4: railways and stations: OsmRail)
+const VERSIONS := {"land": 5}  # (3: drinking fountains, for the town's water; 4: railways and stations: OsmRail; 5: farm land)
 
 
 ## The cached raw answer's file for `key` and `layer` ("osm" or "land").
@@ -134,6 +134,8 @@ static func district(key: String, dir := CACHE) -> Dictionary:
 		var land := raw_of(key, dir, "land")
 		d["water"] = OsmWater.tile(land, key, d)
 		d["green"] = OsmDressing.tile(land, key, d)
+		d["farms"] = OsmFarms.tile(land, key, d)      # (its fields, glasshouses and allotments, and their posts)
+		OsmFarms.lower_huts(d, d.farms)
 		d["street"] = StreetThings.points(land, key)  # (its lamps, stops, signs, benches, recycling, hedges: StreetThings)
 		d["rail"] = OsmRail.tile(land, key)           # (its tracks and stations: OsmRail)
 	return d
@@ -169,8 +171,10 @@ static func land_query(box: String, timeout := TIMEOUT) -> String:
 	var ways := "way[\"waterway\"~\"^(%s)$\"](%s);" % ["|".join(OsmWater.RIVER_WIDTH.keys()), box]
 	for f in OsmRail.WAYS:  # (a track whole too: OsmRail cuts it to the tile)
 		ways += "way%s(%s);" % [f, box]
+	ways += _areas(OsmFarms.FILTERS, box)  # (farm land whole: its area is what it will grow by)
 	# (the areas cut to the box; a waterway's centre line whole, so its band reaches the tile's edge: a way is a few km)
-	return "[out:json][timeout:%d];(%s);out geom(%s);%sout geom;" % [timeout, areas, box, ways]
+	# (each group in brackets, a union: statements one after another outside them each replace the last one's answer)
+	return "[out:json][timeout:%d];(%s);out geom(%s);(%s);out geom;" % [timeout, areas, box, ways]
 
 
 static func _areas(filters: Array, box: String) -> String:

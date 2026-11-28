@@ -46,13 +46,15 @@ static func write(slot: String, world: World, hero: Dictionary, dir := DIR, land
 	return DirAccess.rename_absolute(tmp, final) == OK
 
 
-## The whole document, or {} if the slot is missing or damaged (the backup is tried before giving up).
+## The whole document, or {} if the slot is missing, damaged, or from another version of the game, whose world can't be laid
+## over this one (the backup is tried before giving up). So such a save is not offered to be loaded.
 static func read(slot: String, dir := DIR) -> Dictionary:
 	for candidate in [path(slot, dir), path(slot, dir) + ".bak"]:
 		if not FileAccess.file_exists(candidate):
 			continue
 		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(candidate))
-		if parsed is Dictionary and parsed.has("world") and int(parsed.get("format", 0)) == FORMAT:
+		if parsed is Dictionary and parsed.has("world") and int(parsed.get("format", 0)) == FORMAT \
+				and int(parsed.world.get("version", 0)) == Snapshot.VERSION:
 			return parsed
 	return {}
 

@@ -1,16 +1,14 @@
 ## Premises: where a business is, who runs it, and what it is. Every business in the game is one of these: a stand, the bottle
-## depot, a shop. What it is, is a TRADE at a TIER (Catalog.TRADES: the hot dog stand is the meat trade at
-## tier 0, the burger bar is tier 1), and its owner (an NPC) climbs the trade by paying to build the next tier out of their own
-## savings (see Trades). `kind` is the tier's id, the key of everything else about it in the Catalog.
+## depot, a shop. `kind` is the key of everything about it in the Catalog; `trade` the line of business it is in. A stand climbs
+## levels (Machine.rank, Levels); its kind stays what it was.
 ##
-## (A class that extends this has its own MERGE table; a tier is merged as "max" there, and Merge.settle makes the kind agree.)
+## (A class that extends this has its own MERGE table.)
 class_name Premises
 extends RefCounted
 
 var uid := ""          # see World.mint
 var kind := ""         # what it is: a Catalog id ("first_aid", "bottle_depot")
-var trade := ""        # the ladder it climbs ("meat", "bread", "money"...; see Catalog.TRADES)
-var tier := 0          # how far up that ladder
+var trade := ""        # the line of business ("drinks", "bread", "money"...)
 var owner := ""        # the uid of whoever runs it (a vendor, the medic, the depot's attendant)
 var zone := "district" # which patch of the map it stands in (its owner's zone)
 var pos := Vector2.ZERO

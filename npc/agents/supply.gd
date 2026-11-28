@@ -16,8 +16,8 @@ func best_supply(d: Drone, cls: String, zone := "") -> Machine:
 	return best_offer(d, cls, zone).get("machine")
 
 
-## The same, with what to buy there: {machine, item} ({} if nothing answers it). A machine's item, or one of its wares (what else
-## it makes and sells: MachineDef.wares), whichever answers `cls`.
+## The same, with what to buy there: {machine, item} ({} if nothing answers it). Anything it has on its counter (what it makes,
+## what it was switched from, its wares: Machine.for_sale), whichever answers `cls`.
 func best_offer(d: Drone, cls: String, zone := "") -> Dictionary:
 	var best := {}
 	var best_value := INF
@@ -35,15 +35,9 @@ func best_offer(d: Drone, cls: String, zone := "") -> Dictionary:
 	return best
 
 
-## What `m` sells that answers `cls`: its item first, then its wares.
+## What `m` sells that answers `cls`, in the order of its counter.
 func answering(m: Machine, cls: String) -> Array:
-	var out: Array = []
-	if Catalog.class_of(m.item) == cls:
-		out.append(m.item)
-	for ware in m.wares:
-		if Catalog.class_of(ware) == cls:
-			out.append(ware)
-	return out
+	return m.for_sale().filter(func(thing): return Catalog.class_of(thing) == cls)
 
 
 ## Their own bed, if they have one in a tent that is standing (it is free: see Lodging); otherwise the nearest barrel fire with

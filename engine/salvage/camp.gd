@@ -1,7 +1,7 @@
-## A homeless camp among the bike scrap: the salvage trade (Catalog.TRADES "salvage"). Its keeper puts together old skateboards
-## from the scrap the runners bring (tier 0), and once enough scrap is pooled into it, it is built up into a bike camp that puts
-## together old bikes (tier 1: Trades, MachineDef.build_goods). Both sell to the hero at their flat price, cheap and slow
-## (ItemDef.speed). Its scrap gathers in a garbage bin beside it (WasteBin).
+## A homeless camp among the bike scrap: the salvage trade. Its keeper puts together old skateboards from the scrap the runners
+## bring; at level 2, a bike camp, the player may switch it over to old bikes and back (Catalog, Levels.switch_to). Both sell at
+## their flat price, cheap and slow (ItemDef.speed); a runner buys one of the bikes for their own level 2 (Runner.LADDER). Its
+## scrap gathers in a garbage bin beside it (WasteBin).
 class_name Camp
 extends RefCounted
 

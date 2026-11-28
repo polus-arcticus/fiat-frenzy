@@ -17,7 +17,7 @@
 class_name Snapshot
 extends RefCounted
 
-const VERSION := 12  # (12: runners' tiers, and the bins out on their rounds; 11:passersby, World.visitors, and the money they bring and take; 10:the letter quest rides tram 11, no bus: its flags, and the bank's gate and market moved to its stop;
+const VERSION := 19  # (19: farms grow a crop in stages, Machine.crop; 18: taxis, and the story's taxi at the bank's gate; 17: the story's bank town moved and is found with only its keeper; a farm town, and fires on the way; 16: workers are chosen tent by tent, Residence.queue; farmers are townspeople; 15: business levels: Rank on stands and runners, and no more coffee stop, bake shop, hostel or clothing shop kinds; 14: farm stands and their farmers; the bake shop is made of grain; 13: the meat trade is gone, the hot dog stand and burger bar; 12: runners' tiers, and the bins out on their rounds; 11:passersby, World.visitors, and the money they bring and take; 10:the letter quest rides tram 11, no bus: its flags, and the bank's gate and market moved to its stop;
                     # 9: tram 11's cars; vehicles that go round their lines; money knows which vehicle it lies in)
                     #(3: the hero's bike is in their loadout, Drone.gear; 4: bins (WasteBin) for scrap piles, no food bank;
                     # 5: the bottle depot (Deposit) for the welfare office; 6: a runner's cart business is a component,
@@ -27,7 +27,7 @@ const VERSION := 12  # (12: runners' tiers, and the bins out on their rounds; 11
 ## The systems whose state is saved: World.SAVED, the one list.
 const SYSTEMS := World.SAVED
 ## Variables that are derived, or computed, and so are never written or read.
-const DERIVED := {"Vehicle": ["line"], "Zones": ["_index", "_dirty", "version", "regions"], "Rescue": ["on_admitted"], "Chatter": ["_said"], "Machine": ["shelter"], "Skating": ["mounted"], "Portals": ["all"],
+const DERIVED := {"Vehicle": ["line"], "Taxis": ["stands"], "Zones": ["_index", "_dirty", "version", "regions"], "Rescue": ["on_admitted"], "Chatter": ["_said"], "Machine": ["shelter", "level"], "Skating": ["mounted"], "Portals": ["all"],
 	"Ledger": ["player_cash", "stake_income"], "Passersby": ["gates"],"Equity": ["stake"]}
 ## The world's lists of things, and the class each holds (a thing the save has and the fresh world lacks is made from it).
 const LISTS := {"drones": "Drone", "visitors": "Drone","machines": "Machine", "bins": "WasteBin", "fires": "BarrelFire",

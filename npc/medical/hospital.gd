@@ -1,6 +1,6 @@
 ## Where people who have collapsed are looked after, for free: each patient's bars refill until they are well enough to be up
-## and about. No money changes hands. The medical trade's premises (Catalog.TRADES): a first aid post (tier 0, one bed, run by a
-## medic, who tends whoever is down in the zone themselves) or the medical tent (tier 1, BEDS beds and an ambulance).
+## and about. No money changes hands. The medical trade's premises: a first aid post (one bed, run by a medic, who tends
+## whoever is down in the zone themselves) or the medical tent (BEDS beds and an ambulance).
 class_name Hospital
 extends Premises
 
@@ -16,7 +16,6 @@ var admitted_total := 0
 func _init(at := Vector2.ZERO, toward_street := Vector2(0, 1), what := "medical_tent") -> void:
 	kind = what
 	trade = "medical"
-	tier = Catalog.TRADES.medical.find(what)
 	pos = at
 	front = toward_street
 

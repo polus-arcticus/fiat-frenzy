@@ -7,35 +7,6 @@ const DOOR_WIDTH := 3.0
 const DOOR_HEIGHT := 2.8
 
 
-## The point on the named street nearest `near`, with the street's direction and width there.
-static func street_frame(district: Dictionary, street: String, near: Vector2) -> Dictionary:
-	var best := {}
-	var best_d := INF
-	for r in district.roads:
-		if r.name != street:
-			continue
-		var pts := pts(r.pts)
-		for k in pts.size() - 1:
-			var c := Geometry2D.get_closest_point_to_segment(near, pts[k], pts[k + 1])
-			var d := c.distance_to(near)
-			if d < best_d and pts[k].distance_to(pts[k + 1]) > 0.5:
-				best_d = d
-				best = {"point": c, "dir": (pts[k + 1] - pts[k]).normalized(), "width": float(r.w), "pave": r.get("pave", []), "bike": r.get("bike", [])}
-	return best
-
-
-## How far from `from`, going in the direction `dir`, the first building's wall is (INF if there is none within `reach`).
-static func building_ahead(district: Dictionary, from: Vector2, dir: Vector2, reach := 60.0) -> float:
-	var best := INF
-	for bd in district.buildings:
-		var poly := pts(bd.poly)
-		for i in poly.size():
-			var hit: Variant = Geometry2D.segment_intersects_segment(from, from + dir * reach, poly[i], poly[(i + 1) % poly.size()])
-			if hit != null:
-				best = minf(best, from.distance_to(hit))
-	return best
-
-
 ## Puts a door in the middle of the wall of building `id` that is nearest the street called `street`. Returns
 ## {id, edge, t, door, out, inward, along, depth, poly}, or {} if the building or street is not in the data.
 static func plan_door(district: Dictionary, id: int, street: String) -> Dictionary:

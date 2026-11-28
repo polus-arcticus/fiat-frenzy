@@ -15,6 +15,9 @@ suite="${1:-all}"
 [ $# -gt 0 ] && shift
 out="$(mktemp -d)"
 status=0
+# The suites play the real game, which autosaves and writes chapter checkpoints: they get a user:// folder of their own, so a
+# test run never touches the player's saves.
+export XDG_DATA_HOME="$out/data"
 
 run() {  # name script [args...]
   local name="$1" script="$2"; shift 2

@@ -10,11 +10,14 @@ static func spawn(parent: Node, world: World, facing: Dictionary) -> void:
 	for d in world.drones + world.visitors:
 		drone_view(parent, world, d)
 	for m in world.machines:
-		parent.add_child(MachineView.new().setup(m, world, facing.get(m, _yaw(m.front))))
+		machine_views(parent, world, m, facing.get(m, _yaw(m.front)))
 	for f in world.fires:
 		parent.add_child(FireView.new().setup(f))
 	for b in world.bins:
 		parent.add_child(WasteBinView.new().setup(b))
+	for f in world.farms:
+		if (f.post as Vector2).is_finite() and not world.machines.any(func(m): return m.pos == f.post):  # (a post where no stand is)
+			parent.add_child(FarmPostView.new().setup(f))
 	for t in world.relief_trucks:
 		parent.add_child(ReliefView.new().setup(t, facing.get(t, 0.0)))
 	for h in world.hospitals:
@@ -35,7 +38,7 @@ static func add(parent: Node, world: World, thing: Object) -> void:
 		if thing in world.drones or thing in world.visitors:
 			drone_view(parent, world, thing)
 	elif thing is Machine:
-		parent.add_child(MachineView.new().setup(thing, world, _yaw(thing.front)))
+		machine_views(parent, world, thing, _yaw(thing.front))
 	elif thing is BarrelFire:
 		parent.add_child(FireView.new().setup(thing))
 	elif thing is WasteBin:
@@ -49,6 +52,16 @@ static func add(parent: Node, world: World, thing: Object) -> void:
 		parent.add_child(AmbulanceView.new().setup(thing, _yaw(Vector2(-f.y, f.x))))
 	elif thing is BottleDepot:
 		parent.add_child(BottleDepotView.new().setup(thing, world))
+
+
+## A stand, and with a farm's its land.
+static func machine_views(parent: Node, world: World, m: Machine, yaw: float) -> void:
+	parent.add_child(MachineView.new().setup(m, world, yaw))
+	if m.crop != null:
+		for post in parent.get_children():  # (the signpost that stood here until someone took the land up)
+			if post is FarmPostView and Vector2(post.position.x, post.position.z).distance_to(m.pos) < 1.0:
+				post.queue_free()
+		parent.add_child(FieldView.new().setup(m, world))
 
 
 ## The yaw of a view whose front is toward `dir`.

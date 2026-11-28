@@ -1,13 +1,12 @@
 ## Everything the game knows about one kind of business, in one place: what it makes, what that takes, how
 ## fast, what it costs to get running, and the shape it takes up on the ground. Built by Catalog.
 ##
-## inputs: units of each per craft. rate: crafts a minute. cap: output items (10 to a slot, so the bakery's 50
-## is 5 slots); for a tent, the beds each of its barrels warms (see Lodging). tick: MIN_TICK of the price rule. repair: what it costs its owner to get it running (and so what
-## a stake in it costs). warm: warmth a second for a drone sheltering there (tents). flat_price: it sells at the
-## item's price and never changes it (the bike shop). rich: its owner has no needs.
-## trade, tier: where it stands on the ladder of its trade (filled in from Catalog.TRADES, the one place that says so).
-## build: what its owner pays (sunk, like a repair) to build it up from the tier below (see Trades); 0 for a tier 0. Or
-## build_goods: what it is built of instead.
+## item, inputs, rate, cap: what it makes at level 1, from how much of what a craft, crafts a minute, and its shelf (10 items
+## to a slot, so the bakery's 50 is 5 slots); for a tent city, the most tents it holds. tick: MIN_TICK of the price rule.
+## repair: what it costs its owner to get it running (and so what a stake in it costs). warm: warmth a second for a drone
+## sheltering there (tents). flat_price: it sells at the item's price and never changes it (the bike shop). rich: its owner
+## has no needs. trade: the line of business it is in ("bread", "drinks").
+## ladder: its levels (Ladder); products: what those open besides its `item`.
 ##
 ## footprint: [x, z, half-width, half-depth] boxes and [x, z, radius] circles in its own frame (x across the
 ## front, z back; the front is -z); a tent is "tent": [half-width, z of the open end, z of the back wall].
@@ -26,11 +25,12 @@ var warm := 0.0
 var flat_price := false
 var rich := false
 var trade := ""
-var tier := 0
-var build := 0.0
-## Or the goods pooled into it by runners that build it up from the tier below (and then no money: Trades): item -> units, e.g.
-## the hostel's {"scrap": 320}. The tier below keeps room for them in its input store, on top of its recipe's (Machine).
-var build_goods := {}
+## Its levels, bottom up: what each asks for, opens and changes. A business with one row never levels.
+var ladder := Ladder.new()
+## The other things it can make once a level opens them (LevelDef.opens): item -> {"inputs", "rate", "cap", "supply"}. It makes
+## one product at a time, the player's choice (Machine.make); what is on the shelf stays for sale. "supply": what must be made
+## near it, units a minute, before it can be set to it: item -> units (Levels.short_supply).
+var products := {}
 ## Who brings each input in: "runner" (the cart runners haul it, from a bin or from another business's shelf: Hauling) or
 ## "owner" (the owner walks over and buys it, a unit at a time: Supply.restock_job). An input not named here: the runners bring
 ## what the bins give, the owner buys the rest (fetched_by).
@@ -42,6 +42,14 @@ var stock_crafts := 6
 ## sells at its flat price (ItemDef.price), on a shelf of `ware_cap`; a craft makes one, the emptiest (see Machine.craft).
 var wares := {}
 var ware_cap := 3
+## A farm: its rate and shelf are for one plot of its ground (OsmFarms.PLOT), and it works as many as it has (Machine.plots).
+## It crafts nothing: its crop grows in stages and comes in whole (Crops, Crop); the rate is what that averages.
+var by_area := false
+## Inputs it works without, and does better with: raw -> the extra units of its item one of them adds to the harvest (a farm's
+## compost, put on as its crop is fed). Runners bring them only from a bin that has plenty, and when nothing needs them more
+## (Hauling).
+var boost := {}
+var boost_cap := 6  # how many of each it holds
 var footprint := {"boxes": [[0.0, 0.0, 1.1, 0.45]]}
 
 
@@ -49,6 +57,22 @@ func _init(machine_id: String, display_name: String, made: String) -> void:
 	id = machine_id
 	name = display_name
 	item = made
+
+
+## How `product` is made: {"inputs", "rate", "cap", "supply"}.
+func recipe_of(product: String) -> Dictionary:
+	return products.get(product, {"inputs": inputs, "rate": rate, "cap": cap, "supply": {}})
+
+
+## Everything it can ever make, its level-1 item first.
+func all_products() -> Array:
+	return [item] + products.keys()
+
+
+## What a business of this kind is called at `level`.
+func name_at(level: int) -> String:
+	var called: String = ladder.at(level, "name")
+	return called if called != "" else name
 
 
 ## Who brings `raw` in: "runner" or "owner" (see `fetch`).

@@ -42,7 +42,7 @@ func _run(dir: String) -> void:
 	game.sim_paused = true
 	game.gun.set_enabled(false)
 	game.hud.visible = false
-	var mid: Machine = w.machine_of(sc.cast.ecb_hot_dog)
+	var mid: Machine = w.machine_of(sc.cast.ecb_bakery)
 	var from: Vector2 = sc.ecb_stop.at
 	_stand(from + (mid.front as Vector2) * -1.0, Vector3(mid.pos.x, 1.2, mid.pos.y))
 	await _shot("1_from_the_bus", dir)

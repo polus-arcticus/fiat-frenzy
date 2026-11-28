@@ -30,7 +30,7 @@ func test_flags_that_stop_errands_are_named() -> void:
 
 func test_a_job_shows_its_target_and_the_walk() -> void:
 	var w := World.new()
-	var stand := w.add_vendor("hot_dog_stand", Vector2(20, 0), 50.0)
+	var stand := w.add_vendor("bakery", Vector2(20, 0), 50.0)
 	var m := w.machine_of(stand)
 	var d := w.add_drifter(Vector2(0, 0), 20.0)
 	d.job = {"for": "food", "target": m, "item": m.item, "stand": Vector2(18, 0)}
@@ -42,7 +42,7 @@ func test_a_job_shows_its_target_and_the_walk() -> void:
 
 func test_an_idle_hungry_drone_is_told_why_nothing_answers() -> void:
 	var w := World.new()
-	var broken := w.add_vendor("hot_dog_stand", Vector2(20, 0), 0.0)
+	var broken := w.add_vendor("bakery", Vector2(20, 0), 0.0)
 	w.machine_of(broken).working = false
 	var d := w.add_drifter(Vector2(0, 0), 30.0)
 	d.bars.hunger = 0.1

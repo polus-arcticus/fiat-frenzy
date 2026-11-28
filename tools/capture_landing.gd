@@ -30,8 +30,8 @@ func _run() -> void:
 	await _shot("2_market", 60)
 	# The hero puts up a tent for each founder, and they come, one every Lodging.ARRIVE_EVERY (their views through World.arrivals).
 	var home: Machine = w.machines.filter(func(m): return m.residence != null)[0]
-	for i in Lodging.FOUNDERS.size():
-		w.lodging.add_tent(home)
+	for role in Workers.default_roles():
+		w.lodging.add_tent(home, role)
 		game.advance(Lodging.ARRIVE_EVERY + 1.0)
 		await _frames(2)
 	print("grown: %s" % [w.zones.drones_in(landing.key).map(func(d): return w.profession_of(d))])

@@ -32,7 +32,7 @@ func _run() -> void:
 	await _shot("1_push", 1)
 	await _physics(30)
 	# into the kerb, fast, no ollie: a bail
-	var at := game.player.ground_pos()
+	var at: Vector2 = game.player.ground_pos()
 	game.player.teleport(Vector3(at.x, 0.05, at.y), atan2(side.x, side.y) + PI)
 	game.world.skating.speed = 7.0
 	Input.action_press("move_forward")
@@ -57,7 +57,7 @@ func _run() -> void:
 
 # A camera off to one side of the hero, looking at them.
 func _side_view(across: Vector2) -> void:
-	var p := game.player.global_position
+	var p: Vector3 = game.player.global_position
 	cam.global_position = p + Vector3(across.x, 0.0, across.y) * 4.2 + Vector3(0, 1.3, 0)
 	cam.look_at(p + Vector3(0, 0.6, 0))
 

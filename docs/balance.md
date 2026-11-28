@@ -13,22 +13,49 @@ capital formed for at least a month.
 | `tools/probe_atomic.gd -- [days=60] [founders=N] [full]` | an atom grown through its founders, funded once; who collapses, what is built, everyone's money | seconds (summary), minutes (full) |
 | `tools/probe_camp.gd -- camp=0\|1 atoms=8` | 8 atoms for 60 days in summary, with or without a park camp | about 2 min |
 | `tools/bench_economy.gd -- [summary] [nodeposit] [gift] [<days>]` | the standard cluster as found, funded once; a row a day, with who collapsed and why | 30 days: about 3 min in full detail |
-| `tools/epoch.gd -- [days=365] [every=10] [dt=1] [full] [csv=<path>] [noup] [nofund] [tents=N]` | the cluster for a long time: build-ups, owners' money, the books | a year in about 12 s (summary) |
+| `tools/epoch.gd -- [days=365] [every=10] [dt=1] [full] [csv=<path>] [noup] [nofund] [tents=N]` | the cluster for a long time: levels, owners' money, the books | a year in about 12 s (summary) |
 | `tools/bench_zones.gd` | many towns, as one zone or a zone each, for the cost of a tick | seconds |
 | `tools/make_tile.gd -- lat=… lon=… [days=N]` | a tile from anywhere, its atom put down and run | a minute |
 
-## Now (2026-11-25)
+## 2026-11-28: levels bought with money and materials
 
-An atom grown through its founders (nine people: the keeper, the depot's attendant, a medic, a runner, and the keepers of the
-lemonade stand, bakery, thrift stall, camp and hot dog stand), funded once:
+Measured again after levels replaced the dawn build-ups (`docs/ENGINE.md` §2): the funded atom had 0 collapses in 60 days (full
+detail and summary) and 28–30 sales a day; the standard cluster 0 collapses in 120 days, 33–35 sales a day, $106 of new money.
+**Nothing levels left alone** (the tent city no longer becomes a hostel by itself): owners end with $13–26, and a level 2 takes
+$60 to start. The "built" rows below are history.
 
-| | atom, 90 days, full detail | atom, 60 days, summary | standard cluster, 120 days, summary |
+## 2026-11-28: workers chosen, farmers as townspeople
+
+The default town is unchanged (0 collapses in 60 days; the cluster 0 in 120). Towns with a farmer, funded once, 60 days in
+summary: with a depot, runner, lemonade stand and bakery, **0 collapses**, the farmer ending with $18–24 and selling nothing
+(nobody there takes grain yet: they live on bottles). Without a depot, 5 collapses; a farmer alone, 2.
+
+## 2026-11-28: crops in harvests
+
+The farm town with a 4-plot wheat farmer, funded once, 60 days in summary. With a depot, medic, runner, lemonade stand and
+bakery (with or without the thrift stall): **0 collapses**, **18 harvests of the 20** the calendar allows (sowing and harvest
+by hand take longer than their stages), the farmer ending with $19–22, selling nothing, and the shelf full (120) after two
+harvests, so the later ones are lost. Without a depot: 5 collapses, 2 harvests. A farmer alone: 2 collapses, none.
+
+## Earlier (2026-11-27, the meat trade removed)
+
+An atom grown through its founders (eight people: the keeper, the depot's attendant, a medic, a runner, and the keepers of the
+lemonade stand, bakery, thrift stall and camp), funded once:
+
+| | atom, 60 days, full detail | atom, 90 days, summary | standard cluster, 120 days, summary |
 |---|---|---|---|
-| collapses | **0** | 2 (thrift seller day 5, tent keeper day 13) | **0** |
-| residents' money | each about $15–35, flat | the same | flat after day 40 |
-| new money | | | $112, all by day 40 |
-| first build-ups (of scrap) | bike camp day 42, hostel day 51 | bike camp day 44, hostel day 51 | the same |
+| collapses | **0** | **0** (2 with the hot dog stand) | **0** |
+| sales a day | 26–29 | 28–30 (45–47 before) | 33 at day 120 (52 before) |
+| residents' money | each about $15–30, flat | the same | flat |
+| new money | | | $98 |
+| first build-ups (of scrap) | bike camp day 43, hostel day 51 | bike camp day 42, hostel day 51 | the same |
 | built with money | nothing | nothing | nothing in 120 days |
+
+The camp no longer builds up by itself (since 2026-11-27, and 11-28 bikes are a level the hero buys): a 90-day atom in summary
+had 0 collapses, 28–30 sales a day, and its hostel on day 42, the scrap the camp used to pool going to the tent city. The other
+columns have not been measured again.
+
+Sales fell more than the one mouth explains because the loaves the hot dog stand bought off the bakery counted as sales too.
 
 ## The levers, and what went wrong without each
 
@@ -57,33 +84,58 @@ The people:
 - **Nobody sets off on a trip they won't last** (`Needs.would_last`): runners went down on the way back from far bins.
 - **The recycling is near** (`SiteFinder.BOTTLE_WALK`, 90 m on foot: people walk there for their next meal); the runners' bins may
   be up to 220 m off (`RECYCLE_WALK`: they wheel them).
-- **A hot dog fills 0.9 of the hunger bar**: at 0.65 nobody bought one.
 - **Beds and posts keep clear of walls, and a tent is left by its door** (`Residence.bed_pos`, `Footprint.door`): whoever woke in a
   wall's margin couldn't plan a way out and starved in place.
 
 The goods:
 - **Every garbage pile in a zone shares one bin's rate** (`Lodging._share`): the thrift stall's and the camp's piles at a full rate
   each had the hostel built of scrap by day 14. A park camp has no pile of its own for the same reason.
-- **The hostel takes 320 scrap** (about 35 days of a garbage bin, with the tent keeper's wares taking some): not in the first month.
+- **The hostel takes 320 scrap** (about 35 days of a garbage bin, with the tent keeper's wares taking some), after its $50.
 - **The cluster's organics are 1.2 bins' worth** (`Cluster.ORGANICS`): one bin starved a block, 1.5 left every stall at its floor.
 
-## Cost of a tick (`tools/bench_zones.gd`, 2026-11-18)
+## Cost of a tick (`tools/bench_zones.gd`, 2026-11-27)
 
-Cost per 0.1 s tick, for towns of about 13 people:
+Cost per 0.1 s tick, for markets of 8 people and 5 businesses:
 
-| towns | one big zone | a zone each, all running | a zone each, only the hero's running |
+| markets (people) | one big zone | a zone each, all running | a zone each, only the first running |
 |---|---|---|---|
-| 1 | 0.18 ms | 0.18 ms | 0.17 ms |
-| 4 | 1.4 ms | 0.66 ms | 0.18 ms |
-| 10 | 13 ms | 1.6 ms | 0.19 ms |
-| 20 | 129 ms | 3.3 ms | 0.21 ms |
+| 1 (8) | 0.24 ms | 0.23 ms | 0.23 ms |
+| 4 (32) | 1.1 ms | 0.9 ms | 0.26 ms |
+| 8 (64) | 3.1 ms | 1.9 ms | 0.27 ms |
+| 16 (128) | 13 ms (59 before) | 4.0 ms | 0.33 ms |
 
-In one zone the cost climbs much faster than the population (the haul search is roughly cubic), so a zone should stay
-town-sized: about 50 people and 3 or 4 supply chains. An hour in summary sells within about 20% of the same hour in full detail.
+The freight board (a runner weighs offers against the requests for that good only), counting claimed bottles once a search,
+and testing a walker only against the solids within their step took one zone of 128 from 59 to 13 ms, with every outcome of
+seeded runs unchanged. It still climbs faster than the population: the next lever is how often the idle plan again (every
+tick, ten times a second), which would change outcomes. An hour in summary sells within about 20% of the same hour in full
+detail.
+
+## Crowding one place (2026-11-28, 8 days, seeded)
+
+A place throws away what it throws away: a second tent city founded beside the first brings no bins (`test_founders`), so more
+tent cities share the same food and water. Intended: more of it is to be had by upgrading the runners (further bins), and later
+by supply chains.
+
+| tent cities sharing one station of bins | collapses | sales a day |
+|---|---|---|
+| 1 (8 people) | 0 | 27 |
+| 2, carts | 6 | 53 |
+| 4, carts | 202 | 55 |
+| 2, bikes (9 further bins) | 0 | 54 |
+| 4, bikes (9 further bins) | 15 | 106 |
+
+At the game's step (0.1 s). Carts at 4 are plain shortage: mostly vendors and medics out of thirst with money in hand.
+
+- **Fixed 11-28:** a runner delivering to a tent city was sent to a bed in it and could stick against its wall until they
+  collapsed (8 runner collapses with 2 on bikes, 13 with 4). Only a sleeper going to their own bed goes inside now.
+- **Measure walking at 0.1 s:** a coarser step moves a bike several metres at once (`tools` probes often use 1 s).
+- **Unexplained:** markets 120 m apart in one zone, each with **its own** bins (the benchmark's layout, which play doesn't make),
+  collapse too: 11 in 4 markets, 85 in 8, mostly broke and 300 to 500 m from home. Sending bottles to the nearest depot rather
+  than the zone's first did not help (tried at a 1 s step).
 
 ## Still open
 
-- **A full town is flat**: no business builds up with money in a season; growth is the hero's money, for now. Wanted: a weak,
+- **A full town is flat**: no business levels in a season; growth is the hero's money. Wanted: a weak,
   steady growth (one lever: a small share of every deposit printed new).
 - No downgrades, credit, repossession or foreclosure (undecided).
 - A stand that runs out of inputs doesn't change its price (prices only move when something is made).

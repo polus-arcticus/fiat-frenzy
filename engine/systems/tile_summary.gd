@@ -13,7 +13,7 @@ extends RefCounted
 
 ## Errands a summary carries out: buying what is eaten (Drone.BARS), and the vocations. (Warmth would move people into berths, and
 ## loose cash would have them walk to it.)
-static var ERRANDS: Array = Drone.eaten_classes() + ["repair", "restock", "haul", "collect"]
+static var ERRANDS: Array = Drone.eaten_classes() + ["repair", "restock", "rig", "haul", "collect", "field"]
 const MAX_ERRANDS := 6  # the most one person does in one coarse step
 
 var _w: World

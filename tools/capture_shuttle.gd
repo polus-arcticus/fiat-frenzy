@@ -42,7 +42,7 @@ func _run(game: Node, dir: String) -> void:
 	game.player.teleport(Vector3(k.x, 0.1, k.z), 0.0)
 	game.advance(0.3)
 	await physics_frame
-	game.quest_controller.ride_shuttle()  # (real time: not awaited, so the shots can be taken during it)
+	game.quest_controller.ride("shuttle_first")  # (real time: not awaited, so the shots can be taken during it)
 	await create_timer(4.0).timeout
 	await _shot("1_setting_off", dir)
 	for t in [14.0, 14.0, 14.0, 14.0]:

@@ -1,4 +1,4 @@
-## Sim tests: the tutorial follows the town as it grows (its founders come a tent at a time: Lodging.FOUNDERS), its goals open
+## Sim tests: the tutorial follows the town as it grows (a tent at a time, whoever the hero chooses: Workers), its goals open
 ## together where nothing is in the way, people who need help glow, and any banker gives the letter.
 extends TestCase
 
@@ -18,13 +18,13 @@ func _town() -> Array:
 	return [w, func() -> Dictionary: return _roles(w, city), bankers, city]
 
 
-## Who is who in `city`, by the story's names for them (Scenario.FOUNDER_CAST).
+## Who is who in `city`, by the story's names for them (Scenario.WORKER_CAST).
 static func _roles(w: World, city: Machine) -> Dictionary:
 	var out := {"tent": w.drone(city.owner)}
 	for d in w.lodging.housed(city):
 		var role := w.lodging.role_of(d)
-		if Scenario.FOUNDER_CAST.has(role) and role != "runner":
-			out[Scenario.FOUNDER_CAST[role]] = d
+		if Scenario.WORKER_CAST.has(role) and role != "runner":
+			out[Scenario.WORKER_CAST[role]] = d
 	return out
 
 
@@ -41,18 +41,18 @@ func test_the_goals_follow_the_town_as_it_grows() -> void:
 	tut.update(w.player.pos)
 	var ids: Array = tut.open_goals().map(func(g): return g.id)
 	check(ids.has("tent") and ids.has("bankers") and not ids.has("lemonade") and not ids.has("bakery"), "walking up opens putting up tents and the bankers; no stand to fund yet: %s" % str(ids))
-	check(tut.text().contains("bottle depot"), "and the tent goal says who comes next: %s" % tut.text())
+	check(tut.text().contains("choosing who comes") and tut.text().contains("depot attendant"), "and the tent goal says the hero chooses, and suggests one: %s" % tut.text())
 	Atom.grow(w, city, 4)  # (the depot, the medic, a runner, the lemonade seller)
 	tut.update(w.player.pos)
 	ids = tut.open_goals().map(func(g): return g.id)
 	check(ids.has("lemonade") and not ids.has("bakery") and ids.has("tent"), "the lemonade seller has come: funding them opens, and the tents go on (%s)" % str(ids))
-	check(tut.text().contains("baker"), "the next to come is the baker")
-	Atom.grow(w, city)
+	check(tut.text().contains("without food") and tut.text().contains("baker"), "the town still can't do without food: the baker is suggested")
+	Atom.grow(w, city, 1)
 	tut.update(w.player.pos)
 	ids = tut.open_goals().map(func(g): return g.id)
-	check(not ids.has("tent") and ids.has("bakery") and ids.has("hot_dog") and ids.has("lemonade"), "with everyone come, the tents are done, and every stand can be funded in any order (%s)" % str(ids))
+	check(not ids.has("tent") and ids.has("bakery") and ids.has("lemonade"), "with a runner, drink and food, the tents are done, and the stands can be funded in any order (%s)" % str(ids))
 	var news := tut.take_news()
-	check(news.size() == 1 and news[0].contains("full") and tut.take_news().is_empty(), "what the player did is put in words once: %s" % str(news))
+	check(news.size() == 1 and news[0].contains("can't do without") and tut.take_news().is_empty(), "what the player did is put in words once: %s" % str(news))
 	check(not ids.has("eat") and not ids.has("income"), "what depends on the stands waits")
 	w.machine_of(cast.call().bakery).working = true
 	w.machine_of(cast.call().lemonade).working = true
@@ -60,6 +60,8 @@ func test_the_goals_follow_the_town_as_it_grows() -> void:
 	ids = tut.open_goals().map(func(g): return g.id)
 	check(ids.has("eat") and ids.has("invest"), "with the bakery and the lemonade stand open, feeding people and investing open up")
 	check(not ids.has("loop"), "the last goal waits for all the rest")
+	var log := tut.journal()
+	check(log.status == "active" and log.steps.filter(func(s): return s.done).size() == tut.index and log.steps.filter(func(s): return not s.done).size() == tut.open_goals().size(), "the quest log has the goals done and those open (%d steps)" % log.steps.size())
 
 
 func test_the_beacon_points_at_the_nearest_open_goal() -> void:
@@ -74,7 +76,7 @@ func test_the_beacon_points_at_the_nearest_open_goal() -> void:
 	tut.update(w.player.pos)
 	check(tut.marker() != null, "there is a beacon")
 	var m: Vector2 = tut.marker()
-	for id in ["hot_dog", "bakery", "lemonade"]:
+	for id in ["bakery", "lemonade"]:
 		var d: Drone = cast[id]
 		check(m.distance_to(w.player.pos) <= d.pos.distance_to(w.player.pos) + 0.01, "it points at something at least as near as the %s" % id)
 
@@ -87,15 +89,15 @@ func test_people_who_need_help_glow_until_they_have_it() -> void:
 	var bankers: Array = t[2]
 	var owner := w.add_vendor("bike_shop", Vector2(60, 0), 0.0, true, true)
 	w.attention.step()
-	check((cast.hot_dog as Drone).aura and (cast.bakery as Drone).aura and (cast.lemonade as Drone).aura, "vendors with wrecked stands glow")
+	check((cast.bakery as Drone).aura and (cast.lemonade as Drone).aura, "vendors with wrecked stands glow")
 	check(not owner.aura, "the rich bike shop owner does not")
 	check(bankers.all(func(b): return b.aura), "and the bankers who have not yet had a meal")
-	w.machine_of(cast.hot_dog).working = true
+	w.machine_of(cast.bakery).working = true
 	(bankers[0] as Drone).bars.hunger = 0.2
 	w.tick(1.0)
 	(bankers[0] as Drone).bars.hunger = 0.9
 	w.tick(1.0)
-	check(not (cast.hot_dog as Drone).aura, "once the stand runs, the glow goes out")
+	check(not (cast.bakery as Drone).aura, "once the stand runs, the glow goes out")
 	check(not (bankers[0] as Drone).aura and (bankers[1] as Drone).aura, "and a banker who has eaten stops glowing, the others do not")
 	check(w.events.any(func(e): return e.contains("proper meal (1 of 3")), "with a line in the feed saying so")
 
@@ -118,7 +120,7 @@ func test_any_banker_can_give_the_letter() -> void:
 	check(bankers.all(func(b): return w.quests.is_banker(b) and (b as Drone).profession == "Banker with a letter"), "and all of them say so, not just one")
 	w.player.pos = (bankers[2] as Drone).pos + Vector2(0, 2)
 	check(w.quests.objective().at == (bankers[2] as Drone).pos, "the beacon points at the nearest one, wherever you are")
-	check(not w.quests.is_banker(cast.hot_dog) and not w.quests.is_banker(null), "a vendor is not a banker")
+	check(not w.quests.is_banker(cast.bakery) and not w.quests.is_banker(null), "a vendor is not a banker")
 
 
 func test_the_tutorial_does_not_send_you_for_the_bike() -> void:

@@ -66,7 +66,7 @@ func _show_menu() -> void:
 
 func dialogue_chosen(id: String) -> void:
 	if id == DialogueScreen.FAREWELL:
-		world.quests.farewell_to_sage()  # on the letter quest, saying goodbye is what mends the tram
+		world.quests.happened("farewell sage")  # (a quest may be waiting for it: the letter's mends the tram)
 		dialogue.close()
 		return
 	var pages := world.sage.tell(id)

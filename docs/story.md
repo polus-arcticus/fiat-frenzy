@@ -18,8 +18,9 @@ The undertone of the whole game: **the money gun is not a gift, it is a curse th
 
 ## The map
 
-The district runs from the Hauptbahnhof east along Battonnstraße to the European Central Bank on Sonnemannstraße:
-- 4,266 buildings (88 mapped in parts, the station's halls among them), from OpenStreetMap through `tools/story_map.gd` and
+The district runs from the Hauptbahnhof east along Battonnstraße to the European Central Bank on Sonnemannstraße, and on over
+the Main to the allotments and glasshouses of Im Bärengarten (farm land, `OsmFarms`: each with its signpost, worked once a farmer is chosen for the farm town):
+- 5,522 buildings (102 mapped in parts, the station's halls among them), from OpenStreetMap through `tools/story_map.gd` and
   `tools/story_district.gd` into `data/bahnhofsviertel.json`; the Römerberg's houses and fountain styled by hand
   (`LandmarkStyles`);
 - the origin is pinned, so growing the map never moves anything already in it;
@@ -37,9 +38,8 @@ Landmarks are drawn with character (`engine/view/world/landmarks.gd`):
 The game opens at 6:47 on Emilie-und-Oskar-Schindler-Platz, before the Hauptbahnhof's arched train halls: a helicopter of bankers
 crashes on the square, and the money gun drops at the hero's feet (`IntroController`). The first market is an atom (ENGINE.md §8.0)
 along the square with its backs to the station (`Scenario.market_site`: the story lays the site out, and paves the square, since
-the map has neither), as any tile's is found: its tent city and keeper, its bins and fountain, and a barrel fire. The town comes as the hero puts up tents, its
-founders always in the same order (the bottle depot, a medic, a runner, the lemonade stand, the bakery, the thrift stall, the camp,
-the hot dog stand), every stand wrecked and every keeper broke: nothing runs until the hero funds it. On top, the story's own:
+the map has neither), as any tile's is found: its tent city and keeper, its bins and fountain, and a barrel fire. The town comes as the hero puts up tents,
+choosing who comes to each (ENGINE.md §3.5), every stand wrecked and every keeper broke: nothing runs until the hero funds it. On top, the story's own:
 - the medical tent and its ambulance, where the hero is brought when they collapse;
 - the station's passersby (`Passersby`, ENGINE.md §6.3a): from its doors (`Scenario.STATION_GATES`) to the tram's two stops
   and back;
@@ -48,13 +48,13 @@ the hot dog stand), every stand wrecked and every keeper broke: nothing runs unt
   choice): a car waits at the Hauptbahnhof for Fechenheim, past the Paulskirche and Börneplatz to the bank's end of town, and
   another at Ostbahnhof/Sonnemannstraße for Höchst. The eastbound one is the letter quest's until it has taken the hero to the
   bank (`Scenario.held`); the other is anyone's from the start.
-The story knows its people by role, whoever has come so far (`Scenario.cast`). There are no street fires: the hero has the
-market's one fire (see Cold).
+The story knows its people by role, whoever has come so far (`Scenario.cast`). There are no street fires at the station: the
+hero has the market's one fire (see Cold); the only street fires are on the way to the farms.
 
 ## The tutorial (`story/quests/tutorial.gd`)
 
-The tutorial follows the town as it grows: meet the tent keeper, put up tents (its line says who comes next), and fund each stand
-as its keeper comes (a goal opens only when there is something to fund: `ready`); then get people fed, buy into the bakery, feed
+The tutorial follows the town as it grows: meet the tent keeper, put up tents until it has a runner, drink and food (its line
+suggests whom to choose), and fund each stand as its keeper comes (a goal opens only when there is something to fund: `ready`); then get people fed, buy into the bakery, feed
 the bankers. Goals with nothing in the way are open together; the main goal is shown with the others as "Also open", and the
 beacon points at the nearest. People who need the hero's help glow gold (`story/quests/attention.gd`).
 
@@ -75,6 +75,13 @@ who he is, and the one thing that marks him out is that he never bends down for 
 
 ## Quests (`story/quests/quest_book.gd`, `quests.gd`)
 
+A quest is an entry in `QuestBook`: when it is offered, who says what and what hearing them does, its objectives, its rides,
+what it watches for, what follows it, and its checkpoints. Conditions and effects are short strings ("done rode_on", "give
+letter"), listed at the top of the file. `Quests` (the rules), `QuestController` (talking, riding) and `StoryVerbs` (the Q
+prompts) read the book and name no quest. A new quest is a new entry; a new kind of condition or effect is one case in
+`Quests.holds` or `run`. A new speaker is a row in `QuestBook.SPEAKERS` and a member of the cast. `test_quests` checks the book
+is sound, and runs a quest made of data alone. The tutorial's goals are a separate list (below).
+
 1. **The letter for the bank.** Once every stand runs and each banker has eaten, the bankers ask (Q at any of them) for a letter
    to be taken to the ECB, and it goes in the bag.
 2. **Tram 11.** E at its door by the Hauptbahnhof stop: it runs 1.8 km along its own tracks, past the Paulskirche, and breaks
@@ -88,12 +95,24 @@ who he is, and the one thing that marks him out is that he never bends down for 
 4. **Instrument maintenance.** A lift beside the desk goes to a room of its own (zone `ecb_lift`). There the technician's bench
    will be the gun's tech tree; for now he only talks.
 
-## The market at the bank
+## The towns further out (`Scenario._add_towns`)
 
-Beside the gate, on the open ground to its east, is a market of its own: an atom grown at once through all its founders
-(`Scenario._add_ecb_market`, a site of the story's own), its stands wrecked. The golf cart runs its own line from inside the gate
-to the bank's door and back. It is a zone of its own (`"ecb"`, a rectangle in `Zones.regions`), asleep until the hero gets
-there, so the first market's people never trek 2 km to it.
+Two more tent cities, each found with only its keeper, its bins and a fire: **who lives there is the hero's to choose**. Each is a
+zone of its own (a rectangle in `Zones.regions`), asleep until the hero gets there, so one town's people never trek to another.
+- **The bank town** (`"ecb"`), in the grounds just east of the shuttle's pad: 34 m from where the cart waits, 70 m from the
+  tram's stop. A camp keeper chosen for it sets up right beside the pad (`Scenario.BANK_CAMP`). The golf cart runs its own line
+  from there to the bank's door and back.
+- **The farm town** (`"gardens"`), by the road through the allotments and glasshouses of Im Bärengarten, over the Main by the
+  Osthafen's bridge: about 1.4 km from the bank's gate, with farms within a farmer's walk, grain and cotton.
+- **The way there** has barrel fires beside the road (`Scenario._add_route_fires`, one at most every `ROUTE_FIRE_GAP`, 300 m):
+  a walk in an old coat by day, or a ride on a camp bike without one. At night it is further than the cold allows.
+- Neither town has a medic until one is chosen: the station's ambulance drives out for the hero (`Rescue`).
+- Haulers work inside one town: what the farm town grows stays there, for now.
+- **Farmers teach** (`story/control/farmer_talk.gd`): Q at a farmer tells what is happening to their wheat or cotton now, a
+  fact about it, and what it is waiting for (`docs/crops.md`).
+- **The taxi** (`Scenario._add_taxi`, ENGINE.md §6.4) opens when the letter is delivered (the quest effect `open taxi`): a stand
+  on the road by the bank's gate, where it waits, and one on the road at the farm town. About 1.3 km, over the Osthafen's
+  bridge.
 
 ## The scripted cast (animatronics)
 
@@ -107,11 +126,15 @@ the world carries as `World.cast` without looking inside.
 
 ## Jumping ahead (developer)
 
-In a debug build the pause menu has "Dev: jump forward to", or start with `godot --path . -- --skip-intro --stage=<id>`. The ids
+In a debug build the quest log (J) has "Dev: jump forward to", or start with `godot --path . -- --skip-intro --stage=<id>`. The ids
 are offer, breakdown, repaired, gate, inside, desk, lift and room (`DevStageController`). `tools/check_stages.gd` runs them all.
 
 ## Designed, not built
 
+- **The planner's quests** (2026-11-27). After the lift room, the person inside the bank becomes an economic planner, steward of
+  the tech tree, with three more quests unlocking the primary, secondary and tertiary planes of the economy. The first: a taxi,
+  ordered to the bank's front, takes the hero (no bike, no warm clothes) to Im Bärengarten to invest in a farm and meet the next
+  tier of food's inputs. The map reaches it; the farm market, the taxi and the quest are to come.
 - **The seven sins and seven virtues.** Who the hero prints at decides what world rises.
 - **The block tier.** Neighbouring blocks merge into districts.
 - **Parked** (built once, in `~/proto/ff3d-parked/`): banks and rent, zombies, tech trees, sins and virtues.

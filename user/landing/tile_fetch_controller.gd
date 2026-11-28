@@ -29,7 +29,8 @@ func fetch(key: String, dir := TileSource.CACHE, layer := "osm") -> Dictionary:
 ## The tile's relief (Terrain): each Terrarium PNG it needs that is not in the cache, from Mapzen's public elevation bucket on
 ## AWS (https://s3.amazonaws.com/elevation-tiles-prod/terrarium/14/x/y.png: a GET with the generic User-Agent, nothing about
 ## the player but which patch of ground, as with the map). One to four requests, shared with every tile they cover. Returns
-## {ok, error}; a game goes on without it (flat), so the caller may ignore a failure.
+## {ok, error}. A new game doesn't start without it (LaunchController): the land's shape decides where the market goes, and
+## that must be the same for everyone who lands there.
 func fetch_relief(key: String, dir := TileSource.CACHE) -> Dictionary:
 	for t in TileSource.relief_missing(key, dir):
 		var http := RetryingFetchController.new()

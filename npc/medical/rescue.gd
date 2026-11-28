@@ -1,7 +1,8 @@
 ## Unconsciousness, and who comes for you. Anyone (the player included) whose survival bar runs out
 ## collapses where they stand. An idle ambulance drives to the nearest of the collapsed, loads them, takes
 ## them to the hospital and puts them in a bed, where they are looked after until they are fit again.
-## The ambulance only goes when there is a bed to take them to.
+## The ambulance only goes when there is a bed to take them to. It keeps to its own zone, but for the hero where there is
+## nobody to look after them (a town with no medic yet): it drives out for them.
 class_name Rescue
 extends RefCounted
 
@@ -148,7 +149,8 @@ func _next_patient(a: Ambulance) -> Drone:
 	var best: Drone = null
 	var best_d := INF
 	for d in _everyone():
-		if d.care != "down" or d.zone != a.hospital.zone or _claimed(d):
+		var elsewhere: bool = d.zone != a.hospital.zone and not (d == _w.player and _w.zones.hospitals_in(d.zone).is_empty())
+		if d.care != "down" or elsewhere or _claimed(d):
 			continue
 		var dist := a.pos.distance_squared_to(d.pos)
 		if dist < best_d:

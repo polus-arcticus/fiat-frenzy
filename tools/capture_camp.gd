@@ -1,5 +1,5 @@
 ## Windowed screenshots of the homeless camp in the first market (see Camp): the camp and its pile of scrap; its screen (E);
-## then, its scrap filled by hand and built up, the bike camp.
+## then, its keeper at level 2, the switch to bikes, pressed.
 ##   godot --path . --script tools/capture_camp.gd -- <output dir>
 extends CaptureTool
 
@@ -19,11 +19,24 @@ func _run() -> void:
 	game.interaction.open(camp)
 	await _shot("2_screen", 30)
 	game.interaction.screen.close()
-	camp.input.add("scrap", camp.input.room("scrap"))
-	w.trades.day = -1
-	w.trades.step(1.0)
-	print("now: %s (%s)" % [camp.display_name(), w.events.back()])
+	camp.working = true  # (it starts wrecked)
+	game.interaction.open(camp)
+	await _shot("2b_level_one", 30)
+	game.interaction.screen.close()
+	w.levels.give(w.drone(camp.owner), 100.0)
+	game.advance(1.0)
+	camp.input.counts["scrap"] = camp.input.caps.scrap
+	game.advance(1.0)
+	game.interaction.open(camp)
+	await _shot("3_level_two", 30)
+	var button: Button = game.interaction.screen.find_child("Make_old_bike", true, false)
+	button.pressed.emit()
+	print("after pressing the switch it makes: %s, for sale %s" % [camp.item, camp.for_sale()])
+	await _shot("4_set_to_bikes", 30)
+	game.interaction.screen.close()
+	camp.input.add("scrap", camp.recipe.scrap)
+	camp.craft()
 	game.advance(1.0)
 	_stand(mid + camp.front * 7.0, mid, 0.8)
-	await _shot("3_bike_camp", 90)
+	await _shot("5_making_bikes", 90)
 	quit()

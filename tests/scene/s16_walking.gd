@@ -1,5 +1,5 @@
 ## Scene suite section: People get where they are going in the real town: the helicopter's bankers, who land east of the
-## medical tent, can all reach the lemonade stand, the bakery and the hot dog stand to the west, past the tent.
+## medical tent, can all reach the lemonade stand and the bakery to the west, past the tent.
 ## Runs in order with the others (tests/smoke_scene.gd), on the same game, so it starts from where the last left off.
 extends SceneSection
 
@@ -10,7 +10,7 @@ func run() -> void:
 	var arrived := 0
 	var trips := 0
 	for spot in IntroController.BANKER_SPOTS:
-		for kind in ["lemonade_stand", "bakery", "hot_dog_stand"]:
+		for kind in ["lemonade_stand", "bakery"]:
 			var m: Machine = null
 			for candidate in w.machines:
 				if candidate.kind == kind and candidate.zone == Zones.HOME:
@@ -26,7 +26,7 @@ func run() -> void:
 				arrived += 1
 			w.drones.erase(d)  # these walkers were only for the trip
 	w.zones.invalidate()
-	check(trips == 9 and arrived == trips, "every banker landing spot has a way to the three stands, round the medical tent (%d of %d arrived)" % [arrived, trips])
+	check(trips == 6 and arrived == trips, "every banker landing spot has a way to the two stands, round the medical tent (%d of %d arrived)" % [arrived, trips])
 
 	# ...and people who have drifted right beside the market's barrel fire still get past it to the bins. (Two cart
 	# runners once circled it for ever: the corner they steered for was only just beside it, so the line from where they

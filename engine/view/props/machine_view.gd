@@ -3,7 +3,6 @@
 class_name MachineView
 extends Node3D
 
-const HOT_DOG := preload("res://assets/models/hotdog_cart.glb")
 const TENT := preload("res://assets/models/tent.glb")
 const LAYER_MACHINE := 8
 
@@ -12,7 +11,8 @@ var world: World
 var _prop: Node3D
 var _extras: Node3D  # what stands beside the prop: the hostel's board
 var _body: StaticBody3D  # what the hero bumps into (the machine's footprint)
-var _kind := ""      # the kind the prop was built for
+var _look := ""      # the look the prop was built for (Machine.look: it changes with the level)
+var _made := ""      # and what the machine was making then (a camp turned to bikes shows them)
 var _tents_drawn := 0  # a tent city: how many tents it was drawn with
 var _board: Label3D
 var _clock := 0.0
@@ -20,6 +20,7 @@ var _up := 0.0  # 0 wrecked .. 1 standing
 var _grown := 1.0  # how much bigger it has got, with its level
 var _loaves: Array[MeshInstance3D] = []  # bakery: the bread on the counter
 var _sacks: Array[MeshInstance3D] = []   # bakery: the flour in the back
+var _heap: MeshInstance3D  # farm: the compost it has in
 
 
 func setup(m: Machine, w: World, facing: float) -> MachineView:
@@ -40,7 +41,7 @@ func setup(m: Machine, w: World, facing: float) -> MachineView:
 	return self
 
 
-## Builds the look of the machine's kind; again when it changes (its owner built it up a tier: see Trades).
+## Builds the machine's look; again when it changes (it reached a level: see Levels).
 func _build_prop() -> void:
 	for n in [_prop, _extras, _body]:
 		if n != null:
@@ -52,25 +53,25 @@ func _build_prop() -> void:
 		_board.position = Vector3((maxi(1, home.tents) - 1) * Residence.TENT_WIDTH * home.wing * 0.5, 3.2, 0)
 	_loaves.clear()
 	_sacks.clear()
-	_kind = machine.kind
-	name = "Machine_%s" % _kind
+	_heap = null
+	_look = machine.look()
+	_made = machine.item
+	name = "Machine_%s" % machine.kind
 	_prop = Node3D.new()
 	add_child(_prop)
 	_extras = Node3D.new()  # (beside the prop, so they do not tip or sag with it)
 	add_child(_extras)
-	match _kind:
-		"hot_dog_stand":
-			_prop.add_child(Look.model(HOT_DOG))
+	match _look:
 		"tent", "hostel":
 			_tent_modules()
-			if _kind == "hostel":
+			if _look == "hostel":
 				_hostel_sign()
 		"lemonade_stand":
 			_stall(Color(0.98, 0.86, 0.3), Color(1.0, 0.98, 0.9), Color(0.95, 0.9, 0.35))
 		"bike_shop", "skate_shop":
 			_shop_counter()
 		"thrift_stall", "clothing_shop":  # a stall, and beside it a rail of coats
-			if _kind == "thrift_stall":
+			if _look == "thrift_stall":
 				_stall(Color(0.55, 0.45, 0.6), Color(0.85, 0.8, 0.7), Color(0.55, 0.5, 0.38))
 			else:
 				_kiosk(Color(0.25, 0.38, 0.6))
@@ -78,11 +79,11 @@ func _build_prop() -> void:
 				Look.box(_prop, Vector3(0.05, 1.6, 0.05), Vector3(x, 0.8, 0), Color(0.3, 0.3, 0.32))
 			Look.box(_prop, Vector3(1.45, 0.05, 0.05), Vector3(2.2, 1.6, 0), Color(0.3, 0.3, 0.32))
 			for k in 4:
-				var cloth := Color(0.55, 0.5, 0.38).lerp(Color(0.25, 0.38, 0.6), float(k) / 3.0 if _kind == "clothing_shop" else 0.0)
+				var cloth := Color(0.55, 0.5, 0.38).lerp(Color(0.25, 0.38, 0.6), float(k) / 3.0 if _look == "clothing_shop" else 0.0)
 				Look.box(_prop, Vector3(0.3, 0.8, 0.1), Vector3(1.68 + k * 0.34, 1.15, 0.0), cloth.darkened(0.1 * (k % 2)))
-		"scrap_camp", "bike_camp":  # a tarp over a trestle, among the scrap
+		"scrap_camp":  # a tarp over a trestle, among the scrap
 			_stall(Color(0.3, 0.4, 0.5), Color(0.5, 0.55, 0.58), Color(0.42, 0.36, 0.3))
-			if _kind == "bike_camp":
+			if _made == "old_bike":
 				for side in [-1.0, 1.0]:  # an old bike stood up at either end of the trestle, ready to go
 					WasteBinView.old_bike(_prop, Vector3(side * 1.7, 0.33, 0.2), Vector3(PI / 2.0, PI / 2.0, 0.1 * side))
 		"bakery":
@@ -91,15 +92,28 @@ func _build_prop() -> void:
 		"bake_shop":
 			_kiosk(Color(0.72, 0.38, 0.28))
 			_bakery_goods()
-		"burger_bar":
-			_kiosk(Color(0.78, 0.18, 0.12))
 		"coffee_stop":
 			_kiosk(Color(0.36, 0.22, 0.14))
-		_:  # (a kind with no look of its own yet: a plain stall by its tier, a kiosk from tier 1, so it is never invisible)
-			if Catalog.machine(_kind).tier >= 1:
+		"grain_farm", "cotton_farm", "tractor":  # (at level 2 the tractor is the farmer's: DroneView; the stand is the same)
+			if machine.item == "grain":
+				_farm_stand(Color(0.85, 0.70, 0.32), Color(0.88, 0.76, 0.42))
+			else:
+				_farm_stand(Color(0.45, 0.62, 0.50), Color(0.95, 0.95, 0.92))
+		_:  # (a kind with no look of its own yet: a plain stall, a kiosk from level 2, so it is never invisible)
+			if machine.level > 1:
 				_kiosk(Color(0.45, 0.45, 0.42))
 			else:
 				_stall(Color(0.5, 0.5, 0.46), Color(0.9, 0.88, 0.82), Color(0.6, 0.58, 0.52))
+
+
+## A farm's stand: the market stall, its crop in sacks beside it, and the compost heap on its other side.
+func _farm_stand(awning: Color, crop: Color) -> void:
+	_stall(awning, Color(0.96, 0.92, 0.80), crop)
+	for k in 5:
+		Look.blob(_prop, Vector3(0.52, 0.62, 0.45), Vector3(1.5 + (k % 3) * 0.45 - (k / 3) * -0.22, 0.31 + (k / 3) * 0.52, -0.1), crop.darkened(0.06 * (k % 3)))
+	var wood := Color(0.45, 0.33, 0.24)
+	Look.box(_prop, Vector3(0.9, 0.45, 0.8), Vector3(-1.75, 0.22, 0.0), wood)
+	_heap = Look.blob(_prop, Vector3(0.78, 0.4, 0.68), Vector3(-1.75, 0.46, 0.0), Color(0.36, 0.28, 0.18))
 
 
 ## The tent city: a tent for each person, side by side down its wing, with a cot in each. (No barrel: barrel fires are what the
@@ -116,7 +130,7 @@ func _tent_modules() -> void:
 	_tents_drawn = home.tents
 
 
-## A tier 1 shop, for now on the stand's own ground: a kiosk, walled on three sides and roofed, its counter open to the street
+## A level 2 shop, for now on the stand's own ground: a kiosk, walled on three sides and roofed, its counter open to the street
 ## and a coloured sign band over it. (A shopfront in the block's wall, with rooms above, is to come.)
 func _kiosk(sign_color: Color) -> void:
 	var wall := Color(0.86, 0.84, 0.78)
@@ -165,20 +179,23 @@ func _bakery_goods() -> void:
 	for k in 10:
 		var x := -0.9 + (k % 5) * 0.45
 		var z := -0.15 if k < 5 else 0.2
-		_loaves.append(Look.blob(_prop, Vector3(0.42, 0.22, 0.28), Vector3(x, 1.08, z), Color(0.84, 0.6, 0.3)))
+		var crust := Color(0.62, 0.4, 0.2) if _made == "grain_bread" else Color(0.84, 0.6, 0.3)  # (a grain loaf is browner)
+		_loaves.append(Look.blob(_prop, Vector3(0.42, 0.22, 0.28), Vector3(x, 1.08, z), crust))
 	for k in 4:
 		var sack := Look.blob(_prop, Vector3(0.52, 0.66, 0.42), Vector3(-1.55 + (k % 2) * 0.6, 0.34 + (k / 2) * 0.62, -0.2), Color(0.95, 0.93, 0.86))
 		_sacks.append(sack)
 
 
 func _update_goods() -> void:
+	if _heap != null:
+		_heap.visible = machine.input.count("leftovers") > 0
 	if _loaves.is_empty():
 		return
 	for k in _loaves.size():
 		_loaves[k].visible = k < ceili(machine.stock() / 5.0)  # a full 50-loaf shelf fills the counter
-	var leftovers: int = machine.input.count("leftovers")  # (the sacks by the counter: what the bread is made of)
+	var raws: int = machine.input.count("leftovers") + machine.input.count("grain")  # (the sacks by the counter: what the bread is made of)
 	for k in _sacks.size():
-		_sacks[k].visible = k < ceili(leftovers / 2.0)
+		_sacks[k].visible = k < ceili(raws / 2.0)
 
 
 ## A stall gets 8% bigger for every level above the first, up to 60% bigger.
@@ -187,7 +204,7 @@ func _size_for(level: int) -> float:
 
 
 func _process(delta: float) -> void:
-	if machine.kind != _kind or (machine.residence != null and machine.residence.tents != _tents_drawn):
+	if machine.look() != _look or machine.item != _made or (machine.residence != null and machine.residence.tents != _tents_drawn):
 		_build_prop()
 	_grown = move_toward(_grown, _size_for(machine.level), delta * 0.4)
 	var goal := 1.0 if machine.working else 0.0
@@ -219,9 +236,17 @@ func _refresh_board() -> void:
 		return
 	_board.modulate = Color(1, 0.98, 0.92)
 	var line := "%s  ·  Lv %d\n$%.2f  ·  %d left" % [title, machine.level, machine.price, machine.stock()]
+	if machine.residence == null and machine.for_sale().size() > 1:  # (more than one thing for sale: a line each)
+		_board.position.y = 3.2 + 0.18 * (machine.for_sale().size() - 1)  # (a taller board, clear of its keeper's name)
+		line = "%s  ·  Lv %d" % [title, machine.level]
+		for thing in machine.for_sale():
+			line += "\n%s $%.2f  ·  %d left" % [thing.replace("_", " "), machine.price_of(thing), machine.output.count(thing)]
 	if machine.residence != null:  # (a home: what it holds, not what it sells)
 		var free := world.lodging.free_tents(machine)
 		line = "%s\n%d tents  ·  %s" % [title, machine.residence.tents, "%d empty: someone's coming" % free if free > 0 else "all lived in"]
+	if Catalog.machine(machine.kind).by_area:
+		line += "\n%d m² worked%s" % [roundi(machine.plots * OsmFarms.PLOT), "  ·  composted" if machine.crop.extra > 0 else ""]
+		line += "\n%s" % machine.crop.now(machine).name
 	var mine := machine.equity.share(world.ledger.local)
 	if mine > 0.0:
 		line += "\nyou own %d%%" % roundi(mine * 100.0)

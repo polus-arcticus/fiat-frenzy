@@ -1,6 +1,6 @@
 ## Probe: the atom (see Atom), grown through its founders (a tent for each, as the hero would: Atom.grow), found and funded once,
-## run on its own in summary (or `full`: in full detail). With `founders=N` only the first N come. Prints who collapses, what is
-## built up, and everyone's money every 20 days.
+## run on its own in summary (or `full`: in full detail). With `founders=N` only the first N come. Prints who collapses, who
+## reaches a level, and everyone's money every 20 days.
 ##   godot --headless --path . --script tools/probe_atomic.gd -- [days=60] [founders=N] [full]
 extends SceneTree
 
@@ -35,7 +35,7 @@ func _initialize() -> void:
 				var who: Array = w.drones.filter(func(d): return d.label != "" and d.label in w.events[i])
 				var what := "%s %s, $%.2f, bars %s" % [who[0].kind, w.profession_of(who[0]), who[0].wallet, who[0].bars] if not who.is_empty() else ""
 				print("     day %d: %s (%s)" % [day + 1, w.events[i], what])
-			elif "built up" in w.events[i]:
+			elif "reached level" in w.events[i] or "(level " in w.events[i]:
 				print("     day %d: %s" % [day + 1, w.events[i]])
 		seen = w.events.size()
 		if (day + 1) % 20 == 0:

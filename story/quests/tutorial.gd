@@ -2,7 +2,7 @@
 ## place to point the beacon at, a test that says it's done, a note explaining what the player just did, the goals that must be
 ## done before it opens (`after`), and what must be there for it to open at all (`ready`: a stand whose keeper has not come yet
 ## has nothing to fund). Goals with nothing in the way are open together, so the player can fund the stands in any order.
-## The town grows as the hero puts up tents: its founders come in their order (Lodging.FOUNDERS), and the goals follow them.
+## The town grows as the hero puts up tents, choosing who comes to each (Workers), and the goals follow whoever has.
 ## Nothing here changes the world: it only watches, so it needs no nodes and is tested headless like any other system. It is the
 ## HUD's Objectives (the user space's shape for what the hero is asked).
 class_name Tutorial
@@ -18,11 +18,8 @@ var _w: World
 var _town: Variant  # who is who, by role (Scenario.cast): a Dictionary, or a Callable that gives one as it is now
 var _player := Vector2.ZERO
 
-## What each founder brings, as the tent goal says who comes next.
-const COMING := {"bottle_depot": "the bottle depot's attendant (bottles to cash: the town's money)", "first_aid": "a medic",
-	"runner": "a cart runner (they fetch the stands' goods from the bins)", "lemonade_stand": "a lemonade seller",
-	"bakery": "a baker", "thrift_stall": "a thrift seller (coats, of scrap)", "scrap_camp": "a camp keeper (boards, of scrap)",
-	"hot_dog_stand": "a hot dog vendor"}
+## The needs a town must have seen to before the tent goal is done (Workers.NEEDS).
+const ESSENTIALS := ["hauling", "drink", "food"]
 
 
 func _init(world: World, town: Variant, with_pickup := false) -> void:
@@ -36,19 +33,16 @@ func _init(world: World, town: Variant, with_pickup := false) -> void:
 	var walk := _goal("walk", "Meet the tent keeper", "Welcome to the station district. It's abandoned: all that is left is a tent city and its keeper, broke, hungry and cold. Walk over to the tent keeper. (Anyone with a gold glow needs your help.)",
 		func(): return _pos("tent"), func(p): return p.distance_to(_pos("tent")) < 10.0,
 		"", [gun])
-	# The town comes a tent at a time, its founders in their order; their stands open goals of their own as they come.
+	# The town comes a tent at a time, whoever the hero chooses; their stands open goals of their own as they come.
 	_goal("tent", "Put up tents", func(): return _tent_line(),
-		func(): return _pos("tent"), func(): return _city() != null and _w.lodging.next_founder(_city()).is_empty(),
-		"The tent city is full: the town is all here.", [walk])
+		func(): return _pos("tent"), func(): return _city() != null and _unmet().is_empty() and _city().residence.queue.is_empty(),
+		"The town has what it can't do without: a cart runner, drink and food. Put up more tents for whoever else you want.", [walk])
 	var fund_lemonade := _goal("lemonade", "Fund the lemonade seller", "Something to drink: the lemonade stand is wrecked. Aim at the seller and hold LEFT CLICK to spray $1 bills (GIFT mode). Every dollar you give fills the green bar over a head; fill it and their business levels up.",
 		func(): return _pos("lemonade"), func(): return _working("lemonade"),
 		"The lemonade stand is running: water from the fountain and leftovers from the bins become drinks.", [walk], _has.bind("lemonade"))
 	var fund_baker := _goal("bakery", "Fund the baker", "Something to eat: the baker's stand is wrecked too. Gift about $50 so they can bake.",
 		func(): return _pos("bakery"), func(): return _working("bakery"),
-		"The bakery is running: bread to eat, and buns for hot dogs.", [walk], _has.bind("bakery"))
-	_goal("hot_dog", "Fund the hot dog vendor", "Hot dogs: bread and leftovers, more filling for the money. The stand is wrecked: gift the vendor about $50.",
-		func(): return _pos("hot_dog"), func(): return _working("hot_dog"),
-		"The hot dog stand is running.", [walk], _has.bind("hot_dog"))
+		"The bakery is running: leftovers from the bins become bread.", [walk], _has.bind("bakery"))
 	_goal("eat", "Get someone fed", "People need money to buy food. Gift them until someone eats. Bills that miss land in the street: anyone can pick them up, and so can you. Whoever is short of cash takes bottles to the depot.",
 		func(): return _nearest_needy(), func(): return _sold() >= 3,
 		"Customers are buying: the money you printed is moving through the town.", [fund_lemonade, fund_baker])
@@ -105,13 +99,25 @@ func _city() -> Machine:
 	return _w.machine_of(_who("tent")) if _has("tent") else null
 
 
-## The tent goal's line: who will come for the next tent, or that the town is all there.
+## Which of the essentials nobody in the first market sees to, nor is on the way to.
+func _unmet() -> Array:
+	return _w.lodging.missing(_city()).filter(func(need): return need in ESSENTIALS) if _city() != null else ESSENTIALS
+
+
+## The tent goal's line: how a tent is put up, what the town still can't do without, and one to choose next.
 func _tent_line() -> String:
 	var city := _city()
-	var next: Dictionary = _w.lodging.next_founder(city) if city != null else {}
-	if next.is_empty():
-		return "The tent city is full."
-	return "The town is its tent city: press E at it and put up a tent ($%d of your cash, to its keeper). The next to come and live in it: %s. Each comes with their stand, wrecked, and broke." % [int(Catalog.base_price("tent")), COMING.get(next.role, next.role)]
+	if city == null:
+		return ""
+	var unmet := _unmet()
+	if unmet.is_empty() and not city.residence.queue.is_empty():
+		return "They are on the way to their tents."
+	var line := "The town is its tent city: press E at it and put up a tent ($%d of your cash, to its keeper), choosing who comes to live in it." % int(Catalog.base_price("tent"))
+	var next := _w.lodging.next_default(city)
+	if next != "":
+		var row := Workers.row(next)
+		line += " It can't do without %s. Try the %s next: %s." % [", ".join(unmet), str(row.title).to_lower(), row.brings]
+	return line + " Each comes broke, with their stand wrecked."
 
 
 func _fed_bankers() -> int:
@@ -162,6 +168,20 @@ func text() -> String:
 	return out
 
 
+## The tutorial for the quest log, in the shape of a quest's entry (Quests.journal): the goals done, by name, and those open
+## now, in full. The last goal ("explore") is never done, and doesn't count.
+func journal() -> Dictionary:
+	var steps: Array = []
+	for g in goals:
+		if g.finished:
+			steps.append({"text": g.title, "done": true})
+	for g in open_goals():
+		if g.id != "loop":
+			steps.append({"text": "%s. %s" % [g.title, _line(g)], "done": false})
+	var over := goals.all(func(g): return g.finished or g.id == "loop")
+	return {"title": "Settling the station district", "status": "done" if over else "active", "steps": steps}
+
+
 ## The place to point the beacon at: of the open goals that have one, the nearest to the player. Or null.
 func marker() -> Variant:
 	var best: Variant = null
@@ -208,7 +228,7 @@ func _sold() -> int:
 		return 0
 	var n := 0
 	for m in _w.zones.machines_in(city.zone):  # (the first market's: the far one at the bank is not the lesson)
-		if m.trade in ["bread", "meat", "drinks"]:  # (at whatever tier its owner has built it up to)
+		if m.trade in ["bread", "drinks"]:  # (at whatever level it has reached)
 			n += m.sold_total
 	return n - _w.passersby.sales  # (the town's own: what a passerby buys on the way through feeds nobody here)
 

@@ -42,8 +42,8 @@ func _run() -> void:
 	var w: World = game.world
 	var cast: Dictionary = game.scenario.cast
 	game.sim_paused = true
-	var hot: Drone = cast.hot_dog
-	_stand(hot.pos + Vector2(-1.5, -9.0), hot.pos, 1.4)
+	var seller: Drone = cast.lemonade
+	_stand(seller.pos + Vector2(-1.5, -9.0), seller.pos, 1.4)
 	await _frames(10)
 	await _shot("1_the_market_glows")
 	# fund the baker: his glow goes out, and the feed says what happened

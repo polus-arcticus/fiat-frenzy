@@ -86,8 +86,11 @@ func step(d, goal: Vector2, dt: float) -> void:
 func _clip(solids: Array, from: Vector2, to: Vector2) -> Vector2:
 	if from == to:
 		return to
-	for s in solids:
-		to = s.slide(from, to)
+	var stride := from.distance_to(to)  # (sliding never takes them further than they meant to go)
+	for s: Footprint in solids:
+		var near := s.reach + stride
+		if from.distance_squared_to(s.centre) <= near * near:  # (the rest of the zone is out of this step's way)
+			to = s.slide(from, to)
 	return to
 
 

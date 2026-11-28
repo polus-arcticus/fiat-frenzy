@@ -1,5 +1,5 @@
 ## Windowed screenshots of the thrift stall in the first market (see Catalog "clothing"): the stall and its pile of scrap; its screen
-## (E); an old coat bought, in the loadout; then built up, the clothing shop.
+## (E); an old coat bought, in the loadout; then at level 2, the clothing shop.
 ##   godot --path . --script tools/capture_thrift.gd -- <output dir>
 extends CaptureTool
 
@@ -20,11 +20,12 @@ func _run() -> void:
 	game.interaction.screen.refresh(r.text)
 	await _shot("3_bought", 10)
 	game.interaction.screen.close()
-	var owner := w.drone(stall.owner)
-	owner.wallet += 500.0
-	w.ledger.printed += 500.0
-	w.trades.day = -1
-	w.trades.step(1.0)
+	w.add_farm("cotton", stall.pos + Vector2(25, 0), Vector2(0, 1), 3)  # (its level 2 takes cotton)
+	stall.working = true
+	w.levels.give(w.drone(stall.owner), 100.0)
+	game.advance(1.0)
+	for item in stall.materials_wanted():
+		stall.input.counts[item] = stall.input.caps[item]
 	game.advance(1.0)
 	print("now: %s" % stall.display_name())
 	_stand(stall.pos + stall.front * 7.0 + Vector2(-stall.front.y, stall.front.x) * 2.0, stall.pos, 0.9)

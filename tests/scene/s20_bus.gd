@@ -9,7 +9,7 @@ func run() -> void:
 	var p: PlayerController = game.player
 	var w: World = game.world
 	var mp: MapScreen = game.map_screen
-	var car: TramView = game.quest_controller.tram_view()
+	var car: TramView = game.quest_controller.view_of(Scenario.TRAM_QUEST)
 	var model: Vehicle = w.transit.vehicle(Scenario.TRAM_QUEST)
 	var gate: Vector3 = car.kerb_point()
 	# in a seat, as the ride leaves them: controls off, the tram carrying them

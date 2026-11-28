@@ -92,9 +92,6 @@ static func settle(w: World) -> void:
 		if d.runner != null:
 			_cap(w, d.runner.equity, d, d.runner.equity.value(d.runner.book_value(), d.growth.xp), d.label + "'s cart")
 	for m in w.machines:
-		var ladder: Array = Catalog.TRADES.get(m.trade, [])
-		if m.tier < ladder.size() and ladder[m.tier] != "":
-			m.retier(ladder[m.tier])  # (the higher tier of the two saves: its kind, recipe and shelf follow)
 		m.line.clear()
 		m.service_left = -1.0
 		if m.shelter != null:
@@ -102,7 +99,7 @@ static func settle(w: World) -> void:
 		var owner := w.drone(m.owner)
 		if owner != null and owner.growth != m.growth:
 			_relevel(m.growth)
-		m.set_level(m.growth.level)
+		m.refit()  # (the higher level of the two saves, by its rank: what it holds room for follows)
 		_clamp(m.input)
 		_clamp(m.output)
 		_cap_stakes(w, m)

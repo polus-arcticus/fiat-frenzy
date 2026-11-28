@@ -207,13 +207,14 @@ func test_hungry_drone_buys_and_eats() -> void:
 	check(eater.bars.hunger > 0.4, "and the hunger bar refilled")
 
 
-func test_hot_dog_stand_buys_bread_from_the_bakery() -> void:
-	note("machine to machine: the hot dog stand wants bread, the bakery offers it")
+func test_a_snack_bar_buys_bread_from_the_bakery() -> void:
+	note("machine to machine: the snack bar wants bread, the bakery offers it")
+	Fixtures.add_snack_bar()
 	var w := World.new()
 	var baker := w.add_vendor("bakery", Vector2(0, 0))
 	var bakery := w.machine_of(baker)
 	bakery.rate_per_min = 0.0
-	var seller := w.add_vendor("hot_dog_stand", Vector2(15, 0), 30.0)
+	var seller := w.add_vendor("snack_bar", Vector2(15, 0), 30.0)
 	var stand := w.machine_of(seller)
 	stand.input.take("bread", 2)
 	stand.input.take("leftovers", 2)
@@ -223,18 +224,74 @@ func test_hot_dog_stand_buys_bread_from_the_bakery() -> void:
 	check(t >= 0 and bakery.stock() == stock0 - 1, "a loaf left the bakery's output inventory for the stand's input")
 	check(is_equal_approx(baker.wallet, bakery.price) and is_equal_approx(30.0 - seller.wallet, bakery.price), "and the stand's owner paid the baker for it")
 	check(is_equal_approx(stand.input_cost["bread"], bakery.price), "the loaf's price is now the stand's cost for bread")
+	Fixtures.remove_snack_bar()
+
+
+## Only someone going to sleep in their own bed goes into a tent city: every other errand there ends at its open front. (A
+## runner sent to a bed to hand over scrap stood against a second tent city's wall until they collapsed.)
+func test_only_a_sleeper_goes_to_their_own_bed() -> void:
+	var w := World.new(false)
+	var first := Atom.seed(w, "atom", Vector2.ZERO)
+	Atom.grow(w, first)
+	var second := w.lodging.found(Vector2(120, 0), first.front, "atom")
+	Atom.grow(w, second)
+	w.begin_play()
+	Cluster.fund(w, "atom")
+	var runner: Drone = w.zones.runners_in("atom")[1]
+	check(runner.bed == second.uid, "a runner of the second tent city")
+	for city in [second, first]:
+		var called := "their own" if city == second else "the other"
+		var fronted := true
+		var handed := 0
+		for from in [Vector2(-40, 2), Vector2(100, 2), Vector2(-20, 12)]:  # (from either end of the street, and across it)
+			city.input.counts.clear()
+			runner.pos = from
+			runner.route = PackedVector2Array()
+			runner.runner.cart.add("scrap", 7)
+			var job := {"for": "haul", "stage": "drop", "target": city, "item": "scrap", "qty": 7}
+			job["stand"] = w.logistics.stand_point(runner, job)
+			fronted = fronted and job.stand.is_equal_approx(city.pos + city.front * Logistics.SLOT_RADIUS)
+			runner.job = job
+			var had := runner.runner.delivered_total
+			for i in 200:
+				if runner.runner.delivered_total > had:
+					break
+				w.logistics.act(runner, 1.0)
+			handed += int(runner.runner.delivered_total == had + 7)
+		check(fronted, "delivering to %s tent city, they stop at its front" % called)
+		check(handed == 3, "and hand the scrap over to %s, from wherever they come (%d of 3)" % [called, handed])
+	var sleep := {"for": "warmth", "target": second, "item": ""}
+	check(w.logistics.stand_point(runner, sleep).is_equal_approx(w.lodging.bed_of(second, runner)), "going to sleep, to their own bed")
+
+
+## The freight board lists what is wanted, less what is already on its way, and offers only of what is wanted.
+func test_the_freight_board_lists_what_is_wanted_and_what_answers_it() -> void:
+	var w := World.new()
+	var baker := w.add_vendor("bakery", Vector2.ZERO, 30.0, true, false)
+	var bakery := w.machine_of(baker)
+	bakery.input.counts.clear()
+	w.add_bin("organics", Vector2(10, 0))
+	w.add_bin("garbage", Vector2(12, 0))  # (scrap: nothing here wants it)
+	var first := w.add_runner(Vector2(0, 5), 20.0)
+	var second := w.add_runner(Vector2(1, 5), 20.0)
+	var board := FreightBoard.read(w, first, first.zone, first.zone)
+	var room: int = bakery.input.room("leftovers")
+	check(board.requests.keys() == ["leftovers"] and board.requests.leftovers[0].dest == bakery and board.requests.leftovers[0].short == room, "the bakery asks for what it has room for (%d)" % room)
+	check(board.offers.size() == 1 and board.offers[0][1] == "leftovers", "and only the bin of what is asked for is offered")
+	second.job = {"for": "haul", "stage": "drop", "target": bakery, "item": "leftovers", "qty": room}
+	check(FreightBoard.read(w, first, first.zone, first.zone).requests.is_empty(), "with a load that fills it on its way, nothing is asked")
+	check(not FreightBoard.read(w, second, second.zone, second.zone).requests.is_empty(), "but the one bringing it still sees the request")
 
 
 ## A supply chain: an input the buyer has the runners bring (MachineDef.fetch) comes off another business's shelf on a cart. The
-## runner buys the load there out of their own pocket and is paid it back on delivery, with the fee.
+## buyer pays for the load there, and the runner the fee on delivery.
 func test_a_runner_carts_one_business_s_goods_to_another() -> void:
-	var def := Catalog.machine("hot_dog_stand")
-	def.fetch = {"bread": "runner"}
+	Fixtures.add_snack_bar().fetch = {"bread": "runner"}
 	var w := World.new()
 	var baker := w.add_vendor("bakery", Vector2(0, 0), 0.0)
 	var bakery := w.machine_of(baker)
 	bakery.rate_per_min = 0.0
-	var seller := w.add_vendor("hot_dog_stand", Vector2(20, 0), 40.0)
+	var seller := w.add_vendor("snack_bar", Vector2(20, 0), 40.0)
 	var stand := w.machine_of(seller)
 	stand.input.take("bread", stand.input.count("bread"))
 	var runner := w.add_runner(Vector2(10, 3), 20.0)
@@ -249,10 +306,10 @@ func test_a_runner_carts_one_business_s_goods_to_another() -> void:
 	var n := stand.input.count("bread")
 	check(t >= 0 and n >= Hauling.MIN_LOAD and bakery.stock() == stock0 - n and runner.runner.cart.count("bread") == 0, "a cartload of %d loaves went off the bakery's shelf into the stand's store" % n)
 	check(is_equal_approx(baker.wallet, each * n) and bakery.sold_total == n, "the baker was paid for every loaf ($%.2f), as a sale" % baker.wallet)
-	check(is_equal_approx(seller.wallet, 40.0 - each * n - Hauling.DELIVERY_FEE) and is_equal_approx(runner.wallet, 20.0 + Hauling.DELIVERY_FEE), "the stand paid the loaves and the fee; the runner got back what they paid, and kept the fee")
-	check(is_equal_approx(stand.input_cost["bread"], each + Hauling.DELIVERY_FEE / n) and runner.runner.paid.is_empty(), "the stand's bread costs it the shelf price and its share of the fee")
+	check(is_equal_approx(seller.wallet, 40.0 - each * n - Hauling.DELIVERY_FEE) and is_equal_approx(runner.wallet, 20.0 + Hauling.DELIVERY_FEE), "the stand paid the loaves and the fee; the runner laid out nothing, and kept the fee")
+	check(is_equal_approx(stand.input_cost["bread"], each + Hauling.DELIVERY_FEE / n) and runner.runner.bought.is_empty(), "the stand's bread costs it the shelf price and its share of the fee")
 	check(is_equal_approx(w.total_money(), w.ledger.printed), "no money went missing")
-	def.fetch = {}
+	Fixtures.remove_snack_bar()
 
 
 # ---------------------------------------------------------------- vocation
@@ -261,15 +318,15 @@ func test_a_runner_carts_one_business_s_goods_to_another() -> void:
 func test_broken_stand_is_repaired_then_produces() -> void:
 	note("vocation: a vendor with the money repairs their stand, and it starts producing")
 	var w := World.new()
-	var v := w.add_vendor("hot_dog_stand", Vector2(0, 0), 20.0, false, false)
+	var v := w.add_vendor("bakery", Vector2(0, 0), 20.0, false, false)
 	var stand := w.machine_of(v)
 	Fixtures.run(w, 60, true)
 	check(not stand.working and stand.stock() == 0, "short of the money it stays boarded up and makes nothing")
-	w.gun.gift(v, 100.0)
+	w.gun.gift(v, 40.0)  # (enough to mend it, and not so much that it saves toward a level: test_levels)
 	Fixtures.run(w, 3, true)
-	check(stand.working and is_equal_approx(v.wallet, 120.0 - stand.repair_cost) and is_equal_approx(w.ledger.sunk, stand.repair_cost), "gifted the money it repairs the stand and pays for it")
+	check(stand.working and is_equal_approx(v.wallet, 60.0 - stand.repair_cost) and is_equal_approx(w.ledger.sunk, stand.repair_cost), "gifted the money it repairs the stand and pays for it")
 	Fixtures.run(w, 120, true)
-	check(stand.stock() >= 1, "and it is producing (%d hot dogs after two minutes)" % stand.stock())
+	check(stand.stock() >= 1, "and it is producing (%d loaves after two minutes)" % stand.stock())
 
 
 # ---------------------------------------------------------------- the gun

@@ -16,10 +16,10 @@ const WAIT_COST := 0.03 # what a person ahead of you is worth, to a shopper choo
 
 
 ## Is this the kind of job that waits its turn? Buying from a stand (food, drink, a vendor's restock), not repairs, picking up
-## money, hauling or a bed (a tent seats its sleepers itself).
+## money, hauling, a farmer's own work or a bed (a tent seats its sleepers itself).
 static func applies(job: Dictionary) -> bool:
 	var t = job.get("target")
-	return t is Machine and t.shelter == null and not (job.get("for") in ["repair", "cash", "haul", "warmth"])
+	return t is Machine and t.shelter == null and not (job.get("for") in ["repair", "cash", "haul", "warmth", "field"])
 
 
 ## Drops from the line everyone who is no longer queuing here.

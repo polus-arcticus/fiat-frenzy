@@ -1,8 +1,8 @@
 ## The standard cluster: the collection of people a block of the city starts with, defined once. It is an atom grown through all
-## its founders (Atom, Lodging.FOUNDERS), with a block's worth more: RUNNERS cart runners in all, more organics, the Red Cross
+## the default workers (Atom, Workers), with a block's worth more: RUNNERS cart runners in all, more organics, the Red Cross
 ## van's stop (and DRIFTERS residents, none by default). It is the town the economy is balanced on: with its bottles worth Deposit.DEPOSIT at
 ## its bottle depot (whoever is short of cash collects them), a cluster the hero has funded once runs on its own with nobody
-## collapsing, and its owners save slowly toward building their stands up (Trades; tools/epoch.gd watches it grow for a year).
+## collapsing, and its owners save slowly toward their stands' next levels (Levels; tools/epoch.gd watches it for a year).
 ## Change what is in it and that balance has to be measured again.
 ##
 ## As it is built (`build`): every stand working, its owner with VENDOR_WALLET. As a block is found (`found`): every stand
@@ -18,8 +18,8 @@ extends RefCounted
 const VENDOR_WALLET := 30.0
 const RUNNERS := 2
 const RUNNER_WALLET := 20.0
-## Residents with no trade of their own (none by default: with the atom's founders, six of them were 100+ collapses a season, the
-## mouths outgrowing the producers, 2026-11-25; a town is its founders, Lodging). Tests may add some.
+## Residents with no trade of their own (none by default: beside an atom's workers, six of them were 100+ collapses a season, the
+## mouths outgrowing the producers, 2026-11-25; everyone in a town brings a trade, Workers). Tests may add some.
 const DRIFTERS := 0
 const PURSE := 15.0
 const FUND_OVER := 5.0  # what the hero gives an owner over their repair and reserve
@@ -59,7 +59,7 @@ static func build(w: World, zone: String, at: Vector2, drifters := DRIFTERS, sup
 		skip.append("runner")
 	if not outside:
 		skip.append("bottle_depot")
-	var bins: Array = ["garbage"]  # (the tent city is built up of scrap the runners pool into it)
+	var bins: Array = ["garbage"]  # (the tent city's next level is built of scrap the runners pool into it)
 	if supply:
 		bins = WasteBin.station_kinds() + ["organics", "fountain"]  # (two organics: a bin feeds an atom, and a block is near twice that)
 	var city := Atom.seed(w, zone, at, site, bins)
@@ -104,6 +104,6 @@ static func found(w: World, zone: String, at: Vector2, site := {}) -> void:
 ## their stand if it is wrecked, keep their reserve, and a little over. Call after World.begin_play.
 static func fund(w: World, zone: String) -> void:
 	for d in w.zones.drones_in(zone):
-		if d.kind == "vendor":
+		if d.kind == "vendor" and not d.needless:  # (a farmer lives on nothing)
 			var m := w.machine_of(d)
 			w.levels.give(d, (0.0 if m.working else m.repair_cost) + Drone.RESERVE + FUND_OVER)

@@ -42,7 +42,7 @@ func _run() -> void:
 			quit(1)
 			return
 	var land := TileSource.landform(key, TileSource.district(key))  # (the tile's streets where its map is cached, else the land)
-	var mid := land.land_at(TileKey.rect(key).get_center())
+	var height := land.land_at(TileKey.rect(key).get_center())
 	var lo := INF
 	var hi := -INF
 	for h in land.land:
@@ -53,7 +53,7 @@ func _run() -> void:
 		for i in range(0, land.cols, 2):
 			steepest = maxf(steepest, land.slope_at(land.point(i, j)))
 	print("land %.0f m above the sea at the middle; over %.0f m square it runs %.1f m down to %.1f m up; steepest slope %.2f (%.0f degrees)" % [
-		mid, land.rect.size.x, lo - mid, hi - mid, steepest, rad_to_deg(atan(steepest))])
+		height, land.rect.size.x, lo - height, hi - height, steepest, rad_to_deg(atan(steepest))])
 	var png := _arg("png", "")
 	if png != "":
 		var img := Image.create(land.cols, land.rows, false, Image.FORMAT_RGB8)

@@ -1,6 +1,6 @@
-## CONTROLLER. What the hero can say to the story's people (Q): Mr. Nobody, a banker with the letter, the bank's doorman, its
-## receptionist, the technician upstairs. Each is a verb added to the hero's InteractionController (its prompt is empty when it
-## does not apply), and saying it asks the game to start that conversation (`talk_requested`).
+## CONTROLLER. What the hero can say to the story's people (Q): Mr. Nobody, and whoever the quests give something to say
+## (QuestBook.SPEAKERS). Each is a verb added to the hero's InteractionController (its prompt is empty when it does not
+## apply), and saying it asks the game to start that conversation (`talk_requested`).
 class_name StoryVerbs
 extends RefCounted
 
@@ -15,21 +15,8 @@ func setup(w: World, interaction: InteractionController) -> StoryVerbs:
 	ic.add_verb("chat",
 		func() -> String: return "Q   talk to Mr. Nobody" if aimed_sage() else "",
 		func(): ic.talk_requested.emit(world.cast.sage))
-	ic.add_verb("chat",
-		func() -> String: return "Q   talk to the banker" if aimed_banker() != null else "",
-		func(): ic.talk_requested.emit(aimed_banker()))
-	ic.add_verb("chat",
-		func() -> String: return "Q   show the doorman the letter" if aimed_doorman() != null and world.quests.can_clear_gate() else ("Q   talk to the doorman" if aimed_doorman() != null else ""),
-		func(): ic.talk_requested.emit(world.cast.doorman))
-	ic.add_verb("chat",
-		func() -> String:
-			if aimed_receptionist() == null:
-				return ""
-			return "Q   give the letter to the receptionist" if world.quests.can_deliver() else "Q   talk to the receptionist",
-		func(): ic.talk_requested.emit(world.cast.receptionist))
-	ic.add_verb("chat",
-		func() -> String: return "Q   talk to the technician" if aimed_technician() != null else "",
-		func(): ic.talk_requested.emit(world.cast.technician))
+	for who in QuestBook.SPEAKERS:
+		ic.add_verb("chat", prompt_for.bind(who), func(): ic.talk_requested.emit(aimed(who)))
 	return self
 
 
@@ -42,37 +29,16 @@ func aimed_sage() -> bool:
 	return world.cast.sage != null and world.sage.met and world.sage.in_talking_range() and ic.aim.person() == world.cast.sage
 
 
-## The doorman at the bank's gate, if the crosshair is on him, close by. (Always: he checks the letter, reminds you where the
-## shuttle is, or asks your business, whichever fits.)
-func aimed_doorman() -> Drone:
-	var d := world.cast.doorman
-	if d == null or not _near(d):
+## Speaker `who` ("banker", "doorman", ...), if the crosshair is on one, close by, and they have something to say.
+func aimed(who: String) -> Drone:
+	var d := ic.aim.person()
+	if d == null or world.quests.speaker_of(d) != who or not _near(d) or world.quests.talk_rule(who).is_empty():
 		return null
-	return d if ic.aim.person() == d else null
+	return d
 
 
-## The receptionist at the bank's door, if the hero is through the gate with the letter, and the crosshair is on them, close by.
-func aimed_receptionist() -> Drone:
-	var d := world.cast.receptionist
-	var asked: bool = world.quests.state.get(QuestBook.UPGRADE, "") == "active" and not world.quests.done("rode_lift")
-	if d == null or not (world.quests.can_deliver() or asked) or not _near(d):
-		return null
-	return d if ic.aim.person() == d else null
-
-
-## The technician upstairs, if the crosshair is on him and the hero is close.
-func aimed_technician() -> Drone:
-	var d := world.cast.technician
-	if d == null or not _near(d):
-		return null
-	return d if ic.aim.person() == d else null
-
-
-## A banker, if the crosshair is on one who is close and has something to say (any of them will do).
-func aimed_banker() -> Drone:
-	if not world.quests.state.get(QuestBook.LETTER, "") in ["offered", "active"]:
-		return null
-	var who := ic.aim.person()
-	if not world.quests.is_banker(who) or not _near(who):
-		return null
-	return who
+## What Q offers at them, or "".
+func prompt_for(who: String) -> String:
+	if aimed(who) == null:
+		return ""
+	return world.quests.talk_rule(who).get("prompt", "Q   talk to %s" % QuestBook.SPEAKERS[who].called)

@@ -50,7 +50,7 @@ func setup(d: Drone, w: World, number: int, status: String, open: bool) -> IdCar
 	var s: Array = STATUS.get(status, STATUS.out)
 	var dot := Ui.label(top, "● " + s[0], 12)
 	dot.add_theme_color_override("font_color", s[1])
-	var id_l := Ui.label(v, "ID %s   ·   tent no. %d   ·   level %d" % [bio.id, number, d.growth.level], 12)
+	var id_l := Ui.label(v, "ID %s   ·   tent no. %d   ·   level %d" % [bio.id, number, w.levels.shown(d)], 12)
 	id_l.modulate.a = 0.7
 	var since := "here from the start" if d.arrived_at < 0.0 else "here since " + _when(d.arrived_at)
 	Ui.label(v, "%s  ·  from %s  ·  %s" % [w.profession_of(d), bio.hometown, since], 12)

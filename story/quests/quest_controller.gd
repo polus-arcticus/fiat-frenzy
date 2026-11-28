@@ -1,7 +1,6 @@
-## CONTROLLER. The player's side of quests: talking to the banker who has the letter (Q), and the story's rides. The
-## rules are the model's (Quests); this opens the dialogue, takes and gives back the controls, and plays the rides: tram 11
-## to Börneplatz, where it breaks down outside Mr. Nobody's house; on to the bank once it is mended; the golf cart inside
-## the bank's gate.
+## CONTROLLER. The player's side of quests: talking to the story's people (Q) and taking the story's rides (E). What is
+## said, what it does, which rides there are and when are the book's (QuestBook), read through the model (Quests); this opens
+## the dialogue, takes and gives back the controls, plays the rides, and smokes a broken-down vehicle.
 class_name QuestController
 extends Node
 
@@ -10,8 +9,6 @@ var player: PlayerController
 var hud: Hud
 var dialogue: DialogueScreen
 var game: Node  # has `sim` (a SimLoop)
-var scenario: Scenario
-var shuttle: ShuttleView  # the golf cart at the bank's gate (null if the map has no gate)
 var fade: FadeScreen
 var rides: RideController  # (the ride itself: the door, the walk, the seat)
 ## Skip the waiting in the fades and captions (tests and tools).
@@ -25,102 +22,43 @@ var riding: bool:
 		return rides != null and rides.riding
 
 const BOARD_REACH := 6.0
-const SMOKE_AT := Vector3(0.0, 3.4, 0.0)  # where a broken tram smokes from: its roof, at the pantograph
+const SMOKE_AT := Vector3(0.0, 3.4, 0.0)  # where a broken-down vehicle smokes from: a tram's roof, at the pantograph
 
-var _smoke: Node3D = null
-var _delivering := false  # the dialogue being read is the receptionist's (the letter goes over), not the banker's...
-var _servicing := false  # ...or the technician upstairs
-var _gating := false      # ...or the doorman's at the gate (he opens it)
+var _smoke := {}   # vehicle's name -> its smoke
+var _reading := ""  # whose piece is being read (a speaker): heard out, it does what their rule says
 
 
-func setup(w: World, p: PlayerController, h: Hud, d: DialogueScreen, g: Node, sc: Scenario, f: FadeScreen, s: ShuttleView = null, r: RideController = null) -> QuestController:
+func setup(w: World, p: PlayerController, h: Hud, d: DialogueScreen, g: Node, f: FadeScreen, r: RideController = null) -> QuestController:
 	world = w
 	player = p
 	hud = h
 	dialogue = d
 	game = g
-	scenario = sc
-	shuttle = s
 	fade = f
 	rides = r
 	name = "QuestController"
 	return self
 
 
-## The story's tram and the bank's golf cart, in the model (Transit), and the tram as it is drawn (null before it is).
-func _tram() -> Vehicle:
-	return world.transit.vehicle(Scenario.TRAM_QUEST)
+## The view of the vehicle called `called` (null before it is drawn).
+func view_of(called: String) -> VehicleView:
+	return get_tree().get_first_node_in_group(VehicleView.CABIN + "_" + called) as VehicleView
 
 
-func tram_view() -> TramView:
-	return get_tree().get_first_node_in_group(VehicleView.CABIN + "_" + Scenario.TRAM_QUEST) as TramView
-
-
-func _cart() -> Vehicle:
-	return world.transit.vehicle("shuttle")
-
-
-## Q at any banker (they all have the letter in mind), at the doorman at the gate, or at the receptionist to hand it over.
+## Q at one of the story's people: what their rule has them say, read through or said in passing.
 func talk(who: Drone) -> void:
-	if who == world.cast.doorman:
-		_talk_gate()
+	var speaker := world.quests.speaker_of(who)
+	if speaker == "" or dialogue.visible or not player.controls_enabled:
 		return
-	if who == world.cast.receptionist:
-		_talk_reception()
+	var rule := world.quests.talk_rule(speaker)
+	if rule.is_empty():
 		return
-	if who == world.cast.technician:
-		_talk_technician()
-		return
-	if not world.quests.is_banker(who) or dialogue.visible or not player.controls_enabled:
-		return
-	var state: String = world.quests.state.get(QuestBook.LETTER, "")
-	if state == "offered":
-		dialogue.handler = self
-		game.sim.hold("quest")
-		hud.show_prompt("")
-		player.look_toward(Vector3(who.pos.x, 1.55, who.pos.y))
-		dialogue.read(_speaker(who), QuestBook.quest(QuestBook.LETTER).offer)
-	elif state == "active":
-		world.chatter.say_line(who, QuestBook.quest(QuestBook.LETTER).reminder)
-
-
-## The doorman at the gate: with the letter, he reads it and lifts the barrier and sends the hero to the shuttle; after that he
-## reminds them where it is; before, he asks what business they have.
-func _talk_gate() -> void:
-	var d := world.cast.doorman
-	if dialogue.visible or not player.controls_enabled:
-		return
-	if world.quests.can_clear_gate():
-		_gating = true
-		_start_reading(d, QuestBook.quest(QuestBook.LETTER).gate)
-	elif world.quests.done("cleared_gate"):
-		world.chatter.say_line(d, QuestBook.quest(QuestBook.LETTER).gate_reminder)
+	var quest := QuestBook.quest(rule.quest)
+	if rule.has("read"):
+		_reading = speaker
+		_start_reading(who, quest[rule.read])
 	else:
-		world.chatter.say_line(d, QuestBook.quest(QuestBook.LETTER).gate_asked)
-
-
-## The receptionist at the bank's door takes the letter.
-func _talk_reception() -> void:
-	if dialogue.visible or not player.controls_enabled:
-		return
-	if not world.quests.can_deliver():
-		if world.quests.state.get(QuestBook.UPGRADE, "") == "active" and not world.quests.done("rode_lift"):
-			world.chatter.say_line(world.cast.receptionist, QuestBook.quest(QuestBook.UPGRADE).lift_reminder)
-		return
-	_delivering = true
-	_start_reading(world.cast.receptionist, QuestBook.quest(QuestBook.LETTER).delivery)
-
-
-## The technician upstairs: the first time, his piece (and the quest is done); after that, a line about the bench.
-func _talk_technician() -> void:
-	var d := world.cast.technician
-	if dialogue.visible or not player.controls_enabled:
-		return
-	if not world.quests.done("met_technician"):
-		_servicing = true
-		_start_reading(d, QuestBook.quest(QuestBook.UPGRADE).technician)
-	else:
-		world.chatter.say_line(d, QuestBook.quest(QuestBook.UPGRADE).technician_again)
+		world.chatter.say_line(who, quest[rule.say])
 
 
 func _start_reading(d: Drone, lines: Array) -> void:
@@ -137,141 +75,91 @@ func _speaker(d: Drone) -> String:
 	return d.label if job == "" else "%s  ·  %s" % [d.label, job]
 
 
-## The request has been read through: the quest is accepted, or the gate opens, or the letter goes over.
+## The piece has been read through.
 func dialogue_finished() -> void:
-	if _servicing:
-		world.quests.meet_technician()
-	elif _delivering:
-		world.quests.deliver()
-	elif _gating:
-		world.quests.clear_gate()
-	else:
-		world.quests.accept(QuestBook.LETTER)
+	world.quests.hear(_reading)
 	dialogue.close()
 
 
 func dialogue_closed() -> void:
-	_delivering = false
-	_servicing = false
-	_gating = false
+	_reading = ""
 	game.sim.hold("quest", false)
 
 
-## Can the hero get on something now?
+## Can the hero get on something of the story's now?
 func can_board() -> bool:
 	return boardable() != ""
 
 
-## What the hero could get on now, "tram" or "shuttle", or "". Not while out cold or on the bike.
-## The tram, on the letter quest: first at the station, then, once Mr. Nobody has said farewell, where it broke down. When it
-## has been all the way to the bank it is anyone's again (Scenario.held; a LineRideController). The shuttle: inside the
-## bank's gate, once the doorman has opened it, and from then on back and forth between the gate and the bank's door.
+## The ride the hero could take now (a ride's id), or "": one whose conditions hold, its vehicle standing, at its door. Not
+## while out cold or on the bike.
 func boardable() -> String:
 	if riding or not world.hero.is_on_foot() or world.player.unconscious() or not player.controls_enabled:
 		return ""
-	var q := world.quests
-	var model := _tram()
-	var view := tram_view()
-	var wanted := q.active() == QuestBook.LETTER and (not q.done("rode_tram") or (q.done("repaired") and not q.done("rode_on")))
-	if wanted and model != null and view != null and model.state != Vehicle.State.DRIVING:
+	for row in QuestBook.rows("rides"):
+		if not world.quests.all(row.when):
+			continue
+		var model := world.transit.vehicle(row.vehicle)
+		var view := view_of(row.vehicle)
+		if model == null or view == null or model.state == Vehicle.State.DRIVING:
+			continue
 		view.door_toward(player.global_position)
 		if player.global_position.distance_to(view.kerb_point()) <= BOARD_REACH:
-			return "tram"
-	if shuttle != null and _cart() != null and q.done("cleared_gate") and _cart().state != Vehicle.State.DRIVING:
-		if player.global_position.distance_to(shuttle.kerb_point()) <= BOARD_REACH:
-			return "shuttle"
+			return row.id
 	return ""
 
 
 ## What the interaction prompt says about getting on.
 func board_prompt() -> String:
-	match boardable():
-		"tram":
-			return "E   board tram %s" % Scenario.TRAM
-		"shuttle":
-			return "E   hop on the shuttle"
-	return ""
+	var row := _row(boardable())
+	return row.get("prompt", "")
 
 
 ## Gets on what the prompt offers; returns when the ride is over.
 func board() -> void:
-	match boardable():
-		"tram":
-			if not world.quests.done("rode_tram"):
-				await ride()
-			else:
-				await ride_on()
-		"shuttle":
-			if not world.quests.done("rode_shuttle"):
-				await ride_shuttle()
-			else:
-				await shuttle_service()
+	await ride(boardable())
 
 
-## What is said on the shuttle's rides, by the stop it is going to (its name on the line: Scenario._add_shuttle_and_reception):
-## [as it sets off, as it arrives].
-const SAYS := {
-	"the gate": ["The shuttle sets off on its own. \"Leaving so soon? The exit is this way.\"", "The gate. The doorman nods you through."],
-	"the main entrance": ["The shuttle sets off on its own. \"Please keep your hands inside the vehicle. The Bank is that way.\"",
-		"The main entrance. The receptionist looks up, and down again."],
-}
-
-
-## The shuttle after its first ride: between the gate and the bank's door, whichever it is not at.
-func shuttle_service() -> void:
-	var cart := _cart()
-	if shuttle != null and cart != null and cart.line != null:
-		var says: Array = SAYS.get(str(cart.line.stops[cart.next_stop()].name), ["", ""])
-		await _ride(shuttle, cart, "", says[0], says[1], 1.8, 1.6)
-
-
-## The shuttle's first ride: from inside the gate, round the market hall and along the plaza to the bank's door.
-func ride_shuttle() -> void:
-	if shuttle != null:
-		await _ride(shuttle, _cart(), "rode_shuttle", SAYS["the main entrance"][0],
-			"The main entrance. A very large glass door, and a very small receptionist behind it.", 1.8, 1.6)
-
-
-## The first ride: from the station, past the Paulskirche, to Börneplatz, where the tram breaks down outside Mr. Nobody's house.
-func ride() -> void:
-	await _ride_to(Scenario.TRAM_BREAKS_AT, "rode_tram",
-		"Line %s to Fechenheim. The European Central Bank is near the far end. Everyone aboard is a banker." % Scenario.TRAM,
-		"The tram shudders and dies. The driver opens the doors: \"Technical fault. Everybody out. We are not going anywhere.\"")
-
-
-## The second: the tram is mended, and goes on to the stop for the European Central Bank.
-func ride_on() -> void:
-	await _ride_to(Scenario.TRAM_BANK_AT, "rode_on", "The tram hums again. On to the European Central Bank. The bankers aboard are checking their watches.",
-		"%s. The driver opens the doors: \"European Central Bank. Mind the step, and the interest rates.\"" % Scenario.TRAM_BANK_AT)
-
-
-## The tram straight through to the stop called `stop`.
-func _ride_to(stop: String, flag: String, board: String, arrive: String) -> void:
-	var model := _tram()
-	if model == null or model.line == null or model.line.stop_called(stop) < 0:
+## The ride `id`, along its vehicle's line to the stop it names (the next, unless it does). RideController plays it: the door,
+## the walk, the seat, the walk off. Arriving sets the ride's flag.
+func ride(id: String) -> void:
+	var row := _row(id)
+	if row.is_empty():
 		return
-	await _ride(tram_view(), model, flag, board, arrive, 3.4, 2.4, model.line.stop_called(stop))
-
-
-## One of the story's rides, along `model`'s line to its stop `to` (its next unless given). RideController plays it: the door,
-## the walk, the seat, the walk off. Arriving says `flag` (the quest's); `board` and `arrive` are the captions.
-func _ride(view: VehicleView, model: Vehicle, flag: String, board: String, arrive: String, walk: float, walk_off: float, to := -1) -> void:
+	var model := world.transit.vehicle(row.vehicle)
+	var view := view_of(row.vehicle)
 	if view == null or model == null or model.line == null:
 		return
-	var go := func() -> bool: return world.transit.ride(model, flag, to)
-	await rides.ride(view, model, go, board, arrive, walk, walk_off)
+	var to := model.line.stop_called(row.to) if row.has("to") else -1
+	if row.has("to") and to < 0:
+		return
+	var says: Array = row.says if row.has("says") else row.says_by_stop.get(str(model.line.stops[model.next_stop()].name), ["", ""])
+	var go := func() -> bool: return world.transit.ride(model, row.get("flag", ""), to)
+	await rides.ride(view, model, go, says[0], says[1], row.walk, row.off)
 
 
-## A broken tram smokes, from breaking down until it is mended.
+func _row(id: String) -> Dictionary:
+	for row in QuestBook.rows("rides"):
+		if row.id == id:
+			return row
+	return {}
+
+
+## A broken-down vehicle smokes for as long as the book says.
 func _process(_delta: float) -> void:
-	var broken := world.quests.done("rode_tram") and not world.quests.done("repaired")
-	if broken and _smoke == null and tram_view() != null:
-		_smoke = Effects.smoke(tram_view(), SMOKE_AT)
-	elif not broken and _smoke != null:
-		_smoke.queue_free()
-		_smoke = null
+	for id in QuestBook.ids():
+		var smoke: Dictionary = QuestBook.quest(id).get("smoke", {})
+		if smoke.is_empty():
+			continue
+		var broken := world.quests.all(smoke.when)
+		var view := view_of(smoke.vehicle)
+		if broken and not _smoke.has(smoke.vehicle) and view != null:
+			_smoke[smoke.vehicle] = Effects.smoke(view, SMOKE_AT)
+		elif not broken and _smoke.has(smoke.vehicle):
+			_smoke[smoke.vehicle].queue_free()
+			_smoke.erase(smoke.vehicle)
 
 
-## Is the broken tram smoking (tests and tools)?
+## Is anything smoking (tests and tools)?
 func smoking() -> bool:
-	return _smoke != null
+	return not _smoke.is_empty()

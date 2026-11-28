@@ -57,6 +57,22 @@ static func grown_tile(landing: TileLanding) -> World:
 	return w
 
 
+## `m` at `level`, as if it had paid for it and had its materials (the rule itself is test_levels').
+static func raise(m: Machine, level := 2) -> void:
+	m.rank.level = level
+	m.rank.paid = level
+	m.refit()
+
+
+## Runner `d` at their next level: paid for, the parts in hand, and Levels takes it from there.
+static func raise_runner(w: World, d: Drone) -> void:
+	var next := Runner.LADDER.next(d.runner.rank.level)
+	d.runner.rank.paid = d.runner.rank.level + 1
+	for item in next.materials:
+		d.runner.parts.add(item, int(next.materials[item]))
+	w.levels.step(1.0)
+
+
 ## The tent city of `zone` (its first).
 static func tent_city(w: World, zone: String) -> Machine:
 	return w.zones.machines_in(zone).filter(func(m): return m.residence != null)[0]
@@ -134,6 +150,23 @@ static func clinic() -> World:
 	var w := World.new()
 	w.add_hospital(Vector2(0, 20), Vector2(0, -1))  # a tent at (0,20), the street to its north
 	return w
+
+
+## A business whose owner buys from another: a snack bar that makes a roll of the bakery's bread and some leftovers (no
+## business in the game does, yet). Added to the Catalog by this, and taken out again by `remove_snack_bar`.
+static func add_snack_bar() -> MachineDef:
+	Catalog.add_item(ItemDef.new("roll", "food", 0.0, 0.9))
+	var bar := MachineDef.new("snack_bar", "Snack bar", "roll")
+	bar.inputs = {"bread": 1, "leftovers": 1}
+	bar.cap = 20
+	bar.repair = 40.0
+	Catalog.add_machine(bar)
+	return bar
+
+
+static func remove_snack_bar() -> void:
+	Catalog.remove("roll")
+	Catalog.remove("snack_bar")
 
 
 static func empty_shops(w: World) -> void:

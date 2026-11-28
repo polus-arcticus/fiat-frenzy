@@ -1,6 +1,6 @@
 ## Sim tests: scrap and the homeless camps (see WasteBin, Camp). Scrap gathers in the garbage bins, free; runners gather it and pool it
-## into what wants it: a camp's input, or a tent city being built up into a hostel. A camp sells the hero cheap, slow boards, and
-## built up of scrap, cheap, slow bikes.
+## into what wants it: a camp's input, or the materials of a level (a tent city's hostel). A camp sells the hero cheap, slow
+## boards, and from level 2 cheap, slow bikes.
 extends TestCase
 
 
@@ -63,19 +63,33 @@ func test_the_camp_sells_a_cheap_slow_board() -> void:
 	check(is_equal_approx(w.skating.top_speed(), Skating.TOP_SPEED), "with a shop's board too, the good one is ridden")
 
 
-func test_scrap_builds_the_camp_up_into_a_bike_camp_and_its_bike_is_slow() -> void:
+func test_a_camp_at_level_two_can_be_switched_to_bikes_and_its_bike_is_slow() -> void:
 	var c := _camp(500.0)
 	var w: World = c[0]
 	var camp: Machine = c[1]
-	camp.input.add("scrap", camp.input.room("scrap"))
-	var pooled := camp.input.count("scrap")
-	w.trades.day = -1
-	w.trades.step(1.0)
-	var built_of: int = Catalog.machine("bike_camp").build_goods.scrap
-	check(camp.kind == "bike_camp" and camp.input.count("scrap") == pooled - built_of, "with %d scrap pooled into it, the camp is built up into a bike camp, and the scrap is used" % built_of)
-	check(w.events.back().contains("scrap") and is_equal_approx(w.ledger.sunk, 0.0), "of scrap, not money")
+	var keeper := w.drone(camp.owner)
+	check(camp.products() == ["old_skateboard"] and not camp.make("old_bike") and camp.item == "old_skateboard", "at level 1 it makes boards and nothing else")
+	w.levels.give(keeper, 100.0)
+	w.levels.step(1.0)
+	camp.input.counts["scrap"] = camp.input.caps.scrap
+	w.levels.step(1.0)
+	check(camp.level == 2 and camp.products() == ["old_skateboard", "old_bike"] and camp.item == "old_skateboard", "money from the hero and its scrap make it a bike camp, level 2: bikes can be chosen, and it goes on with boards until they are")
 	Fixtures.run(w, 900, true)
-	check(camp.offers("old_bike"), "it puts an old bike together")
+	var boards := camp.output.count("old_skateboard")
+	check(boards > 0 and camp.output.count("old_bike") == 0, "boards, no bikes (%d)" % boards)
+	check(camp.make("old_bike") and camp.recipe == {"scrap": 6} and is_equal_approx(camp.price, Catalog.item("old_bike").price), "switched over: a bike's scrap, at a bike's price")
+	check(camp.capacity() == 2 and camp.input.caps.scrap == 12, "room for two bikes whatever the level, and no more scrap kept than builds them")
+	Fixtures.run(w, 900, true)
+	check(camp.offers("old_bike") and camp.output.count("old_skateboard") == boards, "it puts old bikes together, and makes no more boards")
+	check(camp.for_sale() == ["old_skateboard", "old_bike"] and camp.offers("old_skateboard"), "the boards left on the shelf are still for sale")
+	var board: Dictionary = w.commerce.buy(camp, "old_skateboard")
+	check(board.ok and is_equal_approx(w.ledger.player_cash, 500.0 - Catalog.item("old_skateboard").price), "a board at a board's price: %s" % board.text)
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(Snapshot.new(w).capture()))
+	var again := _camp()
+	Snapshot.new(again[0]).apply(saved)
+	var loaded: Machine = again[0].machines.filter(func(m): return m.uid == camp.uid)[0]
+	check(loaded.item == "old_bike" and loaded.recipe == camp.recipe and loaded.output.count("old_bike") == camp.output.count("old_bike"), "a save keeps what it was set to")
+	check(camp.make("old_skateboard") and camp.make("old_bike"), "and it can be switched back and forth")
 	var r: Dictionary = w.commerce.buy(camp, "old_bike")
 	check(r.ok and w.riding.bike() == "old_bike", "the hero buys it: %s" % r.text)
 	var on := w.riding.mount()
@@ -88,7 +102,9 @@ func test_slow_runners_build_a_tent_city_up_with_scrap() -> void:
 	w.begin_play()
 	Cluster.fund(w, "atom")
 	var wares := city.per_craft("scrap") * Catalog.machine("tent").stock_crafts
-	check(city.input.caps.get("scrap", 0) == Catalog.machine("hostel").build_goods.scrap + wares, "a tent city wants the scrap its hostel is built of, and its tents' and barrels' (%d)" % city.input.caps.get("scrap", 0))
-	var day := Fixtures.until(w, func(): return city.kind == "hostel", int(Clock.DAY_SECONDS) * 60)  # (about day 51: docs/balance.md)
-	check(day > 0, "the runner pools it in from the street, and it is built up into a hostel (day %d)" % (day / int(Clock.DAY_SECONDS) + 1))
+	w.levels.give(w.drone(city.owner), 100.0)
+	w.levels.step(1.0)
+	check(city.input.caps.get("scrap", 0) == 320 + wares, "given the money, a tent city wants the scrap its hostel is built of, and its tents' and barrels' (%d)" % city.input.caps.get("scrap", 0))
+	var day := Fixtures.until(w, func(): return city.level == 2, int(Clock.DAY_SECONDS) * 60)  # (docs/balance.md)
+	check(day > 0, "the runner pools it in from the street, and it is a hostel (day %d)" % (day / int(Clock.DAY_SECONDS) + 1))
 	check(w.lodging.room_for(city) == Atom.size() and _accounted(w), "with room for an atom's worth more")

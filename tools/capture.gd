@@ -50,17 +50,17 @@ func _run() -> void:
 	await _frames(20)
 	var w: World = game.world
 	var sc: Scenario = game.scenario
-	var hot: Drone = sc.cast.hot_dog
-	var mid := Vector3(hot.pos.x + 3.0, 0, hot.pos.y)  # about the middle of the little market
+	var seller: Drone = sc.cast.lemonade
+	var mid := Vector3(seller.pos.x + 3.0, 0, seller.pos.y)  # about the middle of the little market
 	var street := sc.street_dir()
 	var down := Vector2(mid.x, mid.z) - street * 11.0  # on the street, looking along it at the market
-	var hot_front: Dictionary = sc.front_of(w.machine_of(hot), 5.0)
+	var seller_front: Dictionary = sc.front_of(w.machine_of(seller), 5.0)
 
 	await _shot("01_start")
 
-	game.player.teleport(Vector3(hot_front.pos.x, 0.1, hot_front.pos.y), hot_front.yaw)
-	game.player.look_toward(Vector3(hot.pos.x, 1.2, hot.pos.y))
-	await _shot("02_hot_dog_vendor")
+	game.player.teleport(Vector3(seller_front.pos.x, 0.1, seller_front.pos.y), seller_front.yaw)
+	game.player.look_toward(Vector3(seller.pos.x, 1.2, seller.pos.y))
+	await _shot("02_vendor")
 
 	_aerial(mid + Vector3(0, 90, 70), mid)
 	await _shot("03_aerial_cast")
@@ -145,11 +145,11 @@ func _run() -> void:
 
 	# a level-up: the green bar fills and the stand grows
 	game.sim.speed = 1.0
-	var hot_front2: Dictionary = sc.front_of(w.machine_of(hot), 6.0)
-	game.player.teleport(Vector3(hot_front2.pos.x, 0.1, hot_front2.pos.y), hot_front2.yaw)
-	game.player.look_toward(Vector3(hot.pos.x, 1.5, hot.pos.y))
+	var seller_front2: Dictionary = sc.front_of(w.machine_of(seller), 6.0)
+	game.player.teleport(Vector3(seller_front2.pos.x, 0.1, seller_front2.pos.y), seller_front2.yaw)
+	game.player.look_toward(Vector3(seller.pos.x, 1.5, seller.pos.y))
 	await _frames(20)
-	game.gun.apply(hot, 60.0)  # the first $70 made level 2; this takes the bar past $125
+	game.gun.apply(seller, 60.0)  # the first $70 made level 2; this takes the bar past $125
 	await _frames(22)
 	await _shot("16_level_up")
 	await _frames(90)

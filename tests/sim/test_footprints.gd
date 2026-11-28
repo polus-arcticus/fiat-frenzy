@@ -24,6 +24,20 @@ func _walk(w: World, d: Drone, goal: Vector2, wall_parts: Array, max_steps := 40
 	return {"reached": d.pos.distance_to(goal) <= 0.3, "inside_wall": inside_wall, "steps": steps}
 
 
+## The circle a walker is tested against first holds every part, so passing over a far solid changes nothing.
+func test_a_footprint_s_circle_holds_all_of_it() -> void:
+	var outside: Array = []
+	for kind in ["bakery", "tent", "fire", "medical_tent", "first_aid", "bike_shop", "scrap_camp"]:
+		var f := Footprint.of(kind, Vector2(3, -2), Vector2(0.6, 0.8))
+		for k in 400:
+			var p := f.centre + Vector2.from_angle(randf() * TAU) * (f.reach + 0.001 + randf() * 3.0)
+			if f.parts.any(func(part): return part.contains(p, Footprint.BODY)):
+				outside.append(kind)
+				break
+		check(f.reach > 0.0, "%s reaches %.2f m" % [kind, f.reach])
+	check(outside.is_empty(), "and nothing of a footprint lies past its circle %s" % str(outside))
+
+
 func test_nobody_walks_through_a_tent_wall() -> void:
 	var tw := _tent_world()
 	var w: World = tw[0]

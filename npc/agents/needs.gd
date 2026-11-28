@@ -4,7 +4,8 @@
 ##   2. its vocation: repairing its machine, then keeping its input inventory stocked from suppliers
 ##   3. a runner's deliveries
 ##   4. short of cash: collecting bottles for the deposit (Collecting)
-##   5. loose money lying nearby
+##   5. a farmer's: the work their crop is waiting on (Fieldwork)
+##   6. loose money lying nearby
 ## Survival comes first when it can be answered. When no supply can answer it (nothing for sale, or
 ## nothing affordable) the drone moves on to its vocation rather than waiting, or a baker too hungry to
 ## buy flour would starve in a town whose only bread is the bakery's.
@@ -162,9 +163,13 @@ func demands(d: Drone) -> Array:
 		elif short_input(m) != "":
 			out.append("restock")
 	if d.kind == "runner":
+		if _w.logistics.hauling.part_wanted(d) != "":
+			out.append("rig")  # before the next load: whether anyone sells it is for the planner to find out
 		out.append("haul")  # whether there is anything to deliver is for the planner to find out
 	if _w.logistics.collecting.wants(d):
 		out.append("collect")  # short of cash: bottles to the depot (Collecting)
+	if m != null and m.crop != null and m.working and m.crop.work_left(m) > 0.0:
+		out.append("field")  # the crop is waiting on them (Fieldwork)
 	if _w.cash.nearest_loose(d.pos, Cash.SCAN, d.zone) != null:
 		out.append("cash")  # last: loose money is only worth a detour when there is nothing better to do
 	return out
@@ -175,9 +180,8 @@ func demands(d: Drone) -> Array:
 func short_input(m: Machine) -> String:
 	var worst := ""
 	var low := float(RESTOCK_BELOW)
-	var def := Catalog.machine(m.kind)
 	for raw in m.recipe:
-		if def.fetched_by(raw) != "owner":
+		if m.fetched_by(raw) != "owner":
 			continue  # the runners bring it (from the bins, or another business's shelf), or the van: nothing to go and fetch
 		var crafts: float = float(m.input.count(raw)) / float(m.recipe[raw])
 		if crafts < low:

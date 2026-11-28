@@ -7,7 +7,7 @@ func run() -> void:
 	var drone_views := game.get_children().filter(func(c): return c is DroneView)
 	# talking: a gift makes someone say something, and the bubble over their head shows it
 	game.advance(3.0)  # past the throttle on money lines
-	var talker: Drone = game.scenario.cast.hot_dog
+	var talker: Drone = game.scenario.cast.lemonade
 	if talker.unconscious() or talker.care != "":  # (someone down or in the medical tent says nothing: any vendor up and about will do)
 		talker = game.world.drones.filter(func(d): return d.kind == "vendor" and not d.unconscious() and d.care == "" and not d.needless)[0]
 	var talker_view: DroneView = drone_views.filter(func(v): return v.drone == talker)[0]

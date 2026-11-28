@@ -27,6 +27,9 @@ var roads: RoadGraph = null  # optional: with one, drones walk the streets
 ## The parks on the map (the green, OsmDressing: kind "green"), as polygons: where a camp may be pitched (Placing), and where
 ## the night wind bites (Cold). From the map, not saved: built again with it. None in the story's Frankfurt (yet).
 var parks: Array[PackedVector2Array] = []
+## The farm land on the map (OsmFarms): [{id, kind, crop, poly, area, post, front}], the largest first. From the map, not saved.
+## Nothing grows on it yet.
+var farms: Array = []
 ## The shape of the land (Landform): how high it is anywhere, how steep, metres above the sea. It sets the walkers' pace
 ## (Walking) and keeps stalls and camps off slopes. From the map and its elevation, not saved: built again with it. Flat (every
 ## height 0) where there is no elevation: the story's Frankfurt, the headless tests.
@@ -70,7 +73,6 @@ var arrivals: Array = []
 var zones: Zones
 var summary: TileSummary
 var deposit: Deposit
-var trades: Trades
 var lodging: Lodging
 var walking: Walking
 var relief: Relief
@@ -95,6 +97,7 @@ var placing: Placing
 var hero: Hero
 var riding: Riding
 var transit: Transit
+var taxis: Taxis
 var skating: Skating
 var sage: Sage
 var quests: Quests
@@ -107,7 +110,7 @@ var _end_of_tick: Array = []
 ## if it has one, else takes the host's). Summary, Walking, Navigation and Heating hold nothing a save needs (the scenario
 ## rebuilds them). This is the one list: a new system with state is added here, beside its field.
 const SAVED := ["clock", "ledger", "needs", "logistics", "relief", "gun", "gun_tree", "commerce", "cash", "levels", "rescue", "chatter",
-	"hero", "riding", "sage", "portals", "transit", "skating", "quests", "attention", "zones", "borders", "deposit", "trades",
+	"hero", "riding", "sage", "portals", "transit", "taxis", "skating","quests", "attention", "zones", "borders", "deposit",
 	"lodging", "passersby"]
 
 
@@ -132,10 +135,9 @@ func _init(game := true) -> void:
 	summary = TileSummary.new(self)
 	borders = Borders.new(self)
 	deposit = Deposit.new(self)
-	trades = Trades.new(self)
 	lodging = Lodging.new(self)
 	passersby = Passersby.new(self)
-	_end_of_tick = [rescue, borders, trades, lodging, passersby, chatter]
+	_end_of_tick = [rescue, borders, levels, lodging, passersby, chatter]
 	if game:
 		_attach_game()
 
@@ -151,6 +153,7 @@ func _attach_game() -> void:
 	hero = Hero.new(self)
 	riding = Riding.new(self)
 	transit = Transit.new(self)
+	taxis = Taxis.new(self)
 	skating = Skating.new(self)
 	sage = Sage.new(self)
 	quests = Quests.new(self)
@@ -255,6 +258,21 @@ func add_vendor(machine_kind: String, at: Vector2, wallet := 0.0, working := tru
 	zones.invalidate()
 	if Catalog.machine(machine_kind).rich:
 		d.make_needless()  # an owner who has no needs and stays at the counter
+	return d
+
+
+## A farm's stand at `at`, facing `toward`, working `plots` plots of `crop` (OsmFarms), and its farmer behind the counter, broke
+## to start with: someone of the town like any keeper (Lodging brings one for a tent).
+func add_farm(crop: String, at: Vector2, toward := Vector2(0, 1), plots := 1) -> Drone:
+	var d := add_vendor(crop + "_farm", at, 0.0)
+	d.look = "keeper"
+	var m := machine_of(d)
+	m.front = toward
+	m.plots = plots
+	m.refit()
+	m.output.add(m.item, maxi(0, m.capacity() / 2 - m.stock()))  # (half a shelf to open with)
+	m.refresh()
+	d.pos = m.post()
 	return d
 
 
@@ -400,7 +418,7 @@ func add_fire(at: Vector2) -> BarrelFire:
 
 
 ## What `d` does, as words under their name: what the story calls them (Drone.profession), else the keeper of their stand (so
-## it follows the stand up its tiers: Catalog.KEEPERS), else their kind's.
+## it follows the stand up its levels: LevelDef.keeper, Catalog.KEEPERS), else their kind's.
 ## Is `p` in a park?
 func in_park(p: Vector2) -> bool:
 	for poly in parks:
@@ -416,7 +434,8 @@ func profession_of(d: Drone) -> String:
 		return d.runner.rig().keeper
 	var m := machine_of(d)
 	if m != null:
-		return Catalog.KEEPERS.get(m.kind, m.display_name() + " keeper")
+		var called: String = m.def().ladder.at(m.level, "keeper")
+		return called if called != "" else Catalog.KEEPERS.get(m.kind, m.display_name() + " keeper")
 	return {"runner": "Cart runner", "attendant": "Depot attendant", "medic": "Medic",
 		"drifter": "Out of work", "passerby": "Passing through", "player": ""}.get(d.kind, d.kind.capitalize())
 

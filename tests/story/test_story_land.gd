@@ -22,6 +22,7 @@ func test_slow_the_storys_two_markets_keep_their_people_up() -> void:
 	w.player.make_needless()
 	w.passersby.gates.clear()  # (the town's balance is measured by itself: passersby only add to what it sells)
 	Atom.grow(w, sc.market)
+	Atom.grow(w, sc.ecb_market)
 	for pair in [[Zones.HOME, sc.start], [Scenario.ECB_ZONE, sc.ecb_market.pos]]:
 		Cluster.fund(w, pair[0])
 		w.player.pos = pair[1]
@@ -31,6 +32,31 @@ func test_slow_the_storys_two_markets_keep_their_people_up() -> void:
 			if i % 60 == 0:
 				downs += w.zones.drones_in(pair[0]).filter(func(d): return d.care != "").size()
 		check(downs == 0, "funded, nobody of the %s market goes down in three days (%d sightings)" % [pair[0], downs])
+
+
+func test_the_story_reaches_the_farms_at_baerengarten() -> void:
+	var sc := Fixtures.scenario()
+	var w := sc.build()
+	var gardens := Rect2(3100.0, 350.0, 450.0, 280.0)  # Im Bärengarten, over the Main from the bank
+	var there: Array = w.farms.filter(func(f): return gardens.has_point(f.post))
+	check(there.any(func(f): return f.kind == "allotment" and f.crop == "grain") and there.any(func(f): return f.kind == "glasshouse"),
+		"its allotments and glasshouses are farm land, with posts (%d)" % there.size())
+	var huts: Array = sc.district.buildings.filter(func(b): return b.kind == "hut" and gardens.has_point(MapSites.pts(b.poly)[0]))
+	check(huts.size() > 10 and huts.all(func(b): return b.h < 3.0), "the gardens' huts are low (%d)" % huts.size())
+	var from: Vector2 = Scenario.ECB_GATE
+	var best := INF
+	for f in there:
+		var way := PackedVector2Array([from])
+		way.append_array(sc.roads.route(from, f.post))
+		var length := 0.0
+		var dry: bool = way[way.size() - 2].distance_to(f.post) < 80.0
+		for k in way.size() - 1:
+			length += way[k].distance_to(way[k + 1])
+			for i in int(way[k].distance_to(way[k + 1]) / 2.0):
+				dry = dry and not OsmWater.wet(sc.district.water, way[k].move_toward(way[k + 1], i * 2.0 + 1.0))
+		if dry:
+			best = minf(best, length)
+	check(best < 2000.0, "and the streets reach one from the bank's gate, over a bridge (%.0f m)" % best)
 
 
 func test_tram_11_waits_at_both_ends_of_the_story() -> void:
@@ -52,7 +78,7 @@ func test_tram_11_waits_at_both_ends_of_the_story() -> void:
 	for called in ["tram_east", "tram_west"]:
 		var tram := w.transit.vehicle(called)
 		var way := tram.line.stops.map(func(s): return s.name)
-		check(tram.kind == "tram" and tram.line.number == "11" and way.size() == 14 and way[tram.stop] == Scenario.TRAM_WAITS[called], "%s waits at %s (%d stops)" % [called, way[tram.stop], way.size()])
+		check(tram.kind == "tram" and tram.line.number == "11" and way.size() == 15 and way[tram.stop] == Scenario.TRAM_WAITS[called], "%s waits at %s (%d stops)" % [called, way[tram.stop], way.size()])
 	var east := w.transit.vehicle("tram_east")
 	var names: Array = east.line.stops.map(func(s): return s.name)
 	check(names.find("Römer/Paulskirche") > east.stop and names.find("Börneplatz") > names.find("Römer/Paulskirche") and names.find("Ostbahnhof/Sonnemannstraße") > names.find("Börneplatz"),
@@ -125,4 +151,4 @@ func test_the_story_town_has_its_fire_and_a_warm_bank() -> void:
 	var lift: Vector2 = sc.lift.centre
 	check(town.heating.is_warm(lift) and town.heating.is_warm((sc.ecb.door as Vector2) - (sc.ecb.out as Vector2) * 3.0), "the bank is warm inside: upstairs by the lift, and in the hall")
 	var home := town.fires.filter(func(f): return f.zone == Zones.HOME)
-	check(home.size() == 1 and home[0].pos.distance_to(sc.market.pos) < 20.0, "and the first market has its atom's barrel fire, by the tent city (the street's own fires went with the hand-made market)")
+	check(home.size() == 1 and home[0].pos.distance_to(sc.market.pos) < 20.0, "and the first market has its atom's barrel fire, by the tent city (the only fire of the station's zone)")

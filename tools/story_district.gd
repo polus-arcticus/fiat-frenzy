@@ -8,8 +8,9 @@ const RAW := "res://data/raw/story_district_raw.json"
 const TRAM := "res://data/raw/tram11_raw.json"
 const ORIGIN := [50.1086307, 8.6687641]  # (the middle of the first station extract: pinned)
 ## The square the story's city covers: buildings with their middle in it, and the streets that come near it (the extract holds
-## whole ways that run far past it).
-const RECT := Rect2(-603.9, -909.5, 3560.1, 1324.5)
+## whole ways that run far past it). East and south it takes in Im Bärengarten, over the Main, with its glasshouses and
+## allotments. tools/story_map.gd fetches this square.
+const RECT := Rect2(-603.9, -909.5, 4163.9, 1549.5)
 
 
 func _initialize() -> void:

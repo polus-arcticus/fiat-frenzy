@@ -37,8 +37,8 @@ func _run() -> void:
 	var p: PlayerController = game.player
 	game.sim_paused = true
 	p.teleport(Vector3(sc.start.x, 0.1, sc.start.y), 0.0)
-	var hot: Drone = sc.cast.hot_dog
-	p.look_toward(Vector3(hot.pos.x, 1.4, hot.pos.y))
+	var seller: Drone = sc.cast.bakery
+	p.look_toward(Vector3(seller.pos.x, 1.4, seller.pos.y))
 	p.set_third_person(true)
 	await _frames(40)
 	await _shot("1_standing")

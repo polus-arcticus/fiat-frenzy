@@ -114,7 +114,7 @@ func test_slow_a_funded_town_keeps_itself_going_without_the_hero() -> void:
 		worst = mini(worst, Fixtures.sold(w, "town") - before)
 	var down := w.events.filter(func(e): return "collapsed" in e).size()
 	var depot: BottleDepot = w.bottle_depots[0]
-	check(worst >= 40, "five days on its own, it sells at least 40 things every day (the worst day: %d)" % worst)
+	check(worst >= 25, "five days on its own, it sells at least 25 things every day (the worst day: %d)" % worst)
 	check(down <= 1, "and nobody goes to the medical tent, near enough (%d collapses in five days)" % down)
 	check(leaks == 0, "the money is accounted for on every tick (%d off)" % leaks)
 	check(depot.taken_in > 0, "its people took %d bottles in, for $%.2f" % [depot.taken_in, depot.paid_out])

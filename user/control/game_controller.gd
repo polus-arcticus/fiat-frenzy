@@ -38,6 +38,7 @@ var intro: IntroController
 var collapse: CollapseController
 var map_screen: MapScreen
 var gun_tree_screen: GunTreeScreen  # U: the money gun's upgrades
+var quest_log: QuestLogScreen = null  # J: the story's quests (null off the story)
 var dialogue: DialogueScreen
 var sage_controller: SageController
 var bike_controller: BikeController
@@ -49,11 +50,13 @@ var quest_controller: QuestController
 var rides: RideController  # every ride the hero takes, on anything (the door, the walk, the seat)
 var line_views: Array[VehicleView] = []  # the vehicles that run on a line (a tile's train, a tram), drawn
 var line_riders: Array[LineRideController] = []  # and the hero's way on and off each
+var taxi: TaxiController   # the hero's way with the taxi (null if the map has none)
+var farmer_talk: FarmerTalk  # asking a farmer about their crop (the story's)
 var shuttle: ShuttleView   # the golf cart at the European Central Bank's gate (null if the map has no gate)
 var fade: FadeScreen
 ## Set before the scene is added, or pass --skip-intro: starts the game at once, with the gun in hand.
 var skip_intro := false
-## Start the story's town grown through all its founders, as if the hero had put up every tent (`--grown`; the capture tools'
+## Start the story's town grown through all its default workers, as if the hero had put up every tent (`--grown`; the capture tools'
 ## default: CaptureTool). Its stands are as wrecked as ever.
 var grown_at_start := false
 var sim: SimLoop
@@ -108,6 +111,7 @@ func _ready() -> void:
 	add_child(rides)
 	_build_story()
 	_build_lines()
+	_build_taxi()
 	interaction.board_prompt = _board_prompt
 	interaction.board_requested.connect(_board)
 	presenter = HudPresenter.new(world, hud, player, gun, inventory, tutorial, marker)
@@ -202,17 +206,33 @@ func _build_lines() -> void:
 		line_riders.append(rider)
 
 
-## What the interaction prompt says about getting on anything here: the story's own rides first, then the lines'.
+## The taxi, where the map has one (Taxis): its car, its stands' signs, and the hero's way with it.
+func _build_taxi() -> void:
+	var model := world.taxis.cab()
+	if model == null:
+		return
+	var view := TaxiView.new()
+	view.on_ground = true
+	view.setup(model.pos, VehicleView._yaw_of(model.heading))
+	view.follow(model, sim)
+	add_child(view)
+	for stand in world.taxis.stands:
+		add_child(TaxiStandView.new().setup(stand))
+	taxi = TaxiController.new().setup(world, player, hud, rides, view)
+	add_child(taxi)
+
+
+## What the interaction prompt says about getting on anything here: the story's own rides first, then the lines', then the taxi.
 func _board_prompt() -> String:
 	if quest_controller != null and quest_controller.board_prompt() != "":
 		return quest_controller.board_prompt()
 	for r in line_riders:
 		if r.prompt() != "":
 			return r.prompt()
-	return ""
+	return taxi.prompt() if taxi != null else ""
 
 
-## The story's first market grown through all its founders at once (Atom.grow: a tent put up for each, at no cost), with their
+## The story's first market grown through all its default workers at once (Atom.grow: a tent put up for each, at no cost), with their
 ## views.
 func grow_town() -> void:
 	if scenario == null:
@@ -230,6 +250,8 @@ func _board() -> void:
 		if r.prompt() != "":
 			await r.board()
 			return
+	if taxi != null:
+		await taxi.use()
 
 
 ## The landing a spec names ({kind: "story"}, or {kind: "tile", key, lat, lon}: its map must be in the tile cache, see
@@ -336,19 +358,40 @@ func _build_screens() -> void:
 	screens.register(gun_tree_screen)
 	fade = FadeScreen.new()
 	add_child(fade)
+	if scenario != null:
+		_build_quest_log()
 	pause = PauseScreen.new()
-	pause.stages = DevStageController.STAGES if scenario != null else []
+	pause.has_log = scenario != null
 	add_child(pause)
 	screens.register(pause)
 	pause.save_requested.connect(func(): pause.say("Saved." if save_game("manual") else "Could not save."))
 	pause.title_requested.connect(_to_title)
-	pause.chapter_requested.connect(_to_chapter)
-	pause.stage_requested.connect(func(id: String):
+	pause.log_requested.connect(func():
 		pause.close()
-		dev_stages.go(id))
+		quest_log.open())
 	pause.opened.connect(func(): sim.hold("pause"))
 	pause.closed.connect(func(): sim.hold("pause", false))
 	screens.mouse_freed.connect(func(): if not _intro_running(): pause.open())
+
+
+## The story's quest log (J): the sim waits while it is read, and it is where the chapters and the developer's jumps are.
+func _build_quest_log() -> void:
+	quest_log = QuestLogScreen.new().setup(world, tutorial as Tutorial, DevStageController.STAGES)
+	add_child(quest_log)
+	screens.register(quest_log)
+	quest_log.opened.connect(func():
+		sim.hold("log")
+		hud.show_prompt(""))
+	quest_log.closed.connect(func():
+		sim.hold("log", false)
+		if player.is_seated():
+			player.controls_enabled = false)
+	quest_log.chapter_requested.connect(func(slot: String):
+		quest_log.close()
+		_to_chapter(slot))
+	quest_log.stage_requested.connect(func(id: String):
+		quest_log.close()
+		dev_stages.go(id))
 
 
 ## Whether the story's opening crash is playing (never, off the story).
@@ -371,8 +414,10 @@ func _build_story() -> void:
 		shuttle = ShuttleView.new().setup(cart.pos, VehicleView._yaw_of(cart.heading))
 		shuttle.follow(cart, sim)
 		add_child(shuttle)
-	quest_controller = QuestController.new().setup(world, player, hud, dialogue, self, scenario, fade, shuttle, rides)
+	quest_controller = QuestController.new().setup(world, player, hud, dialogue, self, fade, rides)
 	add_child(quest_controller)
+	farmer_talk = FarmerTalk.new().setup(world, player, hud, dialogue, interaction)
+	add_child(farmer_talk)
 	interaction.talk_requested.connect(func(who: Drone):
 		if who == world.cast.sage:
 			sage_controller.talk()
@@ -464,6 +509,12 @@ func _unhandled_input(e: InputEvent) -> void:
 		if may_look and world.player.care == "" and not inventory.visible and not dialogue.visible and not map_screen.visible:
 			map_screen.open()
 			get_viewport().set_input_as_handled()
+	elif e.is_action_pressed("quest_log") and quest_log != null:
+		if quest_log.visible:
+			quest_log.close()
+		elif (player.controls_enabled or player.is_seated()) and world.player.care == "" and screens.depth() == 0:
+			quest_log.open()
+		get_viewport().set_input_as_handled()
 	elif e.is_action_pressed("gun_tree"):
 		if gun_tree_screen.visible:
 			gun_tree_screen.close()
@@ -538,12 +589,7 @@ func _autosave(delta: float) -> void:
 func _checkpoint() -> void:
 	if scenario == null or not (can_save() and player.controls_enabled):
 		return
-	var q := world.quests
-	var reached := ""
-	if q.active() == QuestBook.LETTER and not q.done("rode_tram"):
-		reached = "chapter-letter"
-	if q.active() == QuestBook.LETTER and q.done("rode_on") and not q.done("cleared_gate"):
-		reached = "chapter-bank"
+	var reached := world.quests.chapter()
 	if reached != "" and not _chapters_written.has(reached):
 		_chapters_written[reached] = true
 		SaveStore.write(reached, world, _hero_state())

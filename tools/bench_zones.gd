@@ -1,48 +1,42 @@
-## Headless benchmark: how the sim's cost grows with the number of towns (each a market with its supply chain:
-## 4 stands, their bins, 2 cart runners, 6 drifters), all in one zone, one zone each, and one zone each with only one
-## running.   godot --headless --path . --script tools/bench_zones.gd
+## Headless benchmark: how the sim's cost grows with the number of working markets (each a grown atom, funded and trading:
+## eight people, five businesses), all in one zone, a zone each, and a zone each with only the first running.
+##   godot --headless --path . --script tools/bench_zones.gd
 extends SceneTree
 
-
-func _town(w: World, zone: String, ox: float) -> void:
-	w.build_zone = zone
-	for i in 4:
-		var kind: String = ["bakery", "hot_dog_stand", "lemonade_stand", "tent"][i]
-		var v := w.add_vendor(kind, Vector2(ox + i * 5.0, 0), 30.0, true, true)
-		v.label = "v"
-	w.add_bin_station(Vector2(ox - 8.0, 0))
-	w.add_bin("fountain", Vector2(ox - 12.0, 0))
-	for i in 2:
-		w.add_runner(Vector2(ox - 4.0 + i, 3), 20.0)
-	for i in 6:
-		w.add_drifter(Vector2(ox + i * 2.0, 6), 15.0)
+const WARM := 1200    # ticks of half a second: ten minutes to get trading
+const TICKS := 3000   # ticks of a tenth, timed
+const APART := 120.0  # metres between markets
 
 
 func _build(n: int, mode: String) -> World:
-	seed(7)
-	var w := World.new()
-	for t in n:
-		_town(w, "z%d" % t if mode != "one" else "district", t * 400.0)
+	var w := World.new(false)
+	var zones: Array[String] = []
+	for k in n:
+		var zone := "atom" if mode == "one zone" else "atom%d" % k
+		var city := Atom.seed(w, zone, Vector2(k * APART, 0))
+		Atom.grow(w, city, -1)
+		if not zone in zones:
+			zones.append(zone)
+	w.begin_play()
+	for zone in zones:
+		Cluster.fund(w, zone)
 	if mode == "fenced":
-		w.zones.active = ["z0"] as Array[String]
+		w.zones.active = [zones[0]] as Array[String]
 	return w
 
 
 func _initialize() -> void:
-	print("towns  mode     people  machines   ms/tick   sold(z0)")
-	for n in [1, 4, 10, 20]:
-		for mode in ["one", "zones", "fenced"]:
+	print("markets  mode        people  businesses  ms a 0.1 s tick  sales while warming up")
+	for n in [1, 4, 8, 16]:
+		for mode in ["one zone", "zone each", "fenced"]:
 			var w := _build(n, mode)
-			for i in 50:
-				w.tick(0.1)  # warm up
-			var t0 := Time.get_ticks_usec()
-			var ticks := 300
-			for i in ticks:
-				w.tick(0.1)
-			var ms := (Time.get_ticks_usec() - t0) / 1000.0 / ticks
+			for i in WARM:
+				w.tick(0.5)
 			var sold := 0
 			for m in w.machines:
-				if m.zone == ("district" if mode == "one" else "z0"):
-					sold += m.sold_total
-			print("%5d  %-7s %6d  %8d  %8.3f   %d" % [n, mode, w.drones.size(), w.machines.size(), ms, sold])
+				sold += m.sold_total
+			var from := Time.get_ticks_usec()
+			for i in TICKS:
+				w.tick(0.1)
+			print("%7d  %-10s %7d  %10d  %15.3f  %22d" % [n, mode, w.drones.size(), w.machines.size(), (Time.get_ticks_usec() - from) / 1000.0 / TICKS, sold])
 	quit()

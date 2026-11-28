@@ -2,7 +2,7 @@
 ## them, and a fountain:
 ##   garbage    scrap         (as the scrap piles always were: bike frames, sheet metal: tents, camps, coats are made of it)
 ##   recycling  recyclables   (bottles: worth a deposit at the bottle depot, the town's one source of new money)
-##   organics   leftovers     (the food stalls' one input: bread, hot dogs, lemonade are made of it)
+##   organics   leftovers     (the food stalls' one input: bread and lemonade are made of it)
 ##   fountain   water         (the lemonade stand's: runners fill up; nobody drinks from it)
 ## Each gathers its item slowly (`rate` a minute, up to `cap`), costs nothing, and the cart runners salvage it and pool it into
 ## whatever wants it (Hauling). The recycling fills with what the people round it drink: its rate is a head's, times the zone's

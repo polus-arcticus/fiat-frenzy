@@ -5,17 +5,17 @@
 class_name Residence
 extends RefCounted
 
-const MERGE := {"tents": "max", "founded": "max"}
+const MERGE := {"tents": "max"}
 const TENT_WIDTH := 2.0  # the tents stand side by side, each this wide
 
 var shelter: Shelter
-var tents := 0       # one person to each (at most its tier's `cap`, or `tents_cap`)
-var tents_cap := 0   # more room than its tier gives, if a scenario laid it out bigger (0: just the tier's)
-var founded := 0     # how many founders this city has brought (Lodging.FOUNDERS: the first arrivals make the town, not just mouths)
-## Where each founder sets up, by role: {role: {at, front}} (an atom lays them out on its street: Atom.seed). A role with no place
-## here goes beside the city along its own street, on the side the row does not grow, a step further for each (FOUNDER_STEP).
+var tents := 0       # one person to each (at most Machine.tent_room, or `tents_cap`)
+var tents_cap := 0   # more room than its level gives, if a scenario laid it out bigger (0: just the level's)
+var queue: Array[String] = []  # who has been chosen for a tent and not come yet, first come first (Workers roles)
+## Where each worker sets up, by role: {role: {at, front}} (an atom lays them out on its street: Atom.seed). A role with no place
+## here, or a second of one, goes wherever there is clear ground along the city's street, a step further out at a time (STEP).
 var slots := {}
-const FOUNDER_STEP := 4.0
+const STEP := 4.0
 var wing := 1.0      # the side the row goes on, along its machine's own x (+1 or -1: down the street, away from the market)
 
 
