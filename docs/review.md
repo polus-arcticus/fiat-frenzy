@@ -57,24 +57,22 @@ What is still owed is listed in the test; a new debt fails it, and so does one p
 1. **The hero's cold** (Cold) was tuned against fires every 60 m down Kaiserstraße, gone with the hand-made market: away from the
    market's one fire it is harsh. The scene suite hardens the hero. A decision for the story.
 2. **A full town is flat**, not weakly growing: no business levels in a season without the hero. Wants a lever (docs/balance.md).
-3. **Is a tent a sale?** The hero's $15 goes to the tent keeper and counts as their sale (stakes share it). Earlier notes had it
-   sunk. The code is as it was; the docs describe the code.
-4. **Two sets of rules for a town.** `TileSummary` repeats what the full tick does, in coarse steps; making them one would change
+3. **Two sets of rules for a town.** `TileSummary` repeats what the full tick does, in coarse steps; making them one would change
    outcomes.
-5. **Two town builders and two city bakes.** `Scenario` and `TileLanding` share the pieces but each puts its world together, and
+4. **Two town builders and two city bakes.** `Scenario` and `TileLanding` share the pieces but each puts its world together, and
    the story's map is not baked through `TileBake` (a different extent and clipping).
-6. **Two kinds of objective.** Quests are data (`QuestBook`); the goals (`TownGoals`) are closures.
-7. **The story reads the economy's internals** (`Tutorial`, `Quests`: `Machine.working`, `Ledger`, `Residence`): a small
+5. **Two kinds of objective.** Quests are data (`QuestBook`); the goals (`TownGoals`) are closures.
+6. **The story reads the economy's internals** (`Tutorial`, `Quests`: `Machine.working`, `Ledger`, `Residence`): a small
    read-only facade would let them change apart.
-8. **`Snapshot.DERIVED` names fields as strings.** A leading underscore could mark them instead.
-9. **Logistics at scale: the horizon.** Planet Crafter's autocrafter (every recipe automated, machines pull their inputs) meets
+7. **`Snapshot.DERIVED` names fields as strings.** A leading underscore could mark them instead.
+8. **Logistics at scale: the horizon.** Planet Crafter's autocrafter (every recipe automated, machines pull their inputs) meets
    Factorio's logistic network (requesters and providers with priorities, carriers dispatched to the best match). The first step
    is in: the freight board (`FreightBoard`, docs/ENGINE.md §4.4), matched greedily, one runner at a time, by hand-tuned value
    (`need × 10 − distance`, `MIN_LOAD`). Still to come if a zone must hold more than some 100 people: the idle planning less often
    than every tick, matching in batches, distances cached per source, urgency as data on the request.
-10. **The city is one mesh a material**, kilometres wide, so nothing out of sight is culled: the story town draws 6.4 million
-    triangles a frame, 15 fps on an integrated GPU (tiles: 50 to 65). Left until the procedural meshes are redone.
-11. **Small ones:** the helicopter's wreck is only drawn by the intro, so a loaded game has bankers and no wreck;
+9. **The city is one mesh a material**, kilometres wide, so nothing out of sight is culled: the story town draws 6.4 million
+   triangles a frame, 15 fps on an integrated GPU (tiles: 50 to 65). Left until the procedural meshes are redone.
+10. **Small ones:** the helicopter's wreck is only drawn by the intro, so a loaded game has bankers and no wreck;
     `capture_tiles` without `keys=` stops with a script error; building the story's world headless takes about 0.8 s longer
     since it makes the kerbs.
 
