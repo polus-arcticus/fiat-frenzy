@@ -4,7 +4,7 @@ extends SceneTree
 
 
 func _initialize() -> void:
-	var out_dir := "/home/thdev/proto/ff3d/captures/queue"
+	var out_dir := "res://.godot/captures/queue"
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		out_dir = args[0]
@@ -34,7 +34,7 @@ func _run(game: Node, dir_out: String) -> void:
 	m.output.add(m.item, 20)
 	m.refresh()
 	for i in 10:
-		var d := w.add_drifter(seller.pos +m.front * (12.0 + i * 0.7), 30.0)
+		var d := w.add_person(seller.pos +m.front * (12.0 + i * 0.7), 30.0)
 		d.bars.hunger = 0.05
 		game.add_drone_view(d)
 	game.advance(9.0)

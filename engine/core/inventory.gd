@@ -6,8 +6,6 @@
 class_name Inventory
 extends RefCounted
 
-const MERGE := {"counts": "sum"}  # two saves' stock adds up (see Merge; anything over capacity is cut back after)
-
 var counts := {}
 var caps := {}
 var want := {}

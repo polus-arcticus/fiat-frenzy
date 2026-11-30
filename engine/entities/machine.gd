@@ -10,11 +10,9 @@
 class_name Machine
 extends Premises
 
-var item: String  # what it is making now (one of products())
-## How two saves of the same business combine (see Merge): sales add up, it is working if either save repaired it, and its
-## rank is merged by Rank's own table (Merge.settle then makes the rest of it agree: see refit).
-const MERGE := {"sold_total": "sum", "crafted_total": "sum", "revenue_total": "sum", "working": "any", "price_peak": "max"}  # (a farm's plots are its map's)
+const LOW_CRAFTS := 3  # an input shows as low under this many crafts' worth (low_on)
 
+var item: String  # what it is making now (one of products())
 var working := false
 var input := Inventory.new()
 var output := Inventory.new()
@@ -28,7 +26,6 @@ var kept := {}  # product -> what it sold at when the shop was switched from it 
 var tick := 0.1
 var repair_cost := 0.0
 var equity := Equity.new()
-var growth := Growth.new()  # shared with its owner once it has one (World.add_vendor)
 var rank := Rank.new()      # how far up its ladder it is (see Levels)
 ## The level it has reached. Read only: Levels raises it (Rank). Snapshot.DERIVED.
 var level: int:
@@ -43,7 +40,6 @@ var shelter: Shelter:
 	get:
 		return residence.shelter if residence != null else null
 
-var price_peak := 0.0
 var sold_total := 0
 var crafted_total := 0
 var revenue_total := 0.0
@@ -67,7 +63,6 @@ func _init(machine_kind := "bakery", owner_uid := "", at := Vector2.ZERO, is_wor
 		output.caps[ware] = def().ware_cap
 		output.add(ware, 1)  # (one of each made already, wrecked or not: the keeper had them before the hero came)
 	price = Catalog.base_price(item) if def().flat_price else floor_price()  # a flat-price shop keeps the item's price
-	price_peak = price
 	refit()
 
 
@@ -142,11 +137,6 @@ func crafts_held() -> int:
 	return mini(crafts, capacity()) if item != def().item else crafts
 
 
-## Who brings `raw` in: "runner" or "owner". What an order waits on, the runners bring.
-func fetched_by(raw: String) -> String:
-	return "runner" if materials_wanted().has(raw) else def().fetched_by(raw)
-
-
 ## The most tents a tent city holds at its level.
 func tent_room() -> int:
 	return int(def().ladder.stat(level, "cap", def().cap))
@@ -191,6 +181,16 @@ func solid() -> Footprint:
 	if _solid == null:
 		_solid = residence.footprint(self)
 	return _solid
+
+
+## What its owner must have to mend it: the repair, and what they keep back for groceries.
+func repair_needs() -> float:
+	return repair_cost + Drone.RESERVE
+
+
+## Is it running low on the input `raw` (under LOW_CRAFTS crafts' worth in hand)? What the panels warn of.
+func low_on(raw: String) -> bool:
+	return input.count(raw) < int(recipe.get(raw, 0)) * LOW_CRAFTS
 
 
 ## What it has a place for on its counter, sold out or not: its products (a tent city's beds are not for sale), then its wares.
@@ -306,7 +306,6 @@ func craft() -> void:
 		if input.count(raw) < recipe[raw]:
 			return
 	price = Pricing.after_craft(price, floor_price(), tick, stock(), capacity())
-	price_peak = maxf(price_peak, price)
 	if stock() >= capacity():
 		return
 	for raw in recipe:

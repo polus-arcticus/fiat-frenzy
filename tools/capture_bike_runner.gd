@@ -10,7 +10,7 @@ func _run() -> void:
 	var w: World = game.world
 	w.passersby.gates.clear()
 	w.player.make_needless()
-	Cluster.fund(w, Zones.HOME)
+	Fixtures.fund(w, Zones.HOME)
 	game.sim_paused = true
 	var runner: Drone = w.zones.runners_in(Zones.HOME)[0]
 	await _look(runner, "1_with_the_cart")

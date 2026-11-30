@@ -8,7 +8,7 @@ func run() -> void:
 	var w: World = game.world
 	p.teleport(Vector3(w.player.pos.x + 3.0, 0.1, w.player.pos.y), 1.25)
 	game.advance(0.2)
-	var late := w.add_drifter(w.player.pos + Vector2(4, 4), 9.0)
+	var late := w.add_person(w.player.pos + Vector2(4, 4), 9.0)
 	late.label = "Latecomer"
 	game.add_drone_view(late)
 	var cash := w.ledger.player_cash

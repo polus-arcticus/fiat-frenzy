@@ -11,7 +11,6 @@ var machines: Array[Machine] = []
 var visitors: Array[Drone] = []
 ## The zone that everything added from now on belongs to. A scenario sets it before building each patch.
 var build_zone := "district"
-var relief_trucks: Array[ReliefTruck] = []
 var fires: Array[BarrelFire] = []
 var bins: Array[WasteBin] = []  # the town's base inputs: its garbage, recycling and organics bins, and its fountains
 var hospitals: Array[Hospital] = []
@@ -39,15 +38,15 @@ var landform := Landform.new()
 var cast := Cast.new()
 var gun_owned := false       # the hero has the money gun (set by whoever hands it over)
 var player: Drone = null     # the local hero's body: bars and a bag. Not in `drones`, so no NPC logic drives it
-## Every hero this world has known, the local one included. Only the local one is here and ticked; the others (from a merged
-## save, or co-op friends who are offline) are away, but their pockets and stakes go on (see Ledger, Equity).
+## Every hero this world has known, the local one included. Only the local one is here and ticked; the others (co-op friends
+## who are away) have pockets and stakes that go on all the same (see Ledger, Equity).
 var heroes: Array[Drone] = []
 var events: Array[String] = []
 
 ## Who made this save: a random name, made once, that prefixes the uid of everything made during play (see mint).
 var author := ""
 ## While the world is being built from its map (a scenario, a tile's seed), things are named after their zone and the order they
-## are made in, so the same tile built twice names everything the same way: that is what lets two saves of one tile be merged.
+## are made in, so the same tile built twice names everything the same way: that is what lets a save be laid over a fresh build.
 ## After `begin_play`, things are named after the author.
 var seeding := true
 var _seeded := {}  # zone -> how many things have been named in it while seeding
@@ -75,7 +74,6 @@ var summary: TileSummary
 var deposit: Deposit
 var lodging: Lodging
 var walking: Walking
-var relief: Relief
 var levels: Levels
 var portals: Portals
 var nav: Navigation
@@ -106,10 +104,9 @@ var attention: Attention
 ## The systems that take a turn at the end of every tick, in this order (each has `step(dt)`). A new feature that needs
 ## one adds its system here and nowhere in `tick`.
 var _end_of_tick: Array = []
-## The systems whose state is saved, by their field here (Snapshot saves them; Merge merges a system by its class's MERGE table
-## if it has one, else takes the host's). Summary, Walking, Navigation and Heating hold nothing a save needs (the scenario
+## The systems whose state is saved, by their field here (Snapshot saves them). Summary, Walking, Navigation and Heating hold nothing a save needs (the scenario
 ## rebuilds them). This is the one list: a new system with state is added here, beside its field.
-const SAVED := ["clock", "ledger", "needs", "logistics", "relief", "gun", "gun_tree", "commerce", "cash", "levels", "rescue", "chatter",
+const SAVED := ["clock", "ledger", "needs", "logistics", "gun", "gun_tree", "commerce", "cash", "levels", "rescue", "chatter",
 	"hero", "riding", "sage", "portals", "transit", "taxis", "skating","quests", "attention", "zones", "borders", "deposit",
 	"lodging", "passersby"]
 
@@ -123,14 +120,13 @@ func _init(game := true) -> void:
 	needs = Needs.new(self)
 	logistics = Logistics.new(self)
 	walking = Walking.new(self)
-	relief = Relief.new(self)
 	cash = Cash.new(self)
 	levels = Levels.new(self)
 	rescue = Rescue.new(self)
 	chatter = Chatter.new(self)
 	portals = Portals.new(self)
 	nav = Navigation.new(self)
-	heating = Heating.new(self)
+	heating = Heating.new()
 	zones = Zones.new(self)
 	summary = TileSummary.new(self)
 	borders = Borders.new(self)
@@ -230,7 +226,7 @@ func forget(thing: Object) -> void:
 
 # ---------------------------------------------------------------- building the town
 
-func add_drifter(at: Vector2, wallet := 0.0) -> Drone:
+func add_person(at: Vector2, wallet := 0.0) -> Drone:
 	var d := Drone.new(at, wallet)
 	d.zone = build_zone
 	mint(d)
@@ -247,13 +243,12 @@ func add_drifter(at: Vector2, wallet := 0.0) -> Drone:
 
 ## A vendor owns one machine, where they stand. `working` false means it starts broken.
 func add_vendor(machine_kind: String, at: Vector2, wallet := 0.0, working := true, stocked := true) -> Drone:
-	var d := add_drifter(at, wallet)
+	var d := add_person(at, wallet)
 	d.kind = "vendor"
-	d.label = Names.of(d.uid, "farmer" if machine_kind.ends_with("_farm") else {"skate_shop": "scrap_camp", "bike_shop": "scrap_camp"}.get(machine_kind, machine_kind))
+	d.label = Names.of(d.uid, Workers.trade_of(machine_kind))
 	var m := Machine.new(machine_kind, d.uid, at, working, stocked)
 	m.zone = d.zone
 	mint(m)
-	m.growth = d.growth  # the business and its owner level together
 	d.stand = m.uid
 	machines.append(m)
 	zones.invalidate()
@@ -268,13 +263,26 @@ func add_farm(crop: String, at: Vector2, toward := Vector2(0, 1), plots := 1) ->
 	var d := add_vendor(crop + "_farm", at, 0.0)
 	d.look = "keeper"
 	var m := machine_of(d)
-	m.front = toward
 	m.plots = plots
 	m.refit()
 	m.output.add(m.item, maxi(0, m.capacity() / 2 - m.stock()))  # (half a shelf to open with)
 	m.refresh()
-	d.pos = m.post()
+	set_up(d, toward)
 	return d
+
+
+## A stall: a vendor and their business at `at` (add_vendor), its counter facing `front`.
+func add_stall(machine_kind: String, at: Vector2, front: Vector2, wallet := 0.0, working := true, stocked := true) -> Drone:
+	var d := add_vendor(machine_kind, at, wallet, working, stocked)
+	set_up(d, front)
+	return d
+
+
+## Stands `d`'s business facing `front`, and `d` behind its counter.
+func set_up(d: Drone, front: Vector2) -> void:
+	var m := machine_of(d)
+	m.front = front
+	d.pos = m.post()
 
 
 ## The bottle depot, its kiosk at `at` facing `toward`, with its attendant behind the counter. The fund (the attendant's wallet)
@@ -283,7 +291,7 @@ func add_bottle_depot(at: Vector2, toward := Vector2(0, 1), fund := 0.0) -> Dron
 	var depot := BottleDepot.new(at, toward)
 	depot.zone = build_zone
 	mint(depot)
-	var attendant := add_drifter(depot.post(), fund)
+	var attendant := add_person(depot.post(), fund)
 	attendant.kind = "attendant"
 	attendant.look = "keeper"  # (an apron, not a suit)
 	attendant.label = Names.of(attendant.uid, "bottle_depot")
@@ -296,7 +304,7 @@ func add_bottle_depot(at: Vector2, toward := Vector2(0, 1), fund := 0.0) -> Dron
 
 ## A cart runner: waits at `at`, and salvages the town's base inputs from its bins (WasteBin) to whatever wants them, for a fee.
 func add_runner(at: Vector2, wallet := 15.0) -> Drone:
-	var d := add_drifter(at, wallet)
+	var d := add_person(at, wallet)
 	d.kind = "runner"
 	d.label = Names.of(d.uid, "runner")
 	d.runner = Runner.new()
@@ -328,14 +336,6 @@ func add_player(at: Vector2, cash := 25.0) -> Drone:
 	return player
 
 
-func add_relief_truck(at: Vector2) -> ReliefTruck:
-	var t := ReliefTruck.new(at)
-	t.zone = build_zone
-	mint(t)
-	relief_trucks.append(t)
-	return t
-
-
 ## The medical tent, with an ambulance parked outside it. `toward_street` is the unit vector from the
 ## tent out to the street.
 ## A first aid post (one bed, no ambulance) at `at`, facing `toward_street`, and its medic, who minds it and tends whoever is down
@@ -345,7 +345,7 @@ func add_first_aid(at: Vector2, toward_street: Vector2, wallet := 0.0) -> Drone:
 	h.zone = build_zone
 	mint(h)
 	hospitals.append(h)
-	var medic := add_drifter(h.post(), wallet)
+	var medic := add_person(h.post(), wallet)
 	medic.kind = "medic"
 	medic.label = Names.of(medic.uid, "first_aid")
 	medic.home = h.post()  # (where they wait between patients)
@@ -441,7 +441,7 @@ func profession_of(d: Drone) -> String:
 		var called: String = m.def().ladder.at(m.level, "keeper")
 		return called if called != "" else Catalog.KEEPERS.get(m.kind, m.display_name() + " keeper")
 	return {"runner": "Cart runner", "attendant": "Depot attendant", "medic": "Medic",
-		"drifter": "Out of work", "passerby": "Passing through", "player": ""}.get(d.kind, d.kind.capitalize())
+		"person": "Out of work", "passerby": "Passing through", "player": ""}.get(d.kind, d.kind.capitalize())
 
 
 func machine_of(d: Drone) -> Machine:
@@ -451,18 +451,6 @@ func machine_of(d: Drone) -> Machine:
 ## The drone called `uid` (the owner of a machine, the keeper of a food bank), or null.
 func drone(uid: String) -> Drone:
 	return _lookup.get(uid) as Drone
-
-
-## Everything solid in the street, for keeping drones out of it.
-func solids() -> Array[Footprint]:
-	var out: Array[Footprint] = []
-	for m in machines:
-		out.append(m.solid())
-	for f in fires:
-		out.append(f.solid())
-	for h in hospitals:
-		out.append(h.solid())
-	return out
 
 
 func total_money() -> float:
@@ -479,7 +467,6 @@ func is_active(zone: String) -> bool:
 func tick(dt := 1.0) -> void:
 	clock.advance(dt)
 	zones.step_dormant(dt)
-	relief.run()
 	var running := zones.running()
 	for z in running:
 		for m in zones.machines_in(z):

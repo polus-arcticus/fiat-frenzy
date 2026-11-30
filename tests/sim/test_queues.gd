@@ -10,7 +10,7 @@ func _market(customers: int) -> Dictionary:
 	m.output.add("bread", 20)
 	var people: Array[Drone] = []
 	for i in customers:
-		var d := w.add_drifter(Vector2(0.0, 12.0 + i * 0.5), 20.0)
+		var d := w.add_person(Vector2(0.0, 12.0 + i * 0.5), 20.0)
 		d.bars.hunger = 0.1  # famished
 		people.append(d)
 	return {"w": w, "m": m, "people": people}
@@ -80,10 +80,10 @@ func test_a_shorter_line_is_worth_walking_to() -> void:
 	b.output.add("bread", 20)
 	a.price = b.price
 	for i in 6:
-		var q := w.add_drifter(Vector2(0, 3), 20.0)
+		var q := w.add_person(Vector2(0, 3), 20.0)
 		q.job = {"for": "food", "target": a, "item": "bread"}
 		a.line.append(q)
-	var shopper := w.add_drifter(Vector2(1, 3), 20.0)
+	var shopper := w.add_person(Vector2(1, 3), 20.0)
 	shopper.bars.hunger = 0.1
 	var pick := w.logistics.supply.best_supply(shopper, "food")
 	check(pick == b, "a shopper picks the stand with nobody waiting, over the one with six in front")
@@ -101,7 +101,7 @@ func test_a_queue_survives_a_save() -> void:
 	var copy := World.new()
 	var baker2 := copy.add_vendor("bakery", Vector2(0, 0), 5.0)
 	for i in 3:
-		copy.add_drifter(Vector2.ZERO, 0.0)
+		copy.add_person(Vector2.ZERO, 0.0)
 	Snapshot.new(copy).apply(data)
 	var m2 := copy.machine_of(baker2)
 	check(m2.line.size() == m.line.size() and (m.line.is_empty() or m2.line[0].uid == m.line[0].uid), "the same people are in the line, in the same order (%d)" % m2.line.size())

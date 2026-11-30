@@ -8,7 +8,7 @@ extends TestCase
 func _town() -> World:
 	var w := World.new()
 	var city := Fixtures.grown_atom(w)
-	Cluster.fund(w, "atom")
+	Fixtures.fund(w, "atom")
 	var points: Array = []
 	for spot in [["bin", 60], ["bin", 120], ["bin", 200], ["bin", 260], ["organics", 150], ["fountain", 180], ["fountain", 320], ["bin", 500], ["bin", 20]]:
 		points.append({"kind": spot[0], "at": city.pos + Vector2(spot[1], 30)})

@@ -18,15 +18,10 @@ static func spawn(parent: Node, world: World, facing: Dictionary) -> void:
 	for f in world.farms:
 		if (f.post as Vector2).is_finite() and not world.machines.any(func(m): return m.pos == f.post):  # (a post where no stand is)
 			parent.add_child(FarmPostView.new().setup(f))
-	for t in world.relief_trucks:
-		parent.add_child(ReliefView.new().setup(t, facing.get(t, 0.0)))
 	for h in world.hospitals:
 		parent.add_child(HospitalView.new().setup(h, facing.get(h, _yaw(h.front))))
 	for o in world.bottle_depots:
-		parent.add_child(BottleDepotView.new().setup(o, world))  # (it turns itself by its model's front)
-	for ring in world.portals.all:
-		if ring.kind != "lift":  # (the bank's lift is a story set piece)
-			parent.add_child(PortalView.new().setup(ring))
+		parent.add_child(BottleDepotView.new().setup(o))  # (it turns itself by its model's front)
 	for a in world.ambulances:
 		parent.add_child(AmbulanceView.new().setup(a, facing.get(a, 0.0)))
 
@@ -43,15 +38,13 @@ static func add(parent: Node, world: World, thing: Object) -> void:
 		parent.add_child(FireView.new().setup(thing))
 	elif thing is WasteBin:
 		parent.add_child(WasteBinView.new().setup(thing))
-	elif thing is ReliefTruck:
-		parent.add_child(ReliefView.new().setup(thing, -(thing.heading as Vector2).angle() + PI / 2.0))
 	elif thing is Hospital:
 		parent.add_child(HospitalView.new().setup(thing, _yaw(thing.front)))
 	elif thing is Ambulance:
 		var f: Vector2 = thing.hospital.front if thing.hospital != null else Vector2(0, 1)
 		parent.add_child(AmbulanceView.new().setup(thing, _yaw(Vector2(-f.y, f.x))))
 	elif thing is BottleDepot:
-		parent.add_child(BottleDepotView.new().setup(thing, world))
+		parent.add_child(BottleDepotView.new().setup(thing))
 
 
 ## A stand, and with a farm's its land.

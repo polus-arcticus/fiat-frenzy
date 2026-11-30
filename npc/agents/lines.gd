@@ -9,7 +9,7 @@ const GIFT := "gift"
 const INVEST := "invest"
 
 const VOICES := {
-	"drifter": {
+	"person": {
 		"near": ["Spare a coin?", "Cold out here...", "Is that a money gun?"],
 		"cash": ["Finders keepers!"],
 		"gift": ["Bless you, stranger."],
@@ -46,7 +46,7 @@ const VOICES := {
 static func voice_of(d: Drone) -> String:
 	if d.look == "banker":
 		return "banker"
-	return d.kind if VOICES.has(d.kind) else "drifter"
+	return d.kind if VOICES.has(d.kind) else "person"
 
 
 ## The lines this person has for `event`.

@@ -31,7 +31,7 @@ static func tile(overpass: Dictionary, tile_key: String, district: Dictionary) -
 ## The same in any frame (MapFrame), cut to what it owns and REACH past it.
 static func of(overpass: Dictionary, frame: MapFrame, district: Dictionary) -> Dictionary:
 	var rect := frame.rect.grow(REACH)
-	var square := _rect_poly(rect)
+	var square := Geo.rect_poly(rect)
 	var shapes: Array = []
 	for e in overpass.get("elements", []):
 		var tags: Dictionary = e.get("tags", {})
@@ -54,7 +54,7 @@ static func of(overpass: Dictionary, frame: MapFrame, district: Dictionary) -> D
 	water = _union(water)
 	for cut in _streets(district):
 		water = _clip(water, cut)
-	water = water.filter(func(p): return _area(p) >= MIN_AREA)
+	water = water.filter(func(p): return Geo.area(p) >= MIN_AREA)
 	return {"pieces": water, "edges": _edges(water, rect)}
 
 
@@ -117,7 +117,7 @@ static func _union(polys: Array) -> Array:
 		var merged: PackedVector2Array = p
 		var keep: Array = []
 		for o in out:
-			if _box(o).intersects(_box(merged), true):
+			if Geo.bounds(o).intersects(Geo.bounds(merged), true):
 				var m := Geometry2D.merge_polygons(merged, o).filter(func(x): return not Geometry2D.is_polygon_clockwise(x))
 				if m.size() == 1:
 					merged = m[0]
@@ -130,10 +130,10 @@ static func _union(polys: Array) -> Array:
 
 # The polygons with `cut` taken out of them.
 static func _clip(polys: Array, cut: PackedVector2Array) -> Array:
-	var box := _box(cut)
+	var box := Geo.bounds(cut)
 	var out: Array = []
 	for p in polys:
-		if not _box(p).intersects(box, true):
+		if not Geo.bounds(p).intersects(box, true):
 			out.append(p)
 			continue
 		for piece in Geometry2D.clip_polygons(p, cut):
@@ -169,21 +169,3 @@ static func _same_side(a: Vector2, b: Vector2, r: Rect2) -> bool:
 	return false
 
 
-static func _rect_poly(r: Rect2) -> PackedVector2Array:
-	return PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
-
-
-static func _box(poly: PackedVector2Array) -> Rect2:
-	var r := Rect2(poly[0], Vector2.ZERO)
-	for p in poly:
-		r = r.expand(p)
-	return r
-
-
-static func _area(poly: PackedVector2Array) -> float:
-	var s := 0.0
-	for i in poly.size():
-		var a := poly[i]
-		var b := poly[(i + 1) % poly.size()]
-		s += a.x * b.y - b.x * a.y
-	return absf(s) * 0.5

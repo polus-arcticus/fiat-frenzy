@@ -104,7 +104,7 @@ func test_a_tile_far_off_still_lives() -> void:
 	w.add_player(landing.places[0].spawn)
 	w.player.needless = true
 	w.begin_play()
-	Cluster.fund(w, keys[3])
+	Fixtures.fund(w, keys[3])
 	var rate: float = w.zones.bins_in(keys[3])[0].rate
 	var before: Array = w.zones.drones_in(keys[3]).map(func(d): return d.bars.hunger)
 	for i in 120:

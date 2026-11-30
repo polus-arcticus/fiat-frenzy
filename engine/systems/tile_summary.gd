@@ -1,5 +1,5 @@
 ## A dormant zone, in summary. Nobody in it walks, queues or talks, but the town still lives: its businesses and bins
-## produce, its people get hungry and thirsty and buy what answers it, vendors repair and restock, runners haul, and whoever
+## produce, its people get hungry and thirsty and buy what answers it, vendors repair, runners haul, and whoever
 ## is short of cash takes the bottles to the depot. Each
 ## errand is planned and carried out by the same rules as in full detail (Logistics.plan and Logistics.complete), only
 ## without the walk: so prices, takings, stakes and the books move exactly as they would, a little sooner.
@@ -13,7 +13,7 @@ extends RefCounted
 
 ## Errands a summary carries out: buying what is eaten (Drone.BARS), and the vocations. (Warmth would move people into berths, and
 ## loose cash would have them walk to it.)
-static var ERRANDS: Array = Drone.eaten_classes() + ["repair", "restock", "rig", "haul", "collect", "field"]
+static var ERRANDS: Array = Drone.eaten_classes() + ["repair", "rig", "haul", "collect", "field"]
 const MAX_ERRANDS := 6  # the most one person does in one coarse step
 
 var _w: World

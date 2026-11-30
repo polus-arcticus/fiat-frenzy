@@ -126,11 +126,9 @@ static func _build_machines() -> Dictionary[String, MachineDef]:
 		"look": "bake_shop", "bio": "Runs the bake shop."}])
 	# (Real bread, of a farm's grain: three plots' worth of it near, a town's bread.)
 	bakery.products = {"grain_bread": {"inputs": {"grain": 1}, "rate": 9.0, "cap": 80, "supply": {"grain": 1.5}}}
-	bakery.fetch = {"grain": "runner"}
 	lemonade.ladder = Ladder.new({}, [{"name": "Coffee stop", "materials": {"scrap": 30}, "opens": ["coffee"],
 		"keeper": "Barista", "look": "coffee_stop", "bio": "Runs the coffee stop."}])
 	lemonade.products = {"coffee": {"inputs": {"water": 1, "leftovers": 1, "grain": 1}, "rate": 9.0, "cap": 30, "supply": {"grain": 1.0}}}
-	lemonade.fetch = {"grain": "runner"}
 	# (A hostel is twice the room. 320 scrap is about 35 days of a garbage bin's, WasteBin.KINDS, with the tents' and barrels' share.)
 	tent.ladder = Ladder.new({}, [{"name": "Hostel", "materials": {"scrap": 320}, "keeper": "Hostel keeper", "look": "hostel",
 		"bio": "Keeps the hostel, and makes tents and barrels from scrap.", "stats": {"cap": Atom.size() * 2, "warm": 0.03}}])
@@ -139,7 +137,6 @@ static func _build_machines() -> Dictionary[String, MachineDef]:
 	thrift.ladder = Ladder.new({}, [{"name": "Clothing shop", "materials": {"scrap": 20, "cotton": 4}, "opens": ["coat"],
 		"keeper": "Tailor", "look": "clothing_shop", "bio": "Runs the clothing shop."}])
 	thrift.products = {"coat": {"inputs": {"scrap": 3, "cotton": 1}, "rate": 0.5, "cap": 4, "supply": {"cotton": 0.5}}}
-	thrift.fetch = {"cotton": "runner"}
 	var farms: Array = []
 	# A farm's stand, at the edge of its ground (OsmFarms), kept by a farmer chosen for a tent (Workers). Its crop grows in
 	# stages, of nothing but the farmer's work, and comes in whole (Crops); compost (the bins' leftovers) gets more out of it.
@@ -213,11 +210,6 @@ static func remove(id: String) -> void:
 
 static func machine(id: String) -> MachineDef:
 	return _machines[id]
-
-
-## Whether `id` is a machine (rather than a premises, like the bottle depot).
-static func has_machine(id: String) -> bool:
-	return _machines.has(id)
 
 
 ## What an item costs before anything has been bought (see ItemDef.price).

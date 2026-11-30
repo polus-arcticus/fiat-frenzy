@@ -146,7 +146,7 @@ func _impact() -> void:
 
 
 func _spawn_banker(at: Vector2) -> void:
-	var d := _world.add_drifter(at, BANKER_CASH)
+	var d := _world.add_person(at, BANKER_CASH)
 	d.profession = "Banker"
 	d.look = "banker"
 	var view: DroneView = _make_view.call(d)

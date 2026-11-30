@@ -4,7 +4,7 @@ extends SceneTree
 
 
 func _initialize() -> void:
-	var out_dir := "/home/thdev/proto/ff3d/captures/inspector"
+	var out_dir := "res://.godot/captures/inspector"
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		out_dir = args[0]
@@ -28,7 +28,7 @@ func _run(game: Node, out_dir: String) -> void:
 	game.advance(40.0)
 	var pick: Drone = null
 	for d in w.drones:
-		if not d.job.is_empty() and d.job.get("for") != "restock":
+		if not d.job.is_empty():
 			pick = d
 			break
 	print("picked ", pick.uid if pick else "none", " ", pick.job.get("for") if pick else "")

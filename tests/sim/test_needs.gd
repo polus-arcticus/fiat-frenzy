@@ -5,7 +5,7 @@ extends TestCase
 func test_maslow_demands() -> void:
 	note("a drone's demands change with Maslow's order")
 	var w := World.new()
-	var d := w.add_drifter(Vector2.ZERO, 20.0)
+	var d := w.add_person(Vector2.ZERO, 20.0)
 	d.bars = Fixtures.bars(0.4, 0.1, 1.0)
 	check(w.needs.demands(d) == ["drink", "food"], "hungry and thirsty: both, the thirstier first")
 	d.bars = Fixtures.bars(1.0, 1.0, 1.0)
@@ -34,12 +34,7 @@ func test_maslow_demands() -> void:
 	var stand := w.machine_of(v)
 	stand.working = true
 	v.bars = Fixtures.bars(1.0, 1.0, 1.0)
-	check(w.needs.demands(v) == ["restock"], "once it works, a stand with two loaves in hand wants more bread (leftovers are delivered, not fetched)")
-	stand.input.add("bread", 1)
-	check(w.needs.demands(v).is_empty(), "with three in hand it runs")
-	stand.input.take("bread", 3)
-	v.bars = Fixtures.bars(1.0, 0.3, 1.0)
-	check(w.needs.demands(v) == ["drink", "restock"], "and a thirsty vendor drinks before restocking")
+	check(w.needs.demands(v).is_empty(), "once it works, it fetches nothing: the runners bring a stand what it is short of")
 	Fixtures.remove_snack_bar()
 
 
@@ -48,7 +43,7 @@ func test_most_pressing_need_goes_first() -> void:
 	var w := World.new()
 	w.add_vendor("bakery", Vector2(10, 0))
 	w.add_vendor("lemonade_stand", Vector2(-10, 0))
-	var d := w.add_drifter(Vector2(0, 0), 20.0)
+	var d := w.add_person(Vector2(0, 0), 20.0)
 	d.bars = Fixtures.bars(0.4, 0.1, 1.0)
 	var job := w.logistics.plan(d)
 	check(job["for"] == "drink" and job.target.kind == "lemonade_stand", "thirstier than hungry: lemonade first")
@@ -63,8 +58,8 @@ func test_most_pressing_need_goes_first() -> void:
 func test_night_is_colder_and_tent_docks_drones() -> void:
 	note("night: far colder than day, so drones go to their own bed in the tent until they're warm")
 	var w := World.new()
-	var day_d := w.add_drifter(Vector2(500, 0))
-	var night_d := w.add_drifter(Vector2(600, 0))
+	var day_d := w.add_person(Vector2(500, 0))
+	var night_d := w.add_person(Vector2(600, 0))
 	day_d.bars = Fixtures.bars(1.0, 1.0, 1.0)
 	Fixtures.run(w, 100)
 	var day_loss: float = 1.0 - day_d.bars.warmth
@@ -76,7 +71,7 @@ func test_night_is_colder_and_tent_docks_drones() -> void:
 	check(is_equal_approx(night_loss / day_loss, Needs.DAY_COOLING / Needs.NIGHT_COOLING), "it drains %.1f times as fast after dark" % (Needs.DAY_COOLING / Needs.NIGHT_COOLING))
 	var w2 := World.new()
 	var tent := w2.machine_of(w2.add_vendor("tent", Vector2(0, 0)))
-	var sleeper := w2.add_drifter(Vector2(12, 0), 20.0)
+	var sleeper := w2.add_person(Vector2(12, 0), 20.0)
 	w2.lodging.house_everyone(tent)
 	sleeper.bars = Fixtures.bars(1.0, 1.0, 0.6)
 	w2.clock.time = Clock.NIGHT_FROM * Clock.DAY_SECONDS - 3.0
@@ -96,7 +91,7 @@ func test_barrel_fire_is_free_warmth() -> void:
 	var fire := w.add_fire(Vector2(0, 0))
 	check(fire.shelter.capacity == 8, "a fire has room for eight round it")
 	for i in 10:
-		var d := w.add_drifter(Vector2(randf_range(-8, 8), randf_range(-8, 8)), 20.0)
+		var d := w.add_person(Vector2(randf_range(-8, 8), randf_range(-8, 8)), 20.0)
 		d.bars = Fixtures.bars(1.0, 1.0, 0.3)
 	w.clock.time = Clock.NIGHT_FROM * Clock.DAY_SECONDS + 1.0
 	Fixtures.run(w, 30)
@@ -113,7 +108,7 @@ func test_barrel_fire_is_free_warmth() -> void:
 	var tent := w2.machine_of(w2.add_vendor("tent", Vector2(20, 0)))
 	var housed := []
 	for i in 10:
-		var d := w2.add_drifter(Vector2(randf_range(-8, 8), randf_range(-8, 8)), 20.0)
+		var d := w2.add_person(Vector2(randf_range(-8, 8), randf_range(-8, 8)), 20.0)
 		d.bars = Fixtures.bars(1.0, 1.0, 0.3)
 		if i < 4:
 			d.bed = tent.uid
@@ -140,15 +135,15 @@ func test_warmth_falls_off_with_the_square_of_distance() -> void:
 	var w := World.new()
 	w.add_fire(Vector2(0, 0))
 	w.clock.time = Clock.NIGHT_FROM * Clock.DAY_SECONDS + 1.0
-	var near := w.add_drifter(Vector2(1, 0))
-	var mid := w.add_drifter(Vector2(4, 0))
-	var far := w.add_drifter(Vector2(11, 0))
+	var near := w.add_person(Vector2(1, 0))
+	var mid := w.add_person(Vector2(4, 0))
+	var far := w.add_person(Vector2(11, 0))
 	check(w.needs.warmth_gain(near) > 3.0 * w.needs.warmth_gain(mid) and w.needs.warmth_gain(mid) > 0.0 and w.needs.warmth_gain(far) == 0.0, "someone at 1 m feels over three times what someone at 4 m does, and nothing at 11 m")
 	var cold := World.new()
 	cold.add_fire(Vector2(0, 0))
 	cold.clock.time = Clock.NIGHT_FROM * Clock.DAY_SECONDS + 1.0
-	var close := cold.add_drifter(Vector2(1.0, 0))
-	var distant := cold.add_drifter(Vector2(7.0, 0))
+	var close := cold.add_person(Vector2(1.0, 0))
+	var distant := cold.add_person(Vector2(7.0, 0))
 	close.bars = Fixtures.bars(1.0, 1.0, 0.3)
 	distant.bars = Fixtures.bars(1.0, 1.0, 0.3)
 	var t := -1
@@ -173,7 +168,7 @@ func test_warmth_falls_off_with_the_square_of_distance() -> void:
 func test_the_needier_walk_faster_to_what_they_need() -> void:
 	note("pace: a stroll when barely in need, a rush when nearly out; ordinary for every other errand")
 	var w := World.new()
-	var d := w.add_drifter(Vector2.ZERO, 20.0)
+	var d := w.add_person(Vector2.ZERO, 20.0)
 	d.bars = Fixtures.bars(1.0, 0.45, 1.0)
 	var barely := w.needs.pace(d, {"for": "drink"})
 	d.bars = Fixtures.bars(1.0, 0.25, 1.0)
@@ -184,7 +179,7 @@ func test_the_needier_walk_faster_to_what_they_need() -> void:
 	check(barely < middling and middling < nearly_out, "the lower the bar, the faster they go")
 	check(barely >= Needs.SLOWEST_PACE and nearly_out <= Needs.FASTEST_PACE, "within the slowest and the fastest")
 	check(barely < 0.7 and nearly_out > 1.25, "a real difference: a stroll against a rush")
-	check(w.needs.pace(d, {"for": "cash"}) == 1.0 and w.needs.pace(d, {"for": "restock"}) == 1.0 and w.needs.pace(d, {}) == 1.0, "other errands are an ordinary walk")
+	check(w.needs.pace(d, {"for": "cash"}) == 1.0 and w.needs.pace(d, {"for": "haul"}) == 1.0 and w.needs.pace(d, {}) == 1.0, "other errands are an ordinary walk")
 	d.bars = Fixtures.bars(0.02, 1.0, 1.0)
 	check(w.needs.pace(d, {"for": "drink"}) == Needs.SLOWEST_PACE, "and it is the bar the errand answers that counts: not hungry-for-drink")
 
@@ -196,9 +191,9 @@ func test_the_thirstiest_get_to_a_thin_shelf_first() -> void:
 	var stand := w.machine_of(seller)
 	stand.rate_per_min = 0.0
 	stand.output.take(stand.item, stand.stock() - 1)
-	var casual := w.add_drifter(Vector2(30, 0), 10.0)
+	var casual := w.add_person(Vector2(30, 0), 10.0)
 	casual.bars = Fixtures.bars(1.0, 0.45, 1.0)
-	var desperate := w.add_drifter(Vector2(30, 0), 10.0)
+	var desperate := w.add_person(Vector2(30, 0), 10.0)
 	desperate.bars = Fixtures.bars(1.0, 0.08, 1.0)
 	Fixtures.until(w, func(): return stand.sold_total > 0, 120)
 	check(stand.sold_total == 1, "the one drink was sold")

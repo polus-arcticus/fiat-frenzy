@@ -87,13 +87,6 @@ class Buf:
 		return f
 
 
-static func _pts(flat: Array) -> PackedVector2Array:
-	var out := PackedVector2Array()
-	for k in range(0, flat.size(), 2):
-		out.append(Vector2(flat[k], flat[k + 1]))
-	return out
-
-
 static func _tint(base: Color, seed_value: int, spread := 0.05) -> Color:
 	var r := RandomNumberGenerator.new()
 	r.seed = seed_value
@@ -155,22 +148,22 @@ static func bake(district: Dictionary, openings := {}, kerbs: Kerbs = null, land
 			_farm(drape, ground, farm)
 	drape.clip = Rect2()
 	for sq in district.get("squares", []):
-		_square(drape, streets, _pts(sq.poly), str(sq.get("surface", "")))
+		_square(drape, streets, MapSites.pts(sq.poly), str(sq.get("surface", "")))
 	drape.clip = clip
 	for ri in district.roads.size():
 		var r: Dictionary = district.roads[ri]
-		_road(drape, streets, ri, _pts(r.pts), float(r.w), String(r["class"]), r.get("pave", []), r.get("bike", []), str(r.get("surface", "")), int(r.get("lanes", 0)))
+		_road(drape, streets, ri, MapSites.pts(r.pts), float(r.w), String(r["class"]), r.get("pave", []), r.get("bike", []), str(r.get("surface", "")), int(r.get("lanes", 0)))
 	var holes: Array = []  # (the footprints with a floor inside: what is walked on there is the floor)
 	for bd in district.buildings:
 		if bd.has("parts") and Landmarks.style(int(bd.id)).is_empty() and not openings.has(int(bd.id)):  # (mapped in parts)
 			var stands := [walls, windows, lit, roofs]
-			_stand(drape, int(bd.id), _pts(bd.poly), stands)
+			_stand(drape, int(bd.id), MapSites.pts(bd.poly), stands)
 			for part in bd.parts:
 				_part(bd, part, walls, windows, lit, roofs)
 			for buf in stands:
 				buf.level = NAN
 			continue
-		for piece in Landmarks.pieces(int(bd.id), _pts(bd.poly), str(bd.get("civic", ""))):  # (usually the one: its whole footprint)
+		for piece in Landmarks.pieces(int(bd.id), MapSites.pts(bd.poly), str(bd.get("civic", ""))):  # (usually the one: its whole footprint)
 			var opening: Dictionary = openings.get(int(bd.id), {})
 			if not opening.is_empty():
 				holes.append(piece.pts)
@@ -283,7 +276,7 @@ static func _mapped_style(bd: Dictionary, pts: PackedVector2Array, style: Dictio
 	var st := style.duplicate()
 	if bd.has("roof") and not st.has("roof") and opening.is_empty() and str(bd.get("kind", "")) != "roof":
 		st["roof"] = bd.roof
-		var area := absf(_area2(pts))
+		var area := Geo.area(pts)
 		var perimeter := 0.0
 		for k in pts.size():
 			perimeter += pts[k].distance_to(pts[(k + 1) % pts.size()])
@@ -296,15 +289,6 @@ static func _mapped_style(bd: Dictionary, pts: PackedVector2Array, style: Dictio
 		st["walls"] = OsmImport.GLASS
 		st["roof_col"] = OsmImport.GLASS.lightened(0.25)
 	return st
-
-
-static func _area2(pts: PackedVector2Array) -> float:
-	var s := 0.0
-	for k in pts.size():
-		var a := pts[k]
-		var b := pts[(k + 1) % pts.size()]
-		s += a.x * b.y - b.x * a.y
-	return s * 0.5
 
 
 const TIMBER := Color(0.30, 0.19, 0.13)
@@ -343,7 +327,7 @@ static func _timber(walls: Buf, p: Vector2, dir: Vector2, length: float, out: Ve
 ## One part of a building mapped in parts (OsmImport): walls from its `min_h` up to its `h`, a row of windows a storey, a
 ## floor under it if it stands in the air, and its roof (or a flat top). The part's colour, else its building's.
 static func _part(bd: Dictionary, part: Dictionary, walls: Buf, windows: Buf, lit: Buf, roofs: Buf) -> void:
-	var pts := _pts(part.poly)
+	var pts := MapSites.pts(part.poly)
 	var id := int(bd.id)
 	var low := float(part.get("min_h", 0.0))
 	var h := maxf(float(part.h), low + 0.5)
@@ -353,7 +337,7 @@ static func _part(bd: Dictionary, part: Dictionary, walls: Buf, windows: Buf, li
 	var plaster := _tint(base, id, 0.02)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = id
-	var turn := signf(_area2(pts))
+	var turn := signf(Geo.signed_area(pts))
 	var n := pts.size()
 	for k in n:
 		var p := pts[k]

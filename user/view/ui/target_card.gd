@@ -61,7 +61,7 @@ func _describe(d: Drone, w: World) -> String:
 			if step != "":
 				text += "\n" + step
 		else:
-			text += "\n%s is wrecked: needs $%d" % [m.display_name(), int(m.repair_cost + Needs.RESERVE)]
+			text += "\n%s is wrecked: needs $%d" % [m.display_name(), int(m.repair_needs())]
 	return text
 
 

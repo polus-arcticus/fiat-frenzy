@@ -1,8 +1,8 @@
-## Sim tests: the trades as data (Catalog: each business, its Ladder and what its levels open) and the standard cluster (see
-## Cluster). The rule that climbs them is test_levels'. Every test that moves money checks that it is all accounted for.
+## Sim tests: the trades as data (Catalog: each business, its Ladder and what its levels open) and a grown atom's balance (see
+## Atom). The rule that climbs them is test_levels'. Every test that moves money checks that it is all accounted for.
 extends TestCase
 
-const TOWN := ["bakery", "lemonade_stand", "tent", "scrap_camp", "thrift_stall"]  # (what a cluster has)
+const TOWN := ["bakery", "lemonade_stand", "tent", "scrap_camp", "thrift_stall"]  # (what a grown atom has)
 const LEVELLED := TOWN + ["grain_farm", "cotton_farm"]
 
 
@@ -27,7 +27,6 @@ func test_every_trade_s_levels_are_sound_data() -> void:
 		for product in made:
 			var recipe := d.recipe_of(product)
 			check(Catalog.item(product) != null and recipe.inputs.keys().all(func(i): return Catalog.item(i) != null), "%s: %s is made of known goods" % [id, product])
-			check(recipe.inputs.keys().all(func(i): return d.fetched_by(i) == "runner"), "%s: the runners bring what %s takes (%s)" % [id, product, recipe.inputs])
 		if not d.inputs.is_empty():
 			var salvaged := Catalog.scavenged_goods()
 			check(d.inputs.keys().all(func(i): return i in salvaged), "%s: level 1 makes its wares of what is salvaged from the bins (%s)" % [id, d.inputs])
@@ -42,41 +41,50 @@ func test_each_level_costs_ten_times_the_one_before() -> void:
 	check(Ladder.price(1) == 0.0 and Ladder.price(2) == 50.0 and Ladder.price(3) == 500.0 and Ladder.price(4) == 5000.0, "levels 2, 3, 4 cost $50, $500, $5,000")
 
 
-func test_the_standard_cluster_as_it_is_found_and_funded() -> void:
+func test_a_grown_atom_as_it_is_found_and_funded() -> void:
 	var w := World.new()
-	Cluster.found(w, "block", Vector2.ZERO)
+	Fixtures.grown_atom(w, "block")
 	var vendors := w.zones.drones_in("block").filter(func(d): return d.kind == "vendor")
 	var kinds := vendors.map(func(d): return w.machine_of(d).kind)
 	check(kinds.size() == 5 and TOWN.all(func(k): return k in kinds), "an atom grown through its founders: %s" % [kinds])
 	check(vendors.all(func(d): return d.wallet == 0.0 and w.machine_of(d).working == (w.machine_of(d).shelter != null)), "as it is found: every stand wrecked but the tent city, every owner broke")
-	check(w.bottle_depots.size() == 1 and w.relief_trucks.size() == 1 and w.zones.runners_in("block").size() == Cluster.RUNNERS and w.zones.drones_in("block").filter(func(d): return d.kind == "drifter").size() == Cluster.DRIFTERS, "with the bottle depot, the van's stop, %d runners and %d residents" % [Cluster.RUNNERS, Cluster.DRIFTERS])
-	check(w.zones.bins_in("block").filter(func(b): return b.kind == "organics").size() == 2 and w.zones.bins_in("block").any(func(b): return b.kind == "fountain"), "and a block's bins: two organics, and the fountain")
+	check(w.bottle_depots.size() == 1 and w.zones.runners_in("block").size() == 1 and w.zones.drones_in("block").size() == Atom.size(), "with the bottle depot, a runner, and nobody without a trade")
+	var bins := w.zones.bins_in("block").map(func(b): return b.kind)
+	var own := WasteBin.station_kinds() + ["fountain"]
+	check(own.all(func(k): return k in bins), "and its own bins, a station and the fountain, besides the camps' scrap piles (%s)" % [bins])
 	check(_accounted(w), "the books balance")
 	w.begin_play()
-	Cluster.fund(w, "block")
+	Fixtures.fund(w, "block")
 	check(vendors.all(func(d): return w.machine_of(d).working or w.needs.demands(d).has("repair")), "funded once, every owner with a wrecked stand can repair it")
 	check(vendors.all(func(d): return d.wallet < w.levels.savings_needed(d)), "and none has a level's worth: that takes more of the hero's money")
 	check(_accounted(w), "and the hero's money is counted as printed")
 
 
-## The balance point, over a season: the standard cluster, funded once, run on its own in summary (as a block the hero is not in)
-## for 120 days. Nobody goes to the medical tent, and nobody saves up a level on takings alone (tools/epoch.gd prints the same).
-func test_slow_a_season_of_the_standard_cluster() -> void:
+## The balance point, over a season: a grown atom, funded once, run on its own in summary (as a block the hero is not in)
+## for 120 days. Nobody goes to the medical tent, it keeps trading and taking its bottles in, and nobody saves up a level on
+## takings alone (tools/epoch.gd prints the same).
+func test_slow_a_season_of_a_grown_atom() -> void:
 	var w := World.new()
-	Cluster.found(w, "block", Vector2.ZERO)
+	Fixtures.grown_atom(w, "block")
 	w.begin_play()
-	Cluster.fund(w, "block")
+	Fixtures.fund(w, "block")
 	w.build_zone = "elsewhere"
-	w.add_drifter(Vector2(9000, 0)).make_needless()
+	w.add_person(Vector2(9000, 0)).make_needless()
 	w.zones.active = ["elsewhere"] as Array[String]
 	var leaks := 0
+	var worst := 1 << 30
 	for day in 120:
+		var before := Fixtures.sold(w, "block")
 		for s in int(Clock.DAY_SECONDS):
 			w.tick(1.0)
 		if not _accounted(w):
 			leaks += 1
+		worst = mini(worst, Fixtures.sold(w, "block") - before)
 	var down := w.events.filter(func(e): return "collapsed" in e).size()
-	check(down <= 1, "120 days on its own and nobody goes to the medical tent, near enough (%d collapses)" % down)
+	var depot: BottleDepot = w.bottle_depots[0]
+	check(down == 0, "120 days on its own and nobody goes to the medical tent (%d collapses)" % down)
+	check(worst >= 25, "it sells at least 25 things every day (the worst day: %d)" % worst)
+	check(depot.taken_in > 0, "its people took %d bottles in, for $%.2f" % [depot.taken_in, depot.paid_out])
 	var up: Array = w.zones.machines_in("block").filter(func(m): return m.level > 1).map(func(m): return m.kind)
 	check(up.is_empty(), "and left alone, no business levels: that is for the hero's money (%s)" % [up])
 	check(leaks == 0, "and the money is accounted for every day")

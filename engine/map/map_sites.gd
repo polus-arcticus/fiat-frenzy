@@ -81,6 +81,6 @@ static func neighbour(district: Dictionary, layout: Dictionary, street: String, 
 
 static func pts(flat: Array) -> PackedVector2Array:
 	var out := PackedVector2Array()
-	for k in range(0, flat.size(), 2):
+	for k in range(0, flat.size() - 1, 2):
 		out.append(Vector2(flat[k], flat[k + 1]))
 	return out

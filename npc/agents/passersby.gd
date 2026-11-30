@@ -35,8 +35,6 @@ const STAY := 300.0              # and the longest anyone is about
 const ARRIVED := 1.5
 const LOOKS := ["commuter", "walker", "tourist"]
 
-const MERGE := {"served": "sum", "lost": "sum", "sales": "sum"}
-
 ## Where they come and go: [{zone, at: Vector2, kind: "station" | "stop" | "street"}]. A way runs between two kinds (or
 ## between two streets far apart). From the map, not saved.
 var gates: Array = []

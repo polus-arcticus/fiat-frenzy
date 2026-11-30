@@ -4,7 +4,7 @@ extends SceneTree
 
 
 func _initialize() -> void:
-	var out_dir := "/home/thdev/proto/ff3d/captures/title"
+	var out_dir := "res://.godot/captures/title"
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		out_dir = args[0]

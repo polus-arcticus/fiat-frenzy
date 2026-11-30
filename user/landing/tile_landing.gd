@@ -50,9 +50,9 @@ func _init(tile_key: String, map: Dictionary, at_lat: float, at_lon: float, land
 func add(tile_key: String, map: Dictionary, at_lat: float, at_lon: float, land: Landform = null, pending := false) -> Dictionary:
 	var shape: Landform = land if land != null else Landform.new()
 	var chosen := TileKey.local(at_lat, at_lon, TileKey.region_of(tile_key))
-	var camp := SiteFinder.pick(map, tile_key, shape, chosen)
+	var camp := SiteFinder.pick(map, tile_key, Atom.LAYOUT, shape, chosen)
 	var place := {"key": tile_key, "lat": at_lat, "lon": at_lon, "district": map, "landform": shape, "site": camp,
-		"market": Cluster.spot(camp, 0.0, "kerb", 0.6), "spawn": Cluster.spot(camp, SPAWN_ALONG, "kerb", SPAWN_OFF), "pending": pending}
+		"market": StreetFrame.spot(camp, 0.0, "kerb", 0.6), "spawn": StreetFrame.spot(camp, SPAWN_ALONG, "kerb", SPAWN_OFF), "pending": pending}
 	places.append(place)
 	return place
 
@@ -167,13 +167,7 @@ func _ground(w: World, place: Dictionary) -> void:
 	for r in map.roads:
 		w.roads.add_polyline(MapSites.pts(r.pts), STREET_POINTS)  # (a street on two tiles' maps shares its points: one network)
 	w.zones.add_tile(place.key)
-	for b in map.buildings:
-		w.nav.add_static(place.key, MapSites.pts(b.poly))  # (nobody walks through walls)
-	for piece in map.get("water", {}).get("pieces", []):
-		w.nav.add_static(place.key, piece)  # (nor into the river: over the bridges, which are streets cut out of it: OsmWater)
-	for area in map.get("green", {}).get("areas", []):
-		if area.kind == "green":
-			w.parks.append(area.poly)
+	walls_and_parks(w, map, func(outline: PackedVector2Array): w.nav.add_static(place.key, outline))
 	w.farms.append_array(map.get("farms", []))
 	var crowd := MapBusy.of(map, place.key)
 	w.passersby.busy[place.key] = crowd.factor
@@ -186,10 +180,7 @@ func _ground(w: World, place: Dictionary) -> void:
 func _seed(w: World, place: Dictionary) -> void:
 	var city := Atom.seed(w, place.key, place.site.point, place.site)  # (with its own bins: what one town lives on)
 	var taken: Array = [place.spawn]
-	for list in [w.machines, w.fires, w.bins]:
-		for o in list:
-			if o.zone == place.key:
-				taken.append(o.pos)
+	taken.append_array(w.zones.standing_in(place.key).map(func(o): return o.pos))
 	for i in range(int(Catalog.machine("tent").ladder.stat(Catalog.machine("tent").ladder.top(), "cap", 0)) + 1):
 		taken.append(city.residence.bed_pos(city, i))
 	for role in city.residence.slots:  # (and where its workers will set up: Workers)
@@ -216,8 +207,7 @@ func _seed(w: World, place: Dictionary) -> void:
 
 # The yaw that faces a tile's tent keeper from where the hero lands.
 func _facing_camp(place: Dictionary) -> float:
-	var tent: Array = Atom.LAYOUT.tent
-	var to: Vector2 = Cluster.spot(place.site, tent[0], tent[1], tent[2]) - (place.spawn as Vector2)
+	var to: Vector2 = StreetFrame.place(place.site, Atom.LAYOUT.tent) - (place.spawn as Vector2)
 	return atan2(-to.x, -to.y)
 
 
@@ -297,14 +287,6 @@ func map_district() -> Dictionary:
 			out.bounds[k] = minf(out.bounds[k], d.bounds[k])
 			out.bounds[k + 2] = maxf(out.bounds[k + 2], d.bounds[k + 2])
 	return out
-
-
-## Metres on foot from `a` to `b` along the town's streets (RoadGraph.route), the way its people go: on a hill, the metres on
-## the flat it takes (Walking.effort), so a place up a slope is as far off as it feels.
-static func walked(w: World, a: Vector2, b: Vector2) -> float:
-	var points: Array = [a]
-	points.append_array(Array(w.roads.route(a, b)))
-	return w.walking.effort(points)
 
 
 func landmarks(w: World) -> Array:

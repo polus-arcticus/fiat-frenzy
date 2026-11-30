@@ -259,7 +259,7 @@ func _refresh_machine() -> void:
 	var more := "the most you can at this level" if m.investable() <= 0.0 else "$%.0f more can be invested" % m.investable()
 	var stake := "Level %d, worth $%.0f. You own %d%% (%s)." % [m.level, m.value(), Equity.percent(m.equity.share(world.ledger.local)), more]
 	if not m.working:
-		_status.text = "Wrecked. %s needs $%d to repair it, and nothing is for sale." % [owner_d.label, int(m.repair_cost + Needs.RESERVE)]
+		_status.text = "Wrecked. %s needs $%d to repair it, and nothing is for sale." % [owner_d.label, int(m.repair_needs())]
 	elif m.shelter != null:
 		_status.text = "Kept by %s, who makes tents and barrel fires from scrap. %s" % [owner_d.label, stake]
 	else:
@@ -301,10 +301,8 @@ func _refresh_machine() -> void:
 		_wants.add_child(row)
 		var have: int = m.input.count(raw)
 		var cap: int = m.input.caps[raw]
-		var per_craft: int = m.recipe.get(raw, 0)
-		var low: bool = have < per_craft * Needs.RESTOCK_BELOW
-		row.add_child(SlotView.new().setup(raw, have, "%d / %d" % [have, cap], "%s: %d of %d" % [raw.replace("_", " "), have, cap], "warn" if low else ""))
-		var text := _source_note(raw, cap - have, have, m.fetched_by(raw))
+		row.add_child(SlotView.new().setup(raw, have, "%d / %d" % [have, cap], "%s: %d of %d" % [raw.replace("_", " "), have, cap], "warn" if m.low_on(raw) else ""))
+		var text := _source_note(raw, cap - have)
 		var extra: int = m.def().boost.get(raw, 0)
 		if extra > 0:
 			text = "compost (%s): room for %d. Not needed, but it goes on as the crop is fed, and each load adds %d to the harvest. Runners bring it when a bin has plenty." % [raw, cap - have, extra]
@@ -358,10 +356,9 @@ func _refresh_makes() -> void:
 			note.custom_minimum_size.x = 340
 
 
-func _source_note(raw: String, short: int, have: int, by := "owner") -> String:
+func _source_note(raw: String, short: int) -> String:
 	var name := raw.replace("_", " ")
-	if raw in Catalog.scavenged_goods():
-		return "%s: wants %d more. Runners salvage it from the bins." % [name, short] if short > 0 else "%s: full." % name
-	if by == "runner":
-		return "%s: wants %d more. Runners bring it from another stand." % [name, short] if short > 0 else "%s: full." % name
-	return "%s: wants %d more. Bought from another stand." % [name, short] if short > 0 else "%s: full." % name
+	if short <= 0:
+		return "%s: full." % name
+	var from := "salvage it from the bins" if raw in Catalog.scavenged_goods() else "bring it from another stand"
+	return "%s: wants %d more. Runners %s." % [name, short, from]

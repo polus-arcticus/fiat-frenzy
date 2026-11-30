@@ -1,6 +1,6 @@
 ## Who can come to live in a tent: the workers a town is made of, one table. The player chooses who each tent they put up is
 ## for (Lodging.add_tent); each sets up what it keeps (a premises, a stand, a runner's cart) and moves in. The table's order is
-## the order a town is grown in when nobody is choosing (Atom.grow: the story's tests, Cluster and the benches). A new worker is
+## the order a town is grown in when nobody is choosing (Atom.grow: tests and benches). A new worker is
 ## a row (and its Catalog kind).
 ##
 ## A row: role (a Catalog kind, a premises, "runner", or "farmer"), title, brings (what they bring, in words), covers (which of
@@ -29,6 +29,14 @@ static func row(role: String) -> Dictionary:
 		if r.role == role:
 			return r
 	return {}
+
+
+## The role whose trade a business of `kind` is in: its own, but for the farms (a farmer's) and the story's board and bike
+## shops (a camp keeper's). Its keeper is named and dressed by it.
+static func trade_of(kind: String) -> String:
+	if kind.ends_with("_farm"):
+		return "farmer"
+	return "scrap_camp" if kind in ["skate_shop", "bike_shop"] else kind
 
 
 ## The workers a town grown without choosing is made of, in order: everyone but those who need land of their own.

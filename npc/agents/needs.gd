@@ -17,7 +17,6 @@ const NIGHT_SEEKS_WARMTH := 0.8  # at night a drone this cool starts looking for
 const DAY_COOLING := 1800.0      # seconds for a full warmth bar to run out in the day...
 const NIGHT_COOLING := 240.0     # ...and at night
 const RESERVE := Drone.RESERVE   # (an agent's: see Drone)
-const RESTOCK_BELOW := 3         # a vendor tops up an input when it holds fewer than this many crafts' worth
 const SLOWEST_PACE := 0.55       # how fast, against their usual walk, someone barely in need strolls to a stand...
 const FASTEST_PACE := 1.35       # ...and someone nearly out hurries. So the thirstiest reach a thin shelf first.
 static var NEED_OF := Drone.need_of()  # the bar each kind of errand answers: {"food": "hunger", ...} (Drone.BARS, with how fast each runs down)
@@ -183,10 +182,8 @@ func demands(d: Drone) -> Array:
 	var m = _w.machine_of(d)
 	if m != null:
 		if not m.working:
-			if d.wallet >= m.repair_cost + RESERVE:
+			if d.wallet >= m.repair_needs():
 				out.append("repair")
-		elif short_input(m) != "":
-			out.append("restock")
 	if d.kind == "runner":
 		if _w.logistics.hauling.part_wanted(d) != "":
 			out.append("rig")  # before the next load: whether anyone sells it is for the planner to find out
@@ -198,18 +195,3 @@ func demands(d: Drone) -> Array:
 	if _w.cash.nearest_loose(d.pos, Cash.SCAN, d.zone) != null:
 		out.append("cash")  # last: loose money is only worth a detour when there is nothing better to do
 	return out
-
-
-## The input a working machine is most short of (fewest crafts' worth in hand) among those its owner goes and buys
-## (MachineDef.fetched_by), or "".
-func short_input(m: Machine) -> String:
-	var worst := ""
-	var low := float(RESTOCK_BELOW)
-	for raw in m.recipe:
-		if m.fetched_by(raw) != "owner":
-			continue  # the runners bring it (from the bins, or another business's shelf), or the van: nothing to go and fetch
-		var crafts: float = float(m.input.count(raw)) / float(m.recipe[raw])
-		if crafts < low:
-			low = crafts
-			worst = raw
-	return worst

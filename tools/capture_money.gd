@@ -44,7 +44,7 @@ func _run() -> void:
 	var wallets := [0.0, 5.0, 40.0, 250.0, 3000.0]
 	var people: Array[Drone] = []
 	for i in wallets.size():
-		var d := w.add_drifter(base + Vector2(-dir.y, dir.x) * (-4.0 + 2.0 * i), 0.0)
+		var d := w.add_person(base + Vector2(-dir.y, dir.x) * (-4.0 + 2.0 * i), 0.0)
 		d.wallet = wallets[i]
 		d.bars = {"hunger": 1.0, "thirst": 1.0, "warmth": 1.0}
 		d.label = "$%d" % int(wallets[i])

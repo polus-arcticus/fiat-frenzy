@@ -60,7 +60,7 @@ func rig_job(d: Drone) -> Dictionary:
 
 ## What a runner should do next. Carrying a load: take it to the shop that wants it most. Otherwise read the freight board
 ## (FreightBoard) and plan the best trip on it: fetch a load at a source, wheel it to a shop asking for it. A source is a bin
-## (salvaged, free) or another business's shelf, for an input its buyer has the runners bring (Machine.fetched_by): the buyer
+## (salvaged, free) or another business's shelf: the buyer
 ## pays for the load there. A shop is only on the board if it is short a load (MIN_LOAD, or all the room it has left, counting
 ## what other runners are already bringing); the trip is only taken if its owner can pay for it and the fee.
 ## The sources are looked for in `from_zone` and the shops in `to_zone` (both the runner's own unless given: Borders gives them
@@ -146,8 +146,6 @@ func best_destination(d: Drone, item: String) -> Machine:
 	for dest in _w.zones.machines_in(d.zone):
 		if not dest.working or not dest.input.caps.has(item) or dest.owner == "" or dest.input.room(item) < 1:
 			continue
-		if dest.fetched_by(item) != "runner":
-			continue
 		if affordable(_w.drone(dest.owner), item) < 1:
 			continue
 		var need: float = float(dest.input.room(item)) / float(dest.input.caps[item])
@@ -232,9 +230,4 @@ func complete(d: Drone, job: Dictionary) -> void:
 	r.delivered_total += n
 	r.deliveries += 1
 	r.fees_earned += fee
-	var paid := 0.0
-	var cuts := r.equity.cuts(fee)
-	for hero in cuts:
-		_w.ledger.pay(hero, cuts[hero])
-		paid += cuts[hero]
-	d.wallet += fee - paid
+	d.wallet += _w.ledger.share_out(r.equity, fee)

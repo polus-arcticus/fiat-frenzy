@@ -10,7 +10,7 @@ func _run() -> void:
 	var w: World = game.world
 	var sc: Scenario = game.scenario
 	w.player.make_needless()
-	Cluster.fund(w, Zones.HOME)
+	Fixtures.fund(w, Zones.HOME)
 	for k in 30:
 		game.advance(1.0)
 		await _frames(1)

@@ -102,15 +102,15 @@ func test_the_farm_town_has_farm_land_in_reach() -> void:
 
 
 func test_the_way_to_the_farms_has_fires_along_it() -> void:
-	_check_the_way("farm town", _scenario().farm_way(), 600.0, 2000.0)
+	_check_the_way("farm town", _scenario().routes.farm_way(), 600.0, 2000.0)
 
 
 func test_the_way_to_the_harbour_has_fires_along_it() -> void:
-	_check_the_way("harbour town", _scenario().harbour_way(), 1200.0, 2500.0)
+	_check_the_way("harbour town", _scenario().routes.harbour_way(), 1200.0, 2500.0)
 
 
 func test_the_walk_from_the_tram_down_to_the_harbour_has_a_fire() -> void:
-	_check_the_way("harbour town from the tram", _scenario().harbour_stop_way(), 300.0, 700.0)
+	_check_the_way("harbour town from the tram", _scenario().routes.harbour_stop_way(), 300.0, 700.0)
 
 
 func _check_the_way(to: String, way: PackedVector2Array, shortest: float, longest: float) -> void:
@@ -171,7 +171,7 @@ func test_the_first_markets_people_do_not_go_to_the_banks_stands() -> void:
 	var hungry: Drone = sc.cast.tent  # (the first market's tent keeper)
 	hungry.wallet = 20.0
 	check(w.logistics.supply.best_supply(hungry, "food") == null and w.logistics.supply.best_supply(hungry, "drink") == null, "with only the bank's stands open, someone at the first market finds nothing to walk to")
-	var local := w.add_drifter(sc.ecb_market.pos + sc.ecb_market.front * 3.0, 20.0)
+	var local := w.add_person(sc.ecb_market.pos + sc.ecb_market.front * 3.0, 20.0)
 	local.zone = Scenario.ECB_ZONE
 	w.zones.invalidate()
 	check(w.logistics.supply.best_supply(local, "drink") != null, "while someone at the bank does")

@@ -8,14 +8,12 @@ const CRATE := Color(0.2, 0.45, 0.3)
 const GLASS := Color(0.55, 0.75, 0.6)
 
 var depot: BottleDepot
-var _world: World
 var _board: Label3D
 var _clock := 0.0
 
 
-func setup(d: BottleDepot, world: World) -> BottleDepotView:
+func setup(d: BottleDepot) -> BottleDepotView:
 	depot = d
-	_world = world
 	name = "BottleDepot"
 	position = Ground.at(d.pos)
 	rotation.y = atan2(-d.front.x, -d.front.y)  # (facing its front, as the stalls do)

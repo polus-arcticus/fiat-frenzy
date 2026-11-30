@@ -1,4 +1,4 @@
-## Sim tests: the teleporter rings.
+## Sim tests: portals (the story's lift).
 extends TestCase
 
 

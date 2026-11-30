@@ -21,7 +21,6 @@ static func register() -> void:
 	_key("quest_log", KEY_J)
 	_keys("skip", [KEY_ENTER, KEY_SPACE])
 	_key("speed", KEY_T)
-	_key("help", KEY_F1)
 	_logical_key("release", KEY_ESCAPE)  # by what the key says, not where it sits: so a layout that moves Esc (caps:swapescape) still works
 	if not InputMap.has_action("fire"):
 		InputMap.add_action("fire")

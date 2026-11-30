@@ -16,7 +16,7 @@ func run() -> void:
 				if candidate.kind == kind and candidate.zone == Zones.HOME:
 					m = candidate
 			var goal: Vector2 = m.pos + m.front * 1.6
-			var d := w.add_drifter(sc.offset_on_street(sc.wreck_pos, spot.x, spot.y), 0.0)
+			var d := w.add_person(sc.offset_on_street(sc.wreck_pos, spot.x, spot.y), 0.0)
 			trips += 1
 			var steps := 0
 			while d.pos.distance_to(goal) > 0.8 and steps < 3000:
@@ -37,7 +37,7 @@ func run() -> void:
 	var passed := 0
 	var from_fire := [Vector2(0.6, 0.4), Vector2(0.9, 0.2), Vector2(0.4, 0.7), Vector2(1.3, -0.3), Vector2(0.7, -0.5)]
 	for off in from_fire:
-		var d := w.add_drifter(fire.pos + off, 0.0)
+		var d := w.add_person(fire.pos + off, 0.0)
 		var steps := 0
 		while d.pos.distance_to(goal) > 0.8 and steps < 3000:
 			w.walking.step(d, goal, 0.1)

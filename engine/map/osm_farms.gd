@@ -76,7 +76,7 @@ static func tile(overpass: Dictionary, tile_key: String, district: Dictionary) -
 
 static func of(overpass: Dictionary, frame: MapFrame, district: Dictionary) -> Array:
 	var rect := frame.rect
-	var square := PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)])
+	var square := Geo.rect_poly(rect)
 	var pieces: Array = []
 	for e in overpass.get("elements", []):
 		var tags: Dictionary = e.get("tags", {})
@@ -94,7 +94,7 @@ static func of(overpass: Dictionary, frame: MapFrame, district: Dictionary) -> A
 			rings = OsmDressing.rings(e.get("members", []), frame)
 		for ring in rings:
 			for part in Geometry2D.intersect_polygons(ring, square):
-				var area := absf(_area(part))
+				var area := absf(Geo.signed_area(part))
 				if area >= float(KINDS[kind].min):
 					var id := int(e.get("id", 0))
 					pieces.append({"id": id, "kind": kind, "crop": crop_of(kind, tags), "poly": part, "area": area})
@@ -109,11 +109,11 @@ static func of(overpass: Dictionary, frame: MapFrame, district: Dictionary) -> A
 		walls.append(MapSites.pts(b.poly))
 	out.append_array(_glasshouses(district, square, out))
 	out.sort_custom(func(a, b): return a.area > b.area or (is_equal_approx(a.area, b.area) and a.id < b.id))
-	var wall_boxes: Array = walls.map(func(w): return _box(w))
+	var wall_boxes: Array = walls.map(func(w): return Geo.bounds(w))
 	for farm in out:
 		# Only what is round the farm is looked at (the story's map is a whole city): the streets within STREETS_NEAR of its
 		# box, all of them if there are none, and the buildings over it.
-		var box := _box(farm.poly)
+		var box := Geo.bounds(farm.poly)
 		var round_it := box.grow(STREETS_NEAR)
 		var near_streets := streets.filter(func(s): return round_it.intersects(Rect2(s.a, Vector2.ZERO).expand(s.b).grow(0.1)))
 		var over: Array[PackedVector2Array] = []
@@ -137,7 +137,7 @@ static func plots_of(farm: Dictionary) -> int:
 static func lower_huts(district: Dictionary, farms: Array) -> void:
 	for b in district.get("buildings", []):
 		var poly := MapSites.pts(b.poly)
-		var area := absf(_area(poly))
+		var area := absf(Geo.signed_area(poly))
 		if area <= HUT_AREA and farms.any(func(f): return f.kind == "allotment" and _shared(poly, f.poly) >= area * INSIDE):
 			b["kind"] = "hut"
 			b["levels"] = 1
@@ -152,9 +152,9 @@ static func _glasshouses(district: Dictionary, square: PackedVector2Array, farms
 		if str(b.get("kind", "")) != "greenhouse":
 			continue
 		var poly := MapSites.pts(b.poly)
-		if farms.any(func(f): return _shared(poly, f.poly) >= absf(_area(poly)) * INSIDE):
+		if farms.any(func(f): return _shared(poly, f.poly) >= absf(Geo.signed_area(poly)) * INSIDE):
 			continue
-		loose.append({"id": int(b.id), "poly": poly, "area": absf(_area(poly)), "reach": Geometry2D.offset_polygon(poly, NEAR * 0.5)})
+		loose.append({"id": int(b.id), "poly": poly, "area": absf(Geo.signed_area(poly)), "reach": Geometry2D.offset_polygon(poly, NEAR * 0.5)})
 	var out: Array = []
 	while not loose.is_empty():
 		var group: Array = [loose.pop_back()]
@@ -235,25 +235,9 @@ static func _post(poly: PackedVector2Array, inner: Rect2, streets: Array, walls:
 	return best
 
 
-static func _box(poly: PackedVector2Array) -> Rect2:
-	var r := Rect2(poly[0], Vector2.ZERO)
-	for p in poly:
-		r = r.expand(p)
-	return r
-
-
 ## How much of `a` lies inside `b`, in square metres.
 static func _shared(a: PackedVector2Array, b: PackedVector2Array) -> float:
 	var s := 0.0
 	for part in Geometry2D.intersect_polygons(a, b):
-		s += absf(_area(part))
+		s += absf(Geo.signed_area(part))
 	return s
-
-
-static func _area(poly: PackedVector2Array) -> float:
-	var s := 0.0
-	for k in poly.size():
-		var a := poly[k]
-		var b := poly[(k + 1) % poly.size()]
-		s += a.x * b.y - b.x * a.y
-	return s * 0.5

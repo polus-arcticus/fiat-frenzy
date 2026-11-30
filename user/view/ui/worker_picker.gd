@@ -76,7 +76,7 @@ func refresh(w: World, city: Machine) -> void:
 	if not visible:
 		return
 	var price := w.lodging.next_tent_cost(city)
-	var short := w.ledger.player_cash < price
+	var short := not w.commerce.can_afford_tent(city)
 	_heading.text = "Who is the new tent for?  ($%.0f)" % price if not short else "A tent is $%.0f; you have $%.2f." % [price, w.ledger.player_cash]
 	var reasons := Workers.TABLE.map(func(row): return w.lodging.why_not(city, row.role))
 	var shown := "%s|%s" % [reasons, short]
@@ -119,7 +119,7 @@ func _card(row: Dictionary, why: String, short: bool) -> Button:
 	face.custom_minimum_size = Vector2(0, 100)
 	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(face)
-	var picture := _portraits.picture(Outfits.BY_ROLE.get(role, "builder"), "", 104.0, off)
+	var picture := _portraits.picture(RoleLooks.outfit(role), "", 104.0, off)
 	picture.position = Vector2((CARD.x - 16.0 - 104.0) * 0.5 - 14.0, -2.0)
 	face.add_child(picture)
 	var badge := RoleIcon.new(role, 52.0)

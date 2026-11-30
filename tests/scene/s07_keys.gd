@@ -64,6 +64,6 @@ func run() -> void:
 	game.hud.show_target(baker, w)
 	check(game.hud.card.info.text.contains("the most you can at this level") and game.hud.card.title.text.contains("level %d" % w.levels.shown(baker)) and w.levels.shown(baker) == 2, "the target card shows the bakery's level and that you own the most you can")
 	game.gun.apply(game.scenario.cast.lemonade, 40.0)
-	var drifter: Drone = w.add_drifter(game.scenario.start + Vector2(2, 2), 0.0)  # (someone with no business: the town has no drifters of its own)
+	var drifter: Drone = w.add_person(game.scenario.start + Vector2(2, 2), 0.0)  # (someone with no business: the town has no drifters of its own)
 	check(game.gun.apply(drifter, 10.0) == "nothing to invest in", "and there is nothing to invest in on a drifter")
 

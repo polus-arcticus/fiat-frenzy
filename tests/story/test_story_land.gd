@@ -1,4 +1,4 @@
-## Sim tests: the story's Frankfurt has its land like any tile (Scenario.load_district: water, green and trees, street furniture,
+## Sim tests: the story's Frankfurt has its land like any tile (StoryGround.load_district:water, green and trees, street furniture,
 ## from data/raw/story_land.json, fetched once by tools/story_land.gd), brought into the district's own metres (MapFrame).
 extends TestCase
 
@@ -24,7 +24,7 @@ func test_slow_the_storys_two_markets_keep_their_people_up() -> void:
 	Atom.grow(w, sc.market)
 	Atom.grow(w, sc.ecb_market)
 	for pair in [[Zones.HOME, sc.start], [Scenario.ECB_ZONE, sc.ecb_market.pos]]:
-		Cluster.fund(w, pair[0])
+		Fixtures.fund(w, pair[0])
 		w.player.pos = pair[1]
 		var downs := 0
 		for i in int(Clock.DAY_SECONDS) * 3:
@@ -105,7 +105,7 @@ func test_the_story_has_its_green_and_trees() -> void:
 		if walls.any(func(w): return Geometry2D.is_point_in_polygon(trees[k], w)):
 			inside += 1
 	check(inside == 0, "none of them in a building")
-	var again := Scenario.load_district()
+	var again := StoryGround.load_district()
 	check(again.green.trees == trees, "the same trees every time, for everyone")
 	var kinds := {}
 	for pt in d.street.points:

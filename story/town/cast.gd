@@ -38,7 +38,7 @@ func add_technician(w: World, at: Vector2) -> Drone:
 
 
 func _scripted(w: World, at: Vector2, kind: String, look: String, profession: String) -> Drone:
-	var d := w.add_drifter(at, 0.0)
+	var d := w.add_person(at, 0.0)
 	d.kind = kind
 	d.look = look
 	d.profession = profession

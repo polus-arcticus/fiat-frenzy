@@ -1,6 +1,5 @@
-## Windowed screenshots of a tile's bins where the map has them (TileLanding: SiteFinder.bins): each map bin with what has
-## gathered in front of it, and the atom's own station for the kinds it has none of near the market. The tile's land must be
-## cached at its current version (TileSource.VERSIONS).
+## Windowed screenshots of a tile's bins (MapLitter's, and the atom's own station): the first of each kind and source, with
+## what has gathered in front of it. The tile's land must be cached at its current version (TileSource.VERSIONS).
 ##   godot --path . --script tools/capture_map_bins.gd -- <out dir> [key=16/34347/22195]
 extends CaptureTool
 

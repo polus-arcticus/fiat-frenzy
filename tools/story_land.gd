@@ -1,7 +1,7 @@
 ## Fetches the story's Frankfurt's "land" layer (its water, green and street furniture: TileSource.land_query) for the whole of
 ## the district file's bounds, in one request to the public Overpass API (TileSource.OVERPASS), with the game's generic
 ## User-Agent and nothing else about anyone, asked again with backoff while the server is busy. The raw answer is kept as it
-## came in data/raw/story_land.json, beside the extracts the district was made from; Scenario.load_district brings it into the
+## came in data/raw/story_land.json, beside the extracts the district was made from; StoryGround.load_district brings it into the
 ## district's metres (MapFrame.of_district) every time the story is built. Run it again only to refresh it.
 ##   godot --headless --path . --script tools/story_land.gd
 extends SceneTree
@@ -16,7 +16,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var district: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Scenario.DISTRICT))
+	var district: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(StoryGround.DISTRICT))
 	var frame := MapFrame.of_district(district, "story")
 	var box := frame.overpass_box(MARGIN)
 	print("asking %s for the land in %s" % [TileSource.OVERPASS, box])

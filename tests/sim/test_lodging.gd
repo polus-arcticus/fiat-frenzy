@@ -15,12 +15,11 @@ func _run(w: World, seconds: int) -> void:
 	Fixtures.run(w, seconds, true)
 
 
-func test_everyone_in_a_cluster_has_a_tent_of_their_own() -> void:
+func test_everyone_in_an_atom_has_a_tent_of_their_own() -> void:
 	var w := World.new()
-	Cluster.found(w, "town", Vector2.ZERO)
-	var city := _city(w)
+	var city := Fixtures.grown_atom(w, "town")
 	var people := w.zones.drones_in("town")
-	check(city.working, "as a cluster is found, its tent city is standing (everything else is wrecked)")
+	check(city.working, "as an atom is found, its tent city is standing (everything else is wrecked)")
 	var home := city.residence
 	check(people.all(func(d): return d.bed == city.uid) and home.tents == people.size(), "a tent each for its %d people" % people.size())
 	check(people.any(func(d): return d.kind == "attendant" and d.bed == city.uid), "the bottle depot's attendant too")
@@ -85,52 +84,28 @@ func test_the_medic_tends_whoever_is_down() -> void:
 	check(people.filter(func(d): return d.care == "down").size() == 1, "the other waits, down, for the bed")
 
 
-func _tents_build(tiles: Array) -> World:
+# A tile's atom, grown, its tent city a hostel (room for more tents).
+func _tents_build() -> World:
 	var w := World.new()
-	for k in tiles:
-		w.zones.add_tile(k)
-		Cluster.build(w, k, TileKey.rect(k).get_center())
+	var tile := Fixtures.tile_key()
+	w.zones.add_tile(tile)
+	Fixtures.raise(Fixtures.grown_atom(w, tile, TileKey.rect(tile).get_center()))
 	return w
 
 
-# Two saves of one tile: `a` with three more tents put up, `b` without; both run two minutes.
-func _tents_saves(tile: String) -> Array:
-	var a := _tents_build([tile])
-	var b := _tents_build([tile])
-	for w in [a, b]:
-		w.add_player(Vector2.ZERO, 10.0)
-		w.gun_owned = true
-		w.begin_play()
+func test_tents_and_homes_are_saved() -> void:
+	var tile := Fixtures.tile_key()
+	var a := _tents_build()
+	a.add_player(Vector2.ZERO, 10.0)
+	a.gun_owned = true
+	a.begin_play()
 	for i in 3:
 		a.lodging.add_tent(_city(a, tile), "runner")
 	for i in 120:
 		a.tick(1.0)
-		b.tick(1.0)
-	return [a, b]
-
-
-func _tents_tile() -> String:
-	var t0 := TileKey.parse(TileKey.of(50.1086307, 8.6687641))
-	return TileKey.key(t0.x, t0.y)
-
-
-func test_tents_and_homes_are_saved() -> void:
-	var tile := _tents_tile()
-	var a: World = _tents_saves(tile)[0]
 	var data: Dictionary = JSON.parse_string(JSON.stringify(Snapshot.new(a).capture()))
-	var fresh := _tents_build([tile])
+	var fresh := _tents_build()
 	fresh.add_player(Vector2.ZERO, 0.0)
 	Snapshot.new(fresh).apply(data)
 	var city := _city(fresh, tile)
-	check(city.residence.tents == _city(a, tile).residence.tents and fresh.lodging.housed(city).size() == a.lodging.housed(_city(a, tile)).size(), "a loaded save has the tent city's tents and who lives in them (%d tents)" % city.residence.tents)
-
-
-func test_slow_tents_and_homes_are_merged() -> void:
-	var tile := _tents_tile()
-	var saves := _tents_saves(tile)
-	var a: World = saves[0]
-	var b: World = saves[1]
-	var m := Merge.combine(Snapshot.new(a).capture(), Snapshot.new(b).capture(), _tents_build)
-	var merged := _city(m, tile)
-	check(merged.residence.tents == _city(a, tile).residence.tents and merged.shelter.capacity == merged.residence.tents, "merged, the tent city has the tents the save that put them up had (Residence's MERGE: the most)")
-	check(_accounted(m), "and the money is accounted for")
+	check(city.residence.tents == Atom.size() + 3 and city.residence.tents == _city(a, tile).residence.tents and fresh.lodging.housed(city).size() == a.lodging.housed(_city(a, tile)).size(), "a loaded save has the tent city's tents and who lives in them (%d tents)" % city.residence.tents)

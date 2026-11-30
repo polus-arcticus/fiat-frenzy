@@ -21,6 +21,20 @@ func build() -> World:
 	return World.new()
 
 
+## What `map` gives `w` that walkers and the cold read, made again on every build and never saved: every outline nobody walks
+## through (its buildings, but for the `hollow` ones, then its water: over a river by the bridges, which are streets cut out of
+## it) goes to `wall`, and its parks (cold for the hero, and where a camp may go) to the world.
+static func walls_and_parks(w: World, map: Dictionary, wall: Callable, hollow := {}) -> void:
+	for b in map.buildings:
+		if hollow.is_empty() or not hollow.has(int(b.id)):
+			wall.call(MapSites.pts(b.poly))
+	for piece in map.get("water", {}).get("pieces", []):
+		wall.call(piece)
+	for area in map.get("green", {}).get("areas", []):
+		if area.kind == "green":
+			w.parks.append(area.poly)
+
+
 ## Which buildings get a door cut into them (CityBuilder): {building id: {edge, t, width, height}}.
 func openings() -> Dictionary:
 	return {}

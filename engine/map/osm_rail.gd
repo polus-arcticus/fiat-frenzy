@@ -83,11 +83,4 @@ static func _clip(pts: PackedVector2Array, rect: Rect2) -> Array:
 			run = PackedVector2Array()
 	if not run.is_empty():
 		out.append(run)
-	return out.filter(func(r): return _length(r) >= MIN_LENGTH)
-
-
-static func _length(pts: PackedVector2Array) -> float:
-	var n := 0.0
-	for k in pts.size() - 1:
-		n += pts[k].distance_to(pts[k + 1])
-	return n
+	return out.filter(func(r): return Geo.length(r) >= MIN_LENGTH)

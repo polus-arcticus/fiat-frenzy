@@ -15,7 +15,7 @@ const SERVICE := 1.6    # seconds the vendor takes over each customer
 const WAIT_COST := 0.03 # what a person ahead of you is worth, to a shopper choosing a stand (cf. Logistics.DISTANCE_COST per metre)
 
 
-## Is this the kind of job that waits its turn? Buying from a stand (food, drink, a vendor's restock), not repairs, picking up
+## Is this the kind of job that waits its turn? Buying from a stand (food, drink, a hauler's parts), not repairs, picking up
 ## money, hauling, a farmer's own work or a bed (a tent seats its sleepers itself).
 static func applies(job: Dictionary) -> bool:
 	var t = job.get("target")
@@ -26,7 +26,7 @@ static func applies(job: Dictionary) -> bool:
 func prune(m: Machine) -> void:
 	for i in range(m.line.size() - 1, -1, -1):
 		var d: Drone = m.line[i]
-		if not is_same(d.job.get("target"), m) or d.unconscious() or d.sheltered_in != null:  # (a target may be a tile's name: see Borders)
+		if not is_same(d.job.get("target"), m) or d.unconscious() or d.sheltered_in != null:
 			m.line.remove_at(i)
 	if m.line.is_empty():
 		m.service_left = -1.0

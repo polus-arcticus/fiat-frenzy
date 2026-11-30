@@ -9,7 +9,7 @@ func test_nobody_shares_coordinates() -> void:
 	var bakery := w.machine_of(baker)
 	var crowd: Array[Drone] = []
 	for i in 6:
-		var d := w.add_drifter(Vector2(30, 0), 20.0)
+		var d := w.add_person(Vector2(30, 0), 20.0)
 		d.bars = Fixtures.bars(0.2, 1.0, 1.0)
 		crowd.append(d)
 	var stands: Array = []
@@ -27,7 +27,7 @@ func test_nobody_shares_coordinates() -> void:
 	var tent := tw.machine_of(keeper)
 	var sleepers: Array = []
 	for i in 6:
-		tw.add_drifter(Vector2(randf_range(-4, 4), randf_range(-4, 4)), 20.0)
+		tw.add_person(Vector2(randf_range(-4, 4), randf_range(-4, 4)), 20.0)
 	tw.lodging.house_everyone(tent)
 	for d in tw.lodging.housed(tent):
 		tent.shelter.admit(d)
@@ -36,8 +36,8 @@ func test_nobody_shares_coordinates() -> void:
 	check(sleepers.size() == 7 and Fixtures.spread(sleepers) >= 0.5, "seven sleepers in a tent city of seven tents lie %.1f m apart, each in their own tent" % Fixtures.spread(sleepers))
 	check(sleepers.all(func(p): return not tw.nav.blocked(tw.zones.machines_in("district")[0].zone, p)), "and none of them is in a wall's margin, where someone waking up could not find their way out")
 	var bw := World.new()
-	var a := bw.add_drifter(Vector2(0, 0))
-	var b := bw.add_drifter(Vector2(0, 1))
+	var a := bw.add_person(Vector2(0, 0))
+	var b := bw.add_person(Vector2(0, 1))
 	a.bars = Fixtures.bars(1.0, 1.0, 1.0)
 	b.bars = Fixtures.bars(1.0, 1.0, 1.0)
 	var bill := bw.gun.fire(2.0, "gift")
@@ -57,7 +57,7 @@ func test_the_bins_fill_slowly() -> void:
 	check(bins.map(func(b): return b.item) == ["scrap", "recyclables", "leftovers", "water"], "scrap, bottles, leftovers, water")
 	check(bins.all(func(b): return b.output.count(b.item) == WasteBin.KINDS[b.kind].start and b.price_of(b.item) == 0.0), "each opens with its kind's start, and it is free to take")
 	for i in 2:  # (two people about: the recycling fills with what they throw away, and there is no depot to take it to)
-		w.add_drifter(Vector2(4 + i, 6), 50.0)
+		w.add_person(Vector2(4 + i, 6), 50.0)
 	var heads := w.zones.heads_in(bins[0].zone)
 	var start: Array = bins.map(func(b): return b.output.count(b.item))
 	Fixtures.run(w, 300, true)
@@ -158,7 +158,7 @@ func test_runners_are_quicker_and_carry_more() -> void:
 	note("cart runners: a tad quicker")
 	var w := World.new()
 	var runner := w.add_runner(Vector2.ZERO)
-	var drifter := w.add_drifter(Vector2.ZERO)
+	var drifter := w.add_person(Vector2.ZERO)
 	check(runner.speed > drifter.speed and runner.speed < drifter.speed * 1.5, "a runner walks faster than a drifter, but not by much (%.1f against %.1f m/s)" % [runner.speed, drifter.speed])
 
 
@@ -176,7 +176,7 @@ func test_streets() -> void:
 	w.roads = Fixtures.l_road()
 	var baker := w.add_vendor("bakery", Vector2(50, 50))
 	w.machine_of(baker).rate_per_min = 0.0
-	var eater := w.add_drifter(Vector2(0, 0), 10.0)
+	var eater := w.add_person(Vector2(0, 0), 10.0)
 	eater.bars = Fixtures.bars(0.2, 1.0, 1.0)
 	var closest := INF
 	var t := -1
@@ -197,7 +197,7 @@ func test_hungry_drone_buys_and_eats() -> void:
 	var baker := w.add_vendor("bakery", Vector2(0, 0))
 	var bakery := w.machine_of(baker)
 	bakery.rate_per_min = 0.0
-	var eater := w.add_drifter(Vector2(30, 0), 10.0)
+	var eater := w.add_person(Vector2(30, 0), 10.0)
 	eater.bars = Fixtures.bars(0.2, 1.0, 1.0)
 	var t := Fixtures.until(w, func(): return bakery.sold_total > 0, 100)
 	note("    bought after %d s; paid %.2f; hunger %.2f" % [t, bakery.revenue_total, eater.bars.hunger])
@@ -205,26 +205,6 @@ func test_hungry_drone_buys_and_eats() -> void:
 	check(bakery.stock() == 24 and eater.carry.count("bread") == 0, "one loaf left the bakery's output and was eaten")
 	check(is_equal_approx(eater.wallet, 10.0 - bakery.price) and is_equal_approx(baker.wallet, bakery.price), "the money went wallet to wallet")
 	check(eater.bars.hunger > 0.4, "and the hunger bar refilled")
-
-
-func test_a_snack_bar_buys_bread_from_the_bakery() -> void:
-	note("machine to machine: the snack bar wants bread, the bakery offers it")
-	Fixtures.add_snack_bar()
-	var w := World.new()
-	var baker := w.add_vendor("bakery", Vector2(0, 0))
-	var bakery := w.machine_of(baker)
-	bakery.rate_per_min = 0.0
-	var seller := w.add_vendor("snack_bar", Vector2(15, 0), 30.0)
-	var stand := w.machine_of(seller)
-	stand.input.take("bread", 2)
-	stand.input.take("leftovers", 2)
-	var stock0 := bakery.stock()
-	var t := Fixtures.until(w, func(): return stand.input.count("bread") > 0, 100)
-	note("    after %d s the stand holds %d bread, paid %.2f" % [t, stand.input.count("bread"), seller.wallet])
-	check(t >= 0 and bakery.stock() == stock0 - 1, "a loaf left the bakery's output inventory for the stand's input")
-	check(is_equal_approx(baker.wallet, bakery.price) and is_equal_approx(30.0 - seller.wallet, bakery.price), "and the stand's owner paid the baker for it")
-	check(is_equal_approx(stand.input_cost["bread"], bakery.price), "the loaf's price is now the stand's cost for bread")
-	Fixtures.remove_snack_bar()
 
 
 ## Only someone going to sleep in their own bed goes into a tent city: every other errand there ends at its open front. (A
@@ -236,7 +216,7 @@ func test_only_a_sleeper_goes_to_their_own_bed() -> void:
 	var second := w.lodging.found(Vector2(120, 0), first.front, "atom")
 	Atom.grow(w, second)
 	w.begin_play()
-	Cluster.fund(w, "atom")
+	Fixtures.fund(w, "atom")
 	var runner: Drone = w.zones.runners_in("atom")[1]
 	check(runner.bed == second.uid, "a runner of the second tent city")
 	for city in [second, first]:
@@ -283,10 +263,10 @@ func test_the_freight_board_lists_what_is_wanted_and_what_answers_it() -> void:
 	check(not FreightBoard.read(w, second, second.zone, second.zone).requests.is_empty(), "but the one bringing it still sees the request")
 
 
-## A supply chain: an input the buyer has the runners bring (MachineDef.fetch) comes off another business's shelf on a cart. The
+## A supply chain: an input no bin gives comes off another business's shelf on a cart. The
 ## buyer pays for the load there, and the runner the fee on delivery.
 func test_a_runner_carts_one_business_s_goods_to_another() -> void:
-	Fixtures.add_snack_bar().fetch = {"bread": "runner"}
+	Fixtures.add_snack_bar()
 	var w := World.new()
 	var baker := w.add_vendor("bakery", Vector2(0, 0), 0.0)
 	var bakery := w.machine_of(baker)
@@ -297,7 +277,6 @@ func test_a_runner_carts_one_business_s_goods_to_another() -> void:
 	var runner := w.add_runner(Vector2(10, 3), 20.0)
 	for d in w.drones:
 		d.bars = Fixtures.bars(1.0, 1.0, 1.0)
-	check(w.needs.short_input(stand) == "", "the stand's owner no longer goes for bread: the runners bring it")
 	var job := w.logistics.plan(runner)
 	var each := bakery.price
 	check(not job.is_empty() and job["for"] == "haul" and job.target == bakery and job.dest == stand and job.item == "bread", "the runner plans a trip: the bakery's shelf to the stand (%s)" % [job.get("item", "nothing")])

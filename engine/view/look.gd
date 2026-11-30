@@ -8,7 +8,6 @@ const INK := Color(0.16, 0.14, 0.2)
 ## The player's own cash bar (in the HUD) is full at this much money: the dearest repair plus the reserve.
 ## (The bars over NPCs' heads are level progress now, not money; see Growth.)
 const CASH_FULL := 50.0
-const PAPER := Color(0.97, 0.94, 0.86, 0.94)
 
 
 static func tinted(color: Color) -> ShaderMaterial:

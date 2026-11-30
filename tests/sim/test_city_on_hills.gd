@@ -39,8 +39,8 @@ func test_cutting_along_the_grid_keeps_every_square_metre() -> void:
 	var pieces := drape._cut(tri)
 	var area := 0.0
 	for piece in pieces:
-		area += absf(CityBuilder._area2(piece))
-	var whole := absf(CityBuilder._area2(tri))
+		area += Geo.area(piece)
+	var whole := Geo.area(tri)
 	check(pieces.size() > 10 and absf(area - whole) < 0.01, "a 37 m triangle cut along the grid: %d pieces, %.3f of its %.3f square metres" % [pieces.size(), area, whole])
 
 

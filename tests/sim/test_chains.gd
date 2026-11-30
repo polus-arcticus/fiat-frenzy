@@ -16,7 +16,6 @@ func _add_wood_trade() -> void:
 	Catalog.add_machine(carpenter)
 	var joiner := MachineDef.new("joiner", "Joiner", "chair")
 	joiner.inputs = {"plank": 2}
-	joiner.fetch = {"plank": "runner"}  # (the one line that makes it a chain: the runners bring its planks)
 	joiner.rate = 2.0
 	joiner.cap = 10
 	Catalog.add_machine(joiner)
@@ -37,7 +36,7 @@ func test_a_new_raw_good_and_two_new_trades_are_only_data() -> void:
 	var joiner_owner := w.add_vendor("joiner", Vector2(20, 0), 40.0, true, false)
 	var joiner := w.machine_of(joiner_owner)
 	var runner := w.add_runner(Vector2(0, 4), 20.0)
-	check(Catalog.item("wood").scavenged and Catalog.machine("carpenter").fetched_by("wood") == "runner", "wood is a raw good from its pile, and the runners bring it")
+	check(Catalog.item("wood").scavenged, "wood is a raw good from its pile")
 	check(carpenter.input.caps.has("wood") and joiner.input.caps.has("plank") and carpenter.stock() == 0 and joiner.stock() == 0, "two new businesses, empty-handed")
 	Fixtures.run(w, 600, true)
 	check(carpenter.crafted_total > 0, "the carpenter made planks of the wood the runner brought from the pile (%d)" % carpenter.crafted_total)

@@ -82,6 +82,11 @@ func buy(m: Machine, item: String) -> Dictionary:
 	return _yes("Bought 1 %s for $%.2f." % [_name(item), price])
 
 
+## Has the hero the cash for another tent in `city`?
+func can_afford_tent(city: Machine) -> bool:
+	return _w.ledger.player_cash >= _w.lodging.next_tent_cost(city)
+
+
 ## The hero pays for another tent in the tent city `city`: the price comes out of their cash and goes to its keeper, as any
 ## sale's takings do (the hero's own stake in it comes back to them).
 func put_up_tent(city: Machine, role: String) -> Dictionary:
@@ -91,7 +96,7 @@ func put_up_tent(city: Machine, role: String) -> Dictionary:
 	if why != "":
 		return _no(why)
 	var price := _w.lodging.next_tent_cost(city)
-	if _w.ledger.player_cash < price:
+	if not can_afford_tent(city):
 		return _no("Not enough cash: a tent is $%.2f and you have $%.2f." % [price, _w.ledger.player_cash])
 	_w.lodging.add_tent(city, role)
 	_w.ledger.player_cash -= price

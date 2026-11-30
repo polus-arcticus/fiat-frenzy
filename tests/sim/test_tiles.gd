@@ -1,4 +1,4 @@
-## Sim tests: the planet's grid of tiles, and towns on neighbouring tiles. (Merging two saves is test_merge.)
+## Sim tests: the planet's grid of tiles, and towns on neighbouring tiles.
 extends TestCase
 
 const FRANKFURT := [50.1086307, 8.6687641]  # the district's origin
@@ -30,14 +30,16 @@ func test_neighbouring_tiles_line_up_edge_to_edge() -> void:
 
 
 func test_slow_a_dormant_town_lives_in_summary_much_as_it_would_in_full() -> void:
-	# (A funded town that keeps going, the standard cluster with its van and bottle depot: a town without them goes broke and
-	# collapses, which is a cascade, not a test of the summary.)
+	# (A funded town that keeps going, a grown atom: a town without its bottle depot goes broke and collapses, which is a
+	# cascade, not a test of the summary.)
 	var full := World.new()
-	Cluster.build(full, "a", Vector2.ZERO, 6, true, 200.0)
 	var summed := World.new()
-	Cluster.build(summed, "a", Vector2.ZERO, 6, true, 200.0)
+	for w in [full, summed]:
+		Fixtures.grown_atom(w, "a")
+		w.begin_play()
+		Fixtures.fund(w, "a")
 	summed.build_zone = "hero's"
-	summed.add_drifter(Vector2(5000, 0)).make_needless()  # (someone where the hero is, so there is a zone to be active)
+	summed.add_person(Vector2(5000, 0)).make_needless()  # (someone where the hero is, so there is a zone to be active)
 	summed.zones.active = ["hero's"] as Array[String]
 	summed.ledger.printed = summed.total_money()  # (the fountain prints as it goes: what is in the world is what was printed)
 	var where: Array = summed.zones.drones_in("a").map(func(d): return d.pos)
@@ -59,26 +61,30 @@ func test_slow_a_dormant_town_lives_in_summary_much_as_it_would_in_full() -> voi
 	check(walked.is_empty(), "and nobody in it walked: the only ones who could have moved are those taken into the medical tent (%d admitted)" % tent.admitted_total)
 
 
-## Two towns on neighbouring tiles: `a` has no food bank (its stands run short), `b` has one, with its runners.
-func _neighbours(purse := 200.0) -> Array:
+## Two towns on neighbouring tiles, funded: `a` has no runner and no bins but its garbage (its stands run short), `b` has both.
+## Neither has a bottle depot.
+func _neighbours() -> Array:
 	var a := TileKey.of(FRANKFURT[0], FRANKFURT[1])
 	var b := TileKey.key(TileKey.parse(a).x + 1, TileKey.parse(a).y)
 	var w := World.new()
 	w.zones.add_tile(a)
 	w.zones.add_tile(b)
-	Cluster.build(w, a, TileKey.rect(a).get_center(), 6, false, purse, false)
-	Cluster.build(w, b, TileKey.rect(b).get_center(), 6, true, purse, false)
+	var short := Atom.seed(w, a, TileKey.rect(a).get_center(), {}, ["garbage"])
+	Atom.grow(w, short, -1, ["runner", "bottle_depot"])
+	Atom.grow(w, Atom.seed(w, b, TileKey.rect(b).get_center()), -1, ["bottle_depot"])
+	w.begin_play()
+	for zone in [a, b]:
+		Fixtures.fund(w, zone)
 	return [w, a, b]
 
 
-func test_goods_and_people_cross_between_dormant_tiles_and_the_money_adds_up() -> void:
+func test_goods_cross_between_dormant_tiles_and_the_money_adds_up() -> void:
 	var n := _neighbours()
 	var w: World = n[0]
 	w.build_zone = "elsewhere"
-	w.add_drifter(Vector2.ZERO)
+	w.add_person(Vector2.ZERO)
 	w.zones.active = ["elsewhere"] as Array[String]  # both towns dormant: in summary
 	var money := w.total_money()
-	var people := w.zones.drones_in(n[1]).size() + w.zones.drones_in(n[2]).size()
 	var leaks := 0
 	for i in 1800:
 		w.tick(1.0)
@@ -86,25 +92,6 @@ func test_goods_and_people_cross_between_dormant_tiles_and_the_money_adds_up() -
 			leaks += 1
 	check(leaks == 0, "the money in the world is the same on every tick (%d off)" % leaks)
 	check(w.borders.carts > 0, "carts of leftovers and the like went over to the town without bins of its own (%d)" % w.borders.carts)
-	var in_b := w.zones.drones_in(n[2]).size()
-	note("crossings %d; people in a %d, in b %d" % [w.borders.crossings, w.zones.drones_in(n[1]).size(), in_b])
-	check(w.borders.crossings > 0 and in_b + w.zones.drones_in(n[1]).size() == people, "people crossed (%d), and nobody was lost on the way (%d)" % [w.borders.crossings, people])
-
-
-func test_in_a_running_tile_someone_walks_to_the_border_and_steps_over() -> void:
-	var n := _neighbours()
-	var w: World = n[0]
-	var a: String = n[1]
-	var b: String = n[2]
-	for m in w.zones.machines_in(a):
-		m.output.take(m.item, m.stock())  # nothing to eat or drink in a
-		m.working = false
-	var d: Drone = w.zones.drones_in(a).filter(func(x): return x.kind == "drifter")[0]
-	d.bars.hunger = 0.3
-	w.zones.active = [a] as Array[String]
-	var took := Fixtures.until(w, func(): return d.zone == b, 600)
-	check(took >= 0, "a hungry drifter with nothing to buy at home walks over to the next tile (%d s)" % took)
-	check(TileKey.rect(b).has_point(d.pos), "and is in it")
 
 
 func test_a_world_of_tiles_knows_which_tile_someone_is_in() -> void:

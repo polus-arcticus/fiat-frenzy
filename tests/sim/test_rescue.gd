@@ -5,7 +5,7 @@ extends TestCase
 func test_running_out_of_a_bar_means_collapsing() -> void:
 	note("collapse: an empty survival bar puts you down")
 	var w := Fixtures.clinic()
-	var d := w.add_drifter(Vector2(0, 0), 5.0)
+	var d := w.add_person(Vector2(0, 0), 5.0)
 	d.label = "Edda"
 	d.bars = {"hunger": 0.002, "thirst": 1.0, "warmth": 1.0}
 	check(d.care == "", "fit and well to begin with")
@@ -31,8 +31,8 @@ func test_the_ambulance_takes_the_collapsed_to_the_medical_tent() -> void:
 	var h := w.hospitals[0]
 	var amb := w.ambulances[0]
 	check(amb.pos.distance_to(h.bay()) < 0.1 and amb.job == Ambulance.Job.IDLE, "the ambulance waits in the bay outside the tent")
-	var near := w.add_drifter(Vector2(10, 0), 7.0)
-	var far := w.add_drifter(Vector2(-60, 0), 3.0)
+	var near := w.add_person(Vector2(10, 0), 7.0)
+	var far := w.add_person(Vector2(-60, 0), 3.0)
 	near.label = "Near"
 	far.label = "Far"
 	near.bars = {"hunger": 0.0, "thirst": 1.0, "warmth": 1.0}
@@ -87,10 +87,10 @@ func test_a_full_tent_keeps_the_ambulance_waiting() -> void:
 	var w := Fixtures.clinic()
 	var h := w.hospitals[0]
 	for i in Hospital.BEDS:
-		var p := w.add_drifter(Vector2(0, 20), 1.0)
+		var p := w.add_person(Vector2(0, 20), 1.0)
 		p.bars = {"hunger": 0.1, "thirst": 0.1, "warmth": 0.1}
 		h.admit(p)
-	var extra := w.add_drifter(Vector2(5, 0), 1.0)
+	var extra := w.add_person(Vector2(5, 0), 1.0)
 	extra.bars = {"hunger": 0.0, "thirst": 1.0, "warmth": 1.0}
 	Fixtures.run(w, 3)
 	check(h.free_beds() == 0 and w.ambulances[0].job == Ambulance.Job.IDLE and extra.care == "down", "every bed taken: the ambulance stays put and the new case waits")
@@ -101,8 +101,6 @@ func test_a_full_tent_keeps_the_ambulance_waiting() -> void:
 func test_the_hero_wakes_properly_well_and_mugged() -> void:
 	note("the hero comes round in the tent with full bars and no cash")
 	var w := Fixtures.clinic()
-	var thief := w.add_drifter(Vector2(5, 5), 1.0)
-	thief.label = "Edda"
 	var hero := w.add_player(Vector2(10, 0), 40.0)
 	var printed := w.ledger.printed
 	hero.bars.hunger = 0.0
@@ -118,7 +116,7 @@ func test_the_hero_wakes_properly_well_and_mugged() -> void:
 	check(hero.care == "" and asleep > 0 and asleep < 40, "and is back on their feet after a short sleep (%d s)" % asleep)
 	check(hero.neediest() >= 0.9, "with the survival bars right up (%.2f)" % hero.neediest())
 	check(w.ledger.player_cash == 0.0 and w.hero.last_mugged > 30.0, "but their pockets are empty: someone took $%.0f" % w.hero.last_mugged)
-	check(thief.wallet > 30.0 and absf(w.ledger.total(w.drones, w.bills) - w.ledger.printed) < 0.01 and w.ledger.printed == printed, "the money went into a drifter's pocket, and the books still balance")
+	check(is_equal_approx(w.ledger.sunk, w.hero.last_mugged) and absf(w.ledger.total(w.drones, w.bills) - w.ledger.printed) < 0.01 and w.ledger.printed == printed, "the money is out of the town, and the books still balance")
 	check(w.events.any(func(e): return "mugged" in e), "the town is told")
 
 

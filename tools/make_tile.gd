@@ -1,7 +1,7 @@
 ## Makes a tile from anywhere: fetches its map from the Overpass API and its relief from AWS's elevation tiles into the tile
 ## cache (once: see TileSource), imports it with the shape of its land (Landform),
-## puts its atom on the street SiteFinder picks, funds the atom, and runs it in summary to see that it keeps itself going. Prints
-## what it made. This is the command the MCP server (step 2 of the agentic plan) will wrap.
+## puts its atom on the street SiteFinder picks, grows and funds the atom, and runs it to see that it keeps itself going.
+## Prints what it made. This is the command the MCP server (step 2 of the agentic plan) will wrap.
 ##   godot --headless --path . --script tools/make_tile.gd -- lat=50.11 lon=8.67 [days=30] [offline]
 ##   (or key=16/x/y; `offline` uses only the cache)
 extends SceneTree
@@ -65,10 +65,10 @@ func _run() -> void:
 	var district := TileSource.district(key)
 	var landform := TileSource.landform(key, district)
 	var landing := TileLanding.new(key, district, lat, lon, landform)
-	var w := landing.build()
+	var w := Fixtures.grown_tile(landing)  # (its atom grown through all its default workers, as if every tent were up)
 	var span := landform.span()
 	print("land: %s, %.0f to %.0f m above the sea; the market's ground at most %.0f%% steep" % ["flat" if landform.flat else "relief",
-		span.x, span.y, 100.0 * SiteFinder.steepest(landing.site, landform)])
+		span.x, span.y, 100.0 * SiteFinder.steepest(landing.site, Atom.LAYOUT, landform)])
 	print("map: %d buildings, %d streets (%d bridges), water in %d pieces with %d m of bank" % [district.buildings.size(), district.roads.size(),
 		district.roads.filter(func(r): return r.get("bridge", false)).size(), district.get("water", {}).get("pieces", []).size(),
 		roundi(district.get("water", {}).get("edges", []).reduce(func(s, e): return s + e.a.distance_to(e.b), 0.0))])
@@ -76,7 +76,7 @@ func _run() -> void:
 	print("people: %s" % ", ".join(w.drones.map(func(d): return "%s (%s)" % [d.label, w.profession_of(d)])))
 	var days := _arg("days", "30").to_int()
 	w.begin_play()
-	Cluster.fund(w, key)
+	Fixtures.fund(w, key)
 	var down := 0
 	var seen := 0
 	for day in days:

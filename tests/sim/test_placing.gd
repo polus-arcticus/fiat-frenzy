@@ -26,7 +26,7 @@ func test_a_barrel_put_down_is_a_fire() -> void:
 	var r := w.placing.place("barrel_fire", Vector2(3, 0))
 	check(r.ok and w.fires.size() == fires + 1 and w.player.carry.count("barrel_fire") == 0, "it's a barrel fire, out of the bag (%s)" % r.text)
 	check(w.fires.back().pos == Vector2(3, 0) and w.arrivals.has(w.fires.back()), "where it was put, and the views are told")
-	var cold := w.add_drifter(Vector2(3.8, 0), 0.0)
+	var cold := w.add_person(Vector2(3.8, 0), 0.0)
 	cold.aloof = true
 	cold.bars.warmth = 0.3
 	w.clock.time = (Clock.NIGHT_FROM + 0.05) * Clock.DAY_SECONDS

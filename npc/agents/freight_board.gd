@@ -27,8 +27,6 @@ func _read_requests(w: World, d: Drone, zone: String) -> void:
 		var def := Catalog.machine(dest.kind)
 		var wanted: Dictionary = dest.materials_wanted()
 		for item in dest.input.caps:
-			if dest.fetched_by(item) != "runner":
-				continue
 			var short: int = dest.input.room(item) - int(coming.get(dest, {}).get(item, 0))
 			var least := mini(Hauling.MIN_LOAD, int(dest.input.caps[item]))
 			if wanted.has(item):

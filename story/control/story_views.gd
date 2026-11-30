@@ -6,9 +6,8 @@ extends RefCounted
 
 
 static func spawn(parent: Node, world: World, scenario: Scenario) -> void:
-	for ring in world.portals.all:
-		if ring.kind == "lift":
-			parent.add_child(LiftView.new().setup(ring))
+	for door in world.portals.all:  # (the one way through is the story's lift)
+		parent.add_child(LiftView.new().setup(door))
 	if not scenario.lift.is_empty():
 		parent.add_child(UpgradeRoomView.new().setup(scenario.lift))
 	if not scenario.sage_house.is_empty():

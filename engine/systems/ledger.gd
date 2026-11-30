@@ -3,13 +3,10 @@
 ## drones' wallets, in a hero's pocket, in bills lying about, in `sunk` (what repairs paid to the world outside), or has been
 ## taken away.
 ##
-## Every hero has a pocket of their own (a world can hold more than one hero: a merged save, or co-op). `player_cash` and
-## `stake_income` are the local hero's, so the game reads them as before.
+## Every hero has a pocket of their own (a world can hold more than one hero). `player_cash` and `stake_income` are the local
+## hero's, so the game reads them as before.
 class_name Ledger
 extends RefCounted
-
-## Two saves combined (see Merge): what each printed, sank and pocketed since their common start adds up.
-const MERGE := {"printed": "sum", "issued": "sum", "sunk": "sum", "brought": "sum", "taken": "sum", "pockets": "sum", "incomes": "sum"}
 
 var printed := 0.0
 var issued := 0.0   # the part of `printed` paid out as deposits on bottles, once the depot's fund ran dry (Deposit), not the gun
@@ -39,6 +36,17 @@ var stake_income: float:
 func pay(hero: String, amount: float) -> void:
 	pockets[hero] = float(pockets.get(hero, 0.0)) + amount
 	incomes[hero] = float(incomes.get(hero, 0.0)) + amount
+
+
+## `amount` taken by a business with `equity` in it: each hero's cut goes into their pocket. Returns what is left for its
+## owner.
+func share_out(equity: Equity, amount: float) -> float:
+	var paid := 0.0
+	var cuts := equity.cuts(amount)
+	for hero in cuts:
+		pay(hero, cuts[hero])
+		paid += cuts[hero]
+	return amount - paid
 
 
 ## All the money there is, counting what has been taken away and not what was brought in: so it is what was printed.

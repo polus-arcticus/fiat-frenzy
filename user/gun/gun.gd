@@ -12,7 +12,7 @@
 class_name Gun
 extends RefCounted
 
-const PILE_RADIUS := 0.9  # bills landing this close to each other make one pile (not a MERGE table: see Merge)
+const PILE_RADIUS := 0.9  # bills landing this close to each other make one pile
 
 var _w: World
 
@@ -120,10 +120,11 @@ func credit_hero(amount: float) -> void:
 		_w.events.append("t=%d you reached level %d" % [_w.clock.time, _w.player.growth.level])
 
 
-## Buys into `d`'s business: all there is room for, or up to `amount`, printing only what is spent. Returns {accepted,
-## stake}: the dollars that went in, and the player's stake afterwards; stake is -1 if there is no business to buy into.
+## Buys into `d`'s business (Levels.business_of: a stand's takings, or a runner's cart and its delivery fees): all there is
+## room for, or up to `amount`, printing only what is spent. Returns {accepted, stake}: the dollars that went in, and the
+## player's stake afterwards; stake is -1 if there is no business to buy into.
 func invest_ex(d: Drone, amount := INF) -> Dictionary:
-	var b := business_of(d)
+	var b := _w.levels.business_of(d)
 	if b.is_empty():
 		return {"accepted": 0.0, "stake": -1.0}
 	var accepted := _invest_core(d, b, amount)
@@ -134,23 +135,13 @@ func invest_ex(d: Drone, amount := INF) -> Dictionary:
 ## What a contract would do on `d` now: {room (dollars it would put in), after (the share the player would have), share (the
 ## one they have), level}, or {} if they have no business.
 func offer(d: Drone) -> Dictionary:
-	var b := business_of(d)
+	var b := _w.levels.business_of(d)
 	if b.is_empty():
 		return {}
-	var room: float = b.equity.room(b.level)
+	var level: int = b.rank.level
+	var room: float = b.equity.room(level)
 	var share: float = b.equity.share(_hero())
-	return {"room": room, "after": share + room / Equity.value(b.level), "share": share, "level": b.level}
-
-
-## What a contract can buy into of `d`'s: their machine (a share of its takings), or a runner's cart (a share of its delivery
-## fees: see Hauling). {equity, level}: its stakes and its level, which says what it is worth; or {}.
-func business_of(d: Drone) -> Dictionary:
-	var m = _w.machine_of(d)
-	if m != null:
-		return {"equity": m.equity, "level": m.level}
-	if d.runner != null:
-		return {"equity": d.runner.equity, "level": d.runner.rank.level}
-	return {}
+	return {"room": room, "after": share + room / Equity.value(level), "share": share, "level": level}
 
 
 ## The player's stake afterwards, or -1 if the target has no business to buy into.
@@ -166,7 +157,7 @@ func _deliver_gift(d: Drone, amount: float) -> void:
 
 ## Buys the stake, hands the vendor what was accepted, and counts it as experience for them. Returns the dollars accepted.
 func _invest_core(d: Drone, b: Dictionary, amount: float) -> float:
-	var accepted: float = (b.equity as Equity).buy(amount, b.level, _hero())
+	var accepted: float = (b.equity as Equity).buy(amount, b.rank.level, _hero())
 	if accepted > 0.0:
 		d.wallet += accepted
 		_w.levels.award(d, accepted)

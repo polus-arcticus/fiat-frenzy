@@ -35,7 +35,7 @@ func receive(d: Drone, amount: float) -> void:
 
 
 ## `d` is given `amount` of new money (printed, as the gun prints it): how a headless run funds someone with no hero about
-## (Cluster.fund), and the core of the gun's gift.
+## (the tests' Fixtures.fund), and the core of the gun's gift.
 func give(d: Drone, amount: float) -> void:
 	_w.ledger.printed += amount
 	receive(d, amount)
@@ -43,12 +43,13 @@ func give(d: Drone, amount: float) -> void:
 
 # ---------------------------------------------------------------- a business's ladder
 
-## The business `d` runs, as the rule sees it: {ladder, rank, machine (null for a hauler)}, or {} if they run none.
+## The business `d` runs, a stand or a hauler's cart: {ladder, rank (how far up it), equity (the heroes' stakes in it),
+## machine (null for a hauler)}, or {} if they run none.
 func business_of(d: Drone) -> Dictionary:
 	if d.runner != null:
-		return {"ladder": Runner.LADDER, "rank": d.runner.rank, "machine": null}
+		return {"ladder": Runner.LADDER, "rank": d.runner.rank, "equity": d.runner.equity, "machine": null}
 	var m := _w.machine_of(d)
-	return {"ladder": m.def().ladder, "rank": m.rank, "machine": m} if m != null else {}
+	return {"ladder": m.def().ladder, "rank": m.rank, "equity": m.equity, "machine": m} if m != null else {}
 
 
 ## The number shown over `d`'s head: their business's level if they run one that has levels, else their own.
@@ -158,7 +159,7 @@ func _climb(d: Drone) -> void:
 	for item in next.materials:
 		(m.input if m != null else d.runner.parts).take(item, int(next.materials[item]))
 	rank.level += 1
-	var equity: Equity = m.equity if m != null else d.runner.equity
+	var equity: Equity = b.equity
 	equity.revalue(rank.level - 1, rank.level)
 	if equity.share(_w.ledger.local) > 0.0:
 		_w.events.append("t=%d the %s is worth $%d now: your share is %d%%, and $%d more buys it back up" % [_w.clock.time,

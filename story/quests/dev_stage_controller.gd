@@ -28,10 +28,6 @@ func setup(g: Node) -> DevStageController:
 	return self
 
 
-static func known(id: String) -> bool:
-	return STAGES.any(func(s): return s[0] == id)
-
-
 ## Plays the story forward to `id`. Returns false if it could not (busy, not free to move, or unknown).
 func go(id: String) -> bool:
 	var target := -1

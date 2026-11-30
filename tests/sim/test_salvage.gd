@@ -27,7 +27,7 @@ func test_scrap_gathers_in_the_garbage() -> void:
 	var w := World.new()
 	var pile := w.add_bin("garbage", Vector2.ZERO, 0)
 	var k: Dictionary = WasteBin.KINDS.garbage
-	w.add_drifter(Vector2(5, 0)).make_needless()  # (someone about, so the zone runs)
+	w.add_person(Vector2(5, 0)).make_needless()  # (someone about, so the zone runs)
 	Fixtures.run(w, 600)
 	check(pile.output.count("scrap") == int(k.rate * 10), "a garbage bin gathers %d scrap in ten minutes" % pile.output.count("scrap"))
 	Fixtures.run(w, 6000)
@@ -100,7 +100,7 @@ func test_slow_runners_build_a_tent_city_up_with_scrap() -> void:
 	var w := World.new(false)
 	var city := Fixtures.grown_atom(w)
 	w.begin_play()
-	Cluster.fund(w, "atom")
+	Fixtures.fund(w, "atom")
 	var wares := city.per_craft("scrap") * Catalog.machine("tent").stock_crafts
 	w.levels.give(w.drone(city.owner), 100.0)
 	w.levels.step(1.0)

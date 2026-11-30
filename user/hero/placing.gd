@@ -38,7 +38,7 @@ func why_not(item: String, at: Vector2) -> String:
 			return "Not there: it needs open ground."
 	if _w.landform.slope_at(at) > MAX_GRADE:
 		return "Too steep here: it needs level ground."
-	for o in _things(p.zone):
+	for o in _w.zones.standing_in(p.zone):
 		if _distance(o, at) < r + GAP + _size(o):
 			return "Too close to the %s." % _name(o)
 	return ""
@@ -68,16 +68,6 @@ func place(item: String, at: Vector2, front := Vector2(0, 1)) -> Dictionary:
 		return {"ok": true, "text": "A camp in the park: %s has come to keep it, by its fire. Runners will bring it scrap; it puts together old skateboards." % _w.drone(camp.owner).label}
 	var city := _w.lodging.found(at, front, p.zone)
 	return {"ok": true, "text": "A tent of your own in the street: %s has come to keep it. Put up more tents there and others will come." % _w.drone(city.owner).label}
-
-
-## Everything that stands in the street in `zone`, which a thing put down must keep clear of.
-func _things(zone: String) -> Array:
-	var out: Array = []
-	for list in [_w.machines, _w.fires, _w.hospitals, _w.bottle_depots, _w.bins]:
-		for o in list:
-			if o.zone == zone:
-				out.append(o)
-	return out
 
 
 ## How far `at` is from `o`: from its middle, or for a tent city from the line down the middle of its row of tents.

@@ -20,7 +20,7 @@ func _initialize() -> void:
 	var d := OsmImport.area(raw, frame.local, RECT)
 	d["origin"] = {"lat": ORIGIN[0], "lon": ORIGIN[1]}
 	var tram: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(TRAM))
-	var land: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Scenario.LAND))  # (the stops' names)
+	var land: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(StoryGround.LAND))  # (the stops' names)
 	d["routes"] = OsmRoute.of(tram, land, frame.local, RECT)
 	for b in d.buildings:  # (a colour is kept as its HTML string, which JSON can hold; numbers to a decimetre)
 		_plain(b)
@@ -30,7 +30,7 @@ func _initialize() -> void:
 		r.pts = _snapped(r.pts)
 	for s in d.squares:
 		s.poly = _snapped(s.poly)
-	var f := FileAccess.open(Scenario.DISTRICT, FileAccess.WRITE)
+	var f := FileAccess.open(StoryGround.DISTRICT, FileAccess.WRITE)
 	f.store_string(JSON.stringify(d))
 	f.close()
 	var with_parts: Array = d.buildings.filter(func(b): return b.has("parts"))

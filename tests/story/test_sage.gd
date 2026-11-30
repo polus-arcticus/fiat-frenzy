@@ -149,7 +149,7 @@ func test_he_does_not_go_for_loose_money() -> void:
 	w.player.pos = Vector2(500, 500)
 	var b := w.gun.fire(5.0, "gift")
 	w.gun.land(b, Vector2(6, 0))
-	var drifter := w.add_drifter(Vector2(11, 0), 0.0)
+	var drifter := w.add_person(Vector2(11, 0), 0.0)
 	for i in 30:
 		w.tick(1.0)
 	check(sage.pos.distance_to(Vector2(10, 0)) < 0.2 and sage.wallet == 0.0, "five dollars lie six metres from him and he doesn't move: that is the strange thing about him")

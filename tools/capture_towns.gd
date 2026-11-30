@@ -45,7 +45,7 @@ func _run() -> void:
 	var fire: BarrelFire = w.fires.filter(func(f): return f.zone == Scenario.ROUTE_ZONE)[2]
 	_stand(fire.pos + Vector2(9, 6), fire.pos, 1.4)
 	await _shot("7_a_fire_on_the_way", 90)
-	var way := sc.farm_way()
+	var way := sc.routes.farm_way()
 	await _above((sc.ecb_gate.pad + farm.pos) * 0.5, 850.0, "8_the_way_from_above")
 	print("the way: %.0f m, %d fires" % [range(way.size() - 1).reduce(func(t, k): return t + way[k].distance_to(way[k + 1]), 0.0), w.fires.filter(func(f): return f.zone == Scenario.ROUTE_ZONE).size()])
 	var harbour := sc.harbour_market

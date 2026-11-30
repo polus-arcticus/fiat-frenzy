@@ -15,7 +15,6 @@
 class_name Lodging
 extends RefCounted
 
-const MERGE := {"waiting": "max"}  # (see Merge)
 const RUNNER_PURSE := 20.0  # (a runner's cart is no stall to mend: they come with enough to buy a load off a shelf)
 const STALL_ROOM := 2.5      # metres a stall needs clear round it
 const SEARCH := 12           # how many steps (Residence.STEP) out along the street a place is looked for, either way
@@ -73,6 +72,11 @@ func is_housed(d: Drone) -> bool:
 ## How many more tents `city` may have at its level (or as its scenario allowed it: `Residence.tents_cap`).
 func room_for(city: Machine) -> int:
 	return maxi(0, maxi(city.tent_room(), city.residence.tents_cap) - city.residence.tents)
+
+
+## Seconds until the next newcomer comes to `city`, while someone is awaited.
+func next_arrival_in(city: Machine) -> float:
+	return ARRIVE_EVERY - float(waiting.get(city.uid, 0.0))
 
 
 func next_tent_cost(_city: Machine) -> float:
@@ -133,11 +137,9 @@ func next_default(city: Machine, skip: Array = []) -> String:
 func found(at: Vector2, front: Vector2, zone: String) -> Machine:
 	var was := _w.build_zone
 	_w.build_zone = zone
-	var keeper := _w.add_vendor("tent", at, NEWCOMER_PURSE, true, false)
+	var keeper := _w.add_stall("tent", at, front, NEWCOMER_PURSE, true, false)
 	_w.build_zone = was
 	var city := _w.machine_of(keeper)
-	city.front = front
-	keeper.pos = city.post()
 	keeper.bed = city.uid
 	keeper.arrived_at = _w.clock.time
 	set_tents(city, 1)
@@ -274,10 +276,8 @@ func _settle(city: Machine, role: String) -> Drone:
 				_w.arrivals.append(_w.bins[_w.bins.size() - 1])  # (its pile)
 				_share(city.zone, "garbage")
 			else:
-				keeper = _w.add_farm(farm.crop, at, front, int(farm.get("plots", 1))) if not farm.is_empty() else _w.add_vendor(role, at, 0.0, false, true)
+				keeper = _w.add_farm(farm.crop, at, front, int(farm.get("plots", 1))) if not farm.is_empty() else _w.add_stall(role, at, front, 0.0, false)
 				stall = _w.machine_of(keeper)
-				stall.front = front
-				keeper.pos = stall.post()
 			stall.working = false  # (found wrecked, like any business: the hero's money mends it)
 			stall.refresh()
 			made = stall
@@ -303,8 +303,4 @@ func _share(zone: String, kind: String) -> void:
 
 ## Is there room for a stall at `at`: nothing else of the street's within STALL_ROOM of it?
 func _clear(zone: String, at: Vector2) -> bool:
-	for list in [_w.machines, _w.fires, _w.hospitals, _w.bottle_depots, _w.bins]:
-		for o in list:
-			if o.zone == zone and o.pos.distance_to(at) < STALL_ROOM:
-				return false
-	return true
+	return _w.zones.standing_in(zone).all(func(o): return o.pos.distance_to(at) >= STALL_ROOM)

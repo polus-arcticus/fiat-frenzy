@@ -5,7 +5,6 @@ extends RefCounted
 
 const DAY_SECONDS := 600.0
 const NIGHT_FROM := 0.6  # the fraction of the day when night falls
-const MERGE := {"time": "max"}  # two saves combined go on from the later of their times (see Merge)
 
 var time := 0.0
 

@@ -93,9 +93,22 @@ static func area(overpass: Dictionary, local: Callable, rect := Rect2()) -> Dict
 	var bounds := rect
 	for list in [buildings.map(func(b): return b.poly), roads.map(func(r): return r.pts)]:
 		for flat in list:
-			bounds = bounds.merge(_box(flat)) if bounds.has_area() else _box(flat)
+			var box := Geo.bounds(MapSites.pts(flat))
+			bounds = bounds.merge(box) if bounds.has_area() else box
 	return {"buildings": buildings, "roads": roads, "squares": squares,
 		"bounds": [_r(bounds.position.x), _r(bounds.position.y), _r(bounds.end.x), _r(bounds.end.y)]}
+
+
+## What a district has besides its buildings and streets, from the "land" layer's raw answer, in the district's `frame`: its
+## water (solid), its green and trees, its farm land, its street furniture and its railways. The same for a tile and for the
+## story's Frankfurt.
+static func add_land(district: Dictionary, raw: Dictionary, frame: MapFrame) -> void:
+	district["water"] = OsmWater.of(raw, frame, district)
+	district["green"] = OsmDressing.of(raw, frame, district)
+	district["farms"] = OsmFarms.of(raw, frame, district)  # (its fields, glasshouses and allotments, and their posts)
+	OsmFarms.lower_huts(district, district.farms)
+	district["street"] = StreetThings.points_in(raw, frame)  # (its lamps, stops, signs, benches, recycling, hedges)
+	district["rail"] = OsmRail.of(raw, frame)                # (its tracks and stations)
 
 
 ## Is it paving to draw as an area: a pedestrian or footway area, or a square?
@@ -149,7 +162,7 @@ static func _give_parts(buildings: Array, parts: Array) -> void:
 			cells[cell] = []
 		cells[cell].append(part)
 	for b in buildings:
-		var box := _box(_flat(b.pts))
+		var box := Geo.bounds(b.pts)
 		var mine: Array = []
 		var covered := 0.0
 		for gx in range(floori(box.position.x / GRID), floori(box.end.x / GRID) + 1):
@@ -158,8 +171,8 @@ static func _give_parts(buildings: Array, parts: Array) -> void:
 					if Geometry2D.is_point_in_polygon(_middle(part.pts), b.pts):
 						mine.append(part)
 						if float(part.min_h) <= 0.0:
-							covered += absf(_signed_area(part.pts))
-		if mine.is_empty() or covered < absf(_signed_area(b.pts)) * PARTS_COVER:
+							covered += absf(Geo.signed_area(part.pts))
+		if mine.is_empty() or covered < absf(Geo.signed_area(b.pts)) * PARTS_COVER:
 			continue
 		b["parts"] = mine.map(func(p):
 			var out: Dictionary = p.duplicate()
@@ -174,7 +187,7 @@ static func _building(e: Dictionary, tags: Dictionary, raw: PackedVector2Array) 
 		pts = pts.slice(0, pts.size() - 1)
 	if pts.size() < 3:
 		return {}
-	var area := _signed_area(pts)
+	var area := Geo.signed_area(pts)
 	if absf(area) < MIN_AREA:
 		return {}
 	if area < 0.0:
@@ -371,15 +384,6 @@ static func _jitter(id: Variant) -> int:
 	return sum % 3 - 1
 
 
-static func _signed_area(pts: PackedVector2Array) -> float:
-	var a := 0.0
-	for i in pts.size():
-		var p := pts[i]
-		var q := pts[(i + 1) % pts.size()]
-		a += p.x * q.y - q.x * p.y
-	return a / 2.0
-
-
 static func _middle(pts: PackedVector2Array) -> Vector2:
 	var s := Vector2.ZERO
 	for p in pts:
@@ -393,13 +397,6 @@ static func _flat(pts: PackedVector2Array) -> Array:
 		out.append(p.x)
 		out.append(p.y)
 	return out
-
-
-static func _box(flat: Array) -> Rect2:
-	var r := Rect2(Vector2(flat[0], flat[1]), Vector2.ZERO)
-	for i in range(0, flat.size(), 2):
-		r = r.expand(Vector2(flat[i], flat[i + 1]))
-	return r
 
 
 static func _r(v: float) -> float:

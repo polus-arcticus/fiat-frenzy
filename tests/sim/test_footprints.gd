@@ -44,11 +44,11 @@ func test_nobody_walks_through_a_tent_wall() -> void:
 	var m: Machine = tw[1]
 	var walls: Array = m.solid().parts.slice(0, 3)
 	check(walls.size() == 3 and m.solid().enclosure != null, "a tent is three walls round an inside, open at the front")
-	var d := w.add_drifter(Vector2(-4, -0.4), 5.0)
+	var d := w.add_person(Vector2(-4, -0.4), 5.0)
 	var r := _walk(w, d, Vector2(4, -0.4), walls)
 	check(r.reached, "a drifter heading straight at the tent's side gets round it and carries on (%d steps)" % r.steps)
 	check(not r.inside_wall, "and was never in a wall on the way")
-	var back := w.add_drifter(Vector2(0, -6), 5.0)
+	var back := w.add_person(Vector2(0, -6), 5.0)
 	var r2 := _walk(w, back, Vector2(0, 5), walls)
 	check(r2.reached and not r2.inside_wall, "from behind the tent, the same: round it, never through it")
 
@@ -59,11 +59,11 @@ func test_a_sleeper_goes_in_by_the_door() -> void:
 	var m: Machine = tw[1]
 	var inside := m.pos
 	var enc := m.solid().enclosure
-	var from_side := w.add_drifter(Vector2(-5, 0), 5.0)
+	var from_side := w.add_person(Vector2(-5, 0), 5.0)
 	var r := _walk(w, from_side, inside, m.solid().parts.slice(0, 3))
 	check(r.reached and enc.contains(from_side.pos), "a drifter who wants a bed walks round to the front and in, from the side (%d steps)" % r.steps)
 	check(not r.inside_wall, "without touching a wall")
-	var behind := w.add_drifter(Vector2(0, -7), 5.0)
+	var behind := w.add_person(Vector2(0, -7), 5.0)
 	var r2 := _walk(w, behind, inside, m.solid().parts.slice(0, 3), 600)
 	check(r2.reached and enc.contains(behind.pos), "and from behind it too")
 	check(m.solid().door.distance_to(m.pos) > 1.5 and m.solid().door.y > 1.0, "the door is outside the open front")
@@ -74,11 +74,11 @@ func test_counters_and_fires_are_solid_too() -> void:
 	var baker := w.add_vendor("bakery", Vector2(0, 0), 10.0)
 	w.machine_of(baker).front = Vector2(0, 1)
 	var counter: Footprint.Part = w.machine_of(baker).solid().parts[0]
-	var d := w.add_drifter(Vector2(0, 3), 5.0)
+	var d := w.add_person(Vector2(0, 3), 5.0)
 	var r := _walk(w, d, Vector2(0, -3), [counter])
 	check(r.reached and not r.inside_wall, "walking at a counter, a drifter goes round it")
 	var f := w.add_fire(Vector2(10, 0))
-	var e := w.add_drifter(Vector2(7, 0), 5.0)
+	var e := w.add_person(Vector2(7, 0), 5.0)
 	var r2 := _walk(w, e, Vector2(13, 0), f.solid().parts)
 	check(r2.reached and not r2.inside_wall, "and round a barrel fire")
 
@@ -115,7 +115,7 @@ func test_nobody_gets_stuck_going_round_a_tent() -> void:
 			var ang: float = TAU * a / 24.0
 			var start: Vector2 = Vector2.from_angle(ang) * 4.5
 			var goal: Vector2 = Vector2.from_angle(ang + PI) * r
-			var d := w.add_drifter(start)
+			var d := w.add_person(start)
 			tried += 1
 			var steps := 0
 			while d.pos.distance_to(goal) > 0.6 and steps < 900:
@@ -136,7 +136,7 @@ func test_someone_inside_a_tent_leaves_by_the_open_end() -> void:
 	var arrived := 0
 	var goals := [Vector2(-6.0, -0.5), Vector2(6.0, -0.5), Vector2(-5.0, 3.0), Vector2(0.0, -8.0)]
 	for goal in goals:
-		var d := w.add_drifter(Vector2(0.3, -0.9), 0.0)  # inside, near the back, behind the counter
+		var d := w.add_person(Vector2(0.3, -0.9), 0.0)  # inside, near the back, behind the counter
 		var steps := 0
 		while d.pos.distance_to(goal) > 0.5 and steps < 600:
 			w.walking.step(d, goal, 0.1)

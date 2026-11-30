@@ -23,7 +23,7 @@ func test_the_lift_goes_up_to_a_room_of_its_own() -> void:
 	var sc: Scenario = s[0]
 	var w: World = s[1]
 	check(w.cast.lift != null and w.cast.technician != null and w.cast.lift.twin != null, "the bank has a lift, and a technician upstairs")
-	check(w.cast.lift.kind == "lift" and w.cast.lift.twin.zone == Scenario.LIFT_ZONE and w.cast.technician.zone == Scenario.LIFT_ZONE, "the lift goes to a zone of its own")
+	check(w.cast.lift.twin.zone == Scenario.LIFT_ZONE and w.cast.technician.zone == Scenario.LIFT_ZONE, "the lift goes to a zone of its own")
 	check(w.cast.lift.pos.distance_to(sc.ecb_gate.reception) < 8.0, "it stands by the receptionist's desk")
 	check(sc.lift.centre.distance_to(sc.start) > 1000.0, "and the room is far off the map")
 	check(not w.is_active(Scenario.LIFT_ZONE), "the room sleeps until the hero comes")

@@ -4,7 +4,7 @@ class_name DroneView
 extends Node3D
 
 const MODELS := {
-	"drifter": preload("res://assets/models/zombie.glb"),
+	"person": preload("res://assets/models/builder.glb"),
 	"vendor": preload("res://assets/models/builder.glb"),
 	"banker": preload("res://assets/models/banker.glb"),
 	"commuter": preload("res://assets/models/banker.glb"),  # (passersby: someone in a suit, someone in work clothes)
@@ -48,7 +48,7 @@ func setup(d: Drone, w: World) -> DroneView:
 	world = w
 	name = ("Drone_" + d.uid).validate_node_name()
 	_outfit = Outfits.of(d, w)
-	_model = Outfits.model(_outfit, d.uid) if _outfit != "" else Look.model(MODELS[d.look if MODELS.has(d.look) else (d.kind if MODELS.has(d.kind) else "drifter")])
+	_model = Outfits.model(_outfit, d.uid) if _outfit != "" else Look.model(MODELS[d.look if MODELS.has(d.look) else (d.kind if MODELS.has(d.kind) else "person")])
 	# The models are made facing +z (the glTF way), but this view turns -z toward where the drone is going
 	# (and puts a runner's cart at -z), so the model is spun half a turn to face the way it walks.
 	_pose = Node3D.new()
@@ -207,7 +207,7 @@ func _pick_animation() -> String:
 	var walking := _speed > 0.3
 	if drone.kind == "passerby":  # (people with somewhere to be, or something to see)
 		return "gait/%s" % GAIT_OF.get(_outfit, "Stroll") if walking else "Idle"
-	if drone.kind == "runner" or drone.kind == "keeper":
+	if drone.kind == "runner":
 		return "Walk" if _speed > 0.3 else "Idle"
 	if drone.kind == "vendor":
 		var m := world.machine_of(drone)
@@ -238,9 +238,9 @@ func _caption() -> String:
 	elif drone.sheltered_in != null:
 		line = "warming up"
 	elif not wants.is_empty():
-		line = {"food": "hungry", "drink": "thirsty", "warmth": "cold", "repair": "wants to fix the stand", "restock": "needs stock", "rig": "off to buy a better rig", "haul": "making deliveries", "field": "working the land"}.get(wants[0], "")
+		line = {"food": "hungry", "drink": "thirsty", "warmth": "cold", "repair": "wants to fix the stand", "rig": "off to buy a better rig", "haul": "making deliveries", "field": "working the land"}.get(wants[0], "")
 	var head := drone.label if drone.label != "" else drone.kind
-	if drone.kind != "sage" and (drone.kind != "drifter" or drone.growth.level > 1):
+	if drone.kind != "sage" and (drone.kind != "person" or drone.growth.level > 1):
 		head += "  ·  Lv %d" % world.levels.shown(drone)
 	var job := world.profession_of(drone)  # (what they do, under their name)
 	if job != "":

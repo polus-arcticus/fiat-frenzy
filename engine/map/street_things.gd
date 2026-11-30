@@ -3,7 +3,7 @@
 ## that are lit where it hasn't mapped each lamp. Only looked at (StreetThingsBuilder), but for what a skateboard or a walker
 ## bumps into (hedges and walls are solid). Each thing belongs to the tile it stands in, as its buildings do.
 ##   lamp  bus_stop  tram_stop  stop_sign  give_way  traffic_light  crossing (a zebra across the road)  bike_stand  bench
-##   bin  recycling  organics  fountain (the town's bins and fountains too, near the market: SiteFinder.bins)
+##   bin  recycling  organics  fountain (a town's rounds reach those further out: SiteFinder.rounds)
 ##   and lines: hedge  wall  fence
 class_name StreetThings
 extends RefCounted
@@ -151,7 +151,7 @@ static func of(district: Dictionary, kerbs: Kerbs, tile_key := "") -> Dictionary
 				_add_lamp(lamps, at)
 				things.append({"kind": "lamp", "at": at, "yaw": _yaw(-n * signf(-side)), "made": true})
 	var lines: Array = []
-	var square := PackedVector2Array([owned.position, Vector2(owned.end.x, owned.position.y), owned.end, Vector2(owned.position.x, owned.end.y)])
+	var square := Geo.rect_poly(owned)
 	for l in street.lines:
 		for piece in Geometry2D.intersect_polyline_with_polygon(l.pts, square):
 			if piece.size() >= 2:

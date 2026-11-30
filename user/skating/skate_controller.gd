@@ -20,7 +20,6 @@ var hud: Hud
 
 var _board: BoardView
 var _was_third_person := false
-var _flips_seen := 0
 var _squash := 1.0
 var _kicks_seen := 0
 var _kick_t := -1.0       # time into the push being shown, or -1
@@ -58,7 +57,6 @@ func toggle() -> void:
 		player.set_third_person(true)
 		gun.set_suppressed(true)
 		_board.visible = true
-		_flips_seen = world.skating.kickflips
 		player.body.rotation.y = -PI * 0.5  # sideways on the board, the way a skater stands
 		player.body.position.y = STANDING
 		_kicks_seen = world.skating.kicks

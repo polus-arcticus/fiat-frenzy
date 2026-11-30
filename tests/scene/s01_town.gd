@@ -19,7 +19,7 @@ func run() -> void:
 	check(market.working and w.lodging.housed(market).size() == 1 and market.residence.tents == 1, "the first market is an atom as found: its tent city standing, its keeper in its one tent")
 	check(home_kinds.size() == 3 and home_kinds.has("bike_shop") and home_kinds.has("skate_shop"), "and beside it only the story's two shops (%s)" % [home_kinds])
 	check([sc.ecb_market, sc.farm_market, sc.harbour_market].all(func(c): return w.lodging.housed(c).size() == 1), "the bank's town, the farm town and the harbour town too are only their tent keepers")
-	check(w.hospitals.size() == 1 and w.ambulances.size() == 1 and w.relief_trucks.is_empty(), "the story's medical tent with its ambulance; no van")
+	check(w.hospitals.size() == 1 and w.ambulances.size() == 1, "the story's medical tent with its ambulance")
 	var towns := w.fires.filter(func(f): return f.zone != Scenario.ROUTE_ZONE)
 	check(towns.size() == 5 and w.fires.size() > towns.size() and w.bottle_depots.is_empty(), "a barrel fire for each town and one on the bank's plaza, and %d along the ways out to the towns" % (w.fires.size() - towns.size()))
 	check(w.vehicles.size() == 4 and w.transit.vehicle("tram_east").line != null and w.transit.vehicle("tram_west").line != null and w.transit.vehicle("shuttle").line != null and w.taxis.cab().line == null, "tram 11 both ways, the golf cart on its own line, and the taxi on none; no bus")
@@ -72,10 +72,10 @@ func run() -> void:
 func _views() -> int:
 	var n := 0
 	for c in game.get_children():
-		if c is DroneView or c is MachineView or c is FireView or c is ReliefView or c is HospitalView or c is AmbulanceView or c is BottleDepotView or c is WasteBinView:
+		if c is DroneView or c is MachineView or c is FireView or c is HospitalView or c is AmbulanceView or c is BottleDepotView or c is WasteBinView:
 			n += 1
 	return n
 
 
 func _things(w: World) -> int:
-	return w.drones.size() + w.machines.size() + w.fires.size() + w.relief_trucks.size() + w.hospitals.size() + w.ambulances.size() + w.bottle_depots.size() + w.bins.size()
+	return w.drones.size() + w.machines.size() + w.fires.size() + w.hospitals.size() + w.ambulances.size() + w.bottle_depots.size() + w.bins.size()

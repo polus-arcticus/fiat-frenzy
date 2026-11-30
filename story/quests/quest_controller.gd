@@ -9,7 +9,6 @@ var player: PlayerController
 var hud: Hud
 var dialogue: DialogueScreen
 var game: Node  # has `sim` (a SimLoop)
-var fade: FadeScreen
 var rides: RideController  # (the ride itself: the door, the walk, the seat)
 ## Skip the waiting in the fades and captions (tests and tools).
 var fast := false:
@@ -28,13 +27,12 @@ var _smoke := {}   # vehicle's name -> its smoke
 var _reading := ""  # whose piece is being read (a speaker): heard out, it does what their rule says
 
 
-func setup(w: World, p: PlayerController, h: Hud, d: DialogueScreen, g: Node, f: FadeScreen, r: RideController = null) -> QuestController:
+func setup(w: World, p: PlayerController, h: Hud, d: DialogueScreen, g: Node, r: RideController = null) -> QuestController:
 	world = w
 	player = p
 	hud = h
 	dialogue = d
 	game = g
-	fade = f
 	rides = r
 	name = "QuestController"
 	return self

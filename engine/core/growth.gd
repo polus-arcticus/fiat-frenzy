@@ -11,7 +11,6 @@ extends RefCounted
 const FIRST := 50.0   # dollars from level 1 to level 2
 const FACTOR := 1.5   # each level takes this many times the previous one
 const MAX_LEVEL := 10
-const MERGE := {"xp": "sum"}  # (see Merge; the level is worked out again from the experience after)
 
 var xp := 0.0
 var level := 1

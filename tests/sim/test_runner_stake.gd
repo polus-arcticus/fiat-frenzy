@@ -73,5 +73,4 @@ func test_the_stake_is_saved() -> void:
 	Snapshot.new(w2).apply(data)
 	var again := w2.drones.filter(func(d): return d.kind == "runner")[0] as Drone
 	check(is_equal_approx(again.runner.equity.share(w2.ledger.local), stake), "a save keeps the hero's share of the cart (its Runner component, through JSON)")
-	var drifter := w2.drones.filter(func(d): return d.kind == "drifter")
-	check(drifter.is_empty() or drifter[0].runner == null, "and someone who is not a runner has none")
+	check(w2.drones.all(func(d): return (d.runner != null) == (d.kind == "runner")), "and someone who is not a runner has none")

@@ -1,7 +1,9 @@
-## Probe: the atom's baseline with a park camp beside it (SiteFinder.camp, Camp.pitch with its own fire), over many dice. The
-## user's target: an expected value of zero collapses, and no real capital formed for at least a month (docs/balance.md).
-##   godot --headless --path . --script tools/probe_camp.gd -- [atoms=8] [days=60] [camp=0|1] [walk=40]
-## In summary (away from the hero), as the atom bench is; `walk` is how far the camp is from the market.
+## Probe: the atom's baseline, grown through its default workers and funded once, with or without a park camp beside it
+## (Camp.pitch with its own fire), over many dice. The user's target: an expected value of zero collapses, and no real capital
+## formed for at least a month (docs/balance.md).
+##   godot --headless --path . --script tools/probe_camp.gd -- [atoms=8] [days=60] [camp=0|1] [walk=40] [founders=N] [full]
+## In summary (away from the hero) unless `full`; `walk` is how far the camp is from the market; with `founders=N` only the
+## first N default workers come.
 extends SceneTree
 
 
@@ -25,15 +27,16 @@ func _initialize() -> void:
 	for k in atoms:
 		var w := World.new(false)
 		w.rng.seed = 1000 + k
-		Atom.seed(w, "atom", Vector2.ZERO)
+		Atom.grow(w, Atom.seed(w, "atom", Vector2.ZERO), _arg("founders", "-1").to_int())
 		if with_camp:
 			w.build_zone = "atom"
 			Camp.pitch(w, Vector2(-off * 0.6, off * 0.8), Vector2(0, -1), Camp.KEEPER_WALLET, "scrap_camp", "Camp keeper", true)
 		w.begin_play()
-		Cluster.fund(w, "atom")
-		w.build_zone = "elsewhere"
-		w.add_drifter(Vector2(9000, 0)).make_needless()
-		w.zones.active = ["elsewhere"] as Array[String]
+		Fixtures.fund(w, "atom")
+		if not OS.get_cmdline_user_args().has("full"):
+			w.build_zone = "elsewhere"
+			w.add_person(Vector2(9000, 0)).make_needless()
+			w.zones.active = ["elsewhere"] as Array[String]
 		start_money += _money(w)
 		var seen := 0
 		var down := 0

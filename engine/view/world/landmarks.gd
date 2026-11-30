@@ -138,7 +138,7 @@ static func _strip_of(st: Dictionary) -> float:
 ## The walls above `h` up to a roof of height `at(p)` along every edge of the footprint, seen from outside: a gable's ends, an
 ## arch's. `glazed`: panes with ribs, and a stone arch along the top.
 static func ends(pts: PackedVector2Array, h: float, at: Callable, walls: CityBuilder.Buf, col: Color, glazed := false) -> void:
-	var turn := signf(CityBuilder._area2(pts))
+	var turn := signf(Geo.signed_area(pts))
 	for k in pts.size():
 		var p := pts[k]
 		var q := pts[(k + 1) % pts.size()]
@@ -229,7 +229,7 @@ const PINNACLE_EVERY := 4.0  # metres between the little spires along a gothic r
 
 ## A late-gothic roof gallery: a low parapet round the eaves with small spires along it.
 static func pinnacles(pts: PackedVector2Array, h: float, walls: CityBuilder.Buf, col: Color) -> void:
-	var turn := signf(CityBuilder._area2(pts))
+	var turn := signf(Geo.signed_area(pts))
 	for k in pts.size():
 		var p := pts[k]
 		var q := pts[(k + 1) % pts.size()]
@@ -393,7 +393,7 @@ static func stepped_ends(pts: PackedVector2Array, h: float, rise: float, ridge: 
 	var c := _centroid(pts)
 	var axis := ridge.normalized() if ridge != Vector2.ZERO else _long_axis(pts)
 	var side := Vector2(-axis.y, axis.x)
-	var turn := signf(CityBuilder._area2(pts))
+	var turn := signf(Geo.signed_area(pts))
 	for k in pts.size():
 		var p := pts[k]
 		var q := pts[(k + 1) % pts.size()]

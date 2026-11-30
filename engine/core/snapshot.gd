@@ -2,8 +2,7 @@
 ## scenario makes everything that is always there (the stands, the streets, the walls), and the snapshot says what has
 ## changed since, and what has turned up (the bankers, loose bills) or gone (a bill picked up).
 ##
-## Everything is named by its uid (see World.mint), never by its place in a list, so a thing keeps its name across saves
-## and two saves can be combined (see Merge). The lists are saved as lists of uids, in their order.
+## Everything is named by its uid (see World.mint), never by its place in a list, so a thing keeps its name across saves. The lists are saved as lists of uids, in their order.
 ##
 ## It reads every script variable of the things that hold state, so a new field is saved without being listed anywhere.
 ## A thing that must not be saved (a cache, a back-pointer to the world) is simply not a value the codec can carry:
@@ -17,7 +16,7 @@
 class_name Snapshot
 extends RefCounted
 
-const VERSION := 19  # (19: farms grow a crop in stages, Machine.crop; 18: taxis, and the story's taxi at the bank's gate; 17: the story's bank town moved and is found with only its keeper; a farm town, and fires on the way; 16: workers are chosen tent by tent, Residence.queue; farmers are townspeople; 15: business levels: Rank on stands and runners, and no more coffee stop, bake shop, hostel or clothing shop kinds; 14: farm stands and their farmers; the bake shop is made of grain; 13: the meat trade is gone, the hot dog stand and burger bar; 12: runners' tiers, and the bins out on their rounds; 11:passersby, World.visitors, and the money they bring and take; 10:the letter quest rides tram 11, no bus: its flags, and the bank's gate and market moved to its stop;
+const VERSION := 20  # (20: no van, ring portals or drifters ("person"); 19: farms grow a crop in stages, Machine.crop; 18: taxis, and the story's taxi at the bank's gate; 17: the story's bank town moved and is found with only its keeper; a farm town, and fires on the way; 16: workers are chosen tent by tent, Residence.queue; farmers are townspeople; 15: business levels: Rank on stands and runners, and no more coffee stop, bake shop, hostel or clothing shop kinds; 14: farm stands and their farmers; the bake shop is made of grain; 13: the meat trade is gone, the hot dog stand and burger bar; 12: runners' tiers, and the bins out on their rounds; 11:passersby, World.visitors, and the money they bring and take; 10:the letter quest rides tram 11, no bus: its flags, and the bank's gate and market moved to its stop;
                     # 9: tram 11's cars; vehicles that go round their lines; money knows which vehicle it lies in)
                     #(3: the hero's bike is in their loadout, Drone.gear; 4: bins (WasteBin) for scrap piles, no food bank;
                     # 5: the bottle depot (Deposit) for the welfare office; 6: a runner's cart business is a component,
@@ -31,7 +30,7 @@ const DERIVED := {"Vehicle": ["line"], "Taxis": ["stands"], "Zones": ["_index", 
 	"Ledger": ["player_cash", "stake_income"], "Passersby": ["gates", "busy", "near_hero"],"Equity": ["stake"]}
 ## The world's lists of things, and the class each holds (a thing the save has and the fresh world lacks is made from it).
 const LISTS := {"drones": "Drone", "visitors": "Drone","machines": "Machine", "bins": "WasteBin", "fires": "BarrelFire",
-	"relief_trucks": "ReliefTruck", "hospitals": "Hospital", "ambulances": "Ambulance", "bills": "Bill", "heroes": "Drone",
+	"hospitals": "Hospital", "ambulances": "Ambulance", "bills": "Bill", "heroes": "Drone",
 	"bottle_depots": "BottleDepot", "vehicles": "Vehicle"}
 ## The things the world holds one of, by its field, and their class.
 const SINGLES := {"player": "Drone"}

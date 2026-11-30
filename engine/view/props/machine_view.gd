@@ -230,8 +230,7 @@ func _apply_pose() -> void:
 func _refresh_board() -> void:
 	var title := machine.display_name()
 	if not machine.working:
-		var owner_d := world.drone(machine.owner)
-		_board.text = "%s\n(wrecked) needs $%d to repair" % [title, int(machine.repair_cost + Drone.RESERVE)]
+		_board.text = "%s\n(wrecked) needs $%d to repair" % [title, int(machine.repair_needs())]
 		_board.modulate = Color(1.0, 0.8, 0.7)
 		return
 	_board.modulate = Color(1, 0.98, 0.92)

@@ -32,7 +32,7 @@ func _initialize() -> void:
 		for b in names:
 			if a == b:
 				continue
-			var d := w.add_drifter(spots[a], 0.0)
+			var d := w.add_person(spots[a], 0.0)
 			trips += 1
 			var t := 0
 			while t < 3000 and d.pos.distance_to(spots[b]) > 0.8:

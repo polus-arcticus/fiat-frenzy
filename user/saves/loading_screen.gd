@@ -122,8 +122,8 @@ func _draw_all() -> void:
 	_skyline()
 	_street()
 	var base := _skater_state(_t)
-	_crowd(base)
-	_bills_in_flight(base)
+	_crowd()
+	_bills_in_flight()
 	_skater(base)
 	_foreground_bills()
 	_letterbox(s, k, offset)
@@ -283,7 +283,7 @@ func _bill_pos(b: Dictionary, hand: Vector2, now: float) -> Vector2:
 	return pos
 
 
-func _bills_in_flight(sk: Dictionary) -> void:
+func _bills_in_flight() -> void:
 	for b in _bills:
 		var at := _t
 		var sp := _skater_state(b.at)  # a bill leaves the nozzle where the nozzle was when it was fired
@@ -304,7 +304,7 @@ func _draw_bill(pos: Vector2, rot: float, scale: float) -> void:
 	_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
-func _crowd(sk: Dictionary) -> void:
+func _crowd() -> void:
 	for p in _people:
 		var x: float = p.x * 1600.0
 		var react := clampf((_t - 2.0 - p.late) / 0.25, 0.0, 1.0)  # hands go up as the money arrives

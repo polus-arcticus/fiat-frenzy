@@ -6,14 +6,9 @@ extends RefCounted
 
 const GAIN := 0.012      # warmth a second indoors: more than night cooling (1/240 a second), so you gain on it
 
-var _w: World
 var _spaces: Array[PackedVector2Array] = []
 ## Warm vehicles: every vehicle, told by Transit.add, each as big as its kind (Vehicle.SPECS).
 var vehicles: Array[Vehicle] = []
-
-
-func _init(world: World) -> void:
-	_w = world
 
 
 ## A building people can go inside (its outline).

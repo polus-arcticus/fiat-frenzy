@@ -27,7 +27,7 @@ func _initialize() -> void:
 		rng.seed = 3
 		var rect := TileKey.rect(key).grow(-40.0)
 		for i in crowd:  # (spread over the tile, hungry and with money: they walk to the market's stalls)
-			var d := w.add_drifter(Vector2(rng.randf_range(rect.position.x, rect.end.x), rng.randf_range(rect.position.y, rect.end.y)), 20.0)
+			var d := w.add_person(Vector2(rng.randf_range(rect.position.x, rect.end.x), rng.randf_range(rect.position.y, rect.end.y)), 20.0)
 			d.bars = {"hunger": 0.3, "thirst": 0.3, "warmth": 1.0}
 		w.begin_play()
 		var spent := 0.0

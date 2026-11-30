@@ -42,7 +42,7 @@ static func of(district: Dictionary, hollow := {}) -> Kerbs:
 	var roads: Array = district.get("roads", [])
 	for ri in roads.size():
 		var r: Dictionary = roads[ri]
-		var pts := _pts(r.pts)
+		var pts := MapSites.pts(r.pts)
 		var width := float(r.w)
 		var level := str(r.get("class", "")) in LEVEL
 		var reach := [(width + SIDE_WALK) * 0.5, (width + SIDE_WALK) * 0.5]
@@ -61,7 +61,7 @@ static func of(district: Dictionary, hollow := {}) -> Kerbs:
 				k._rough.append(_quad(p - ext, q + ext, nrm, -width * 0.5, width * 0.5))
 			if not level:
 				var way := _quad(p - ext, q + ext, nrm, -width * 0.5, width * 0.5)
-				ways.append({"poly": way, "box": _box(way), "road": ri, "seg": s})
+				ways.append({"poly": way, "box": Geo.bounds(way), "road": ri, "seg": s})
 				for side in 2:
 					var sgn := 1.0 if side == 1 else -1.0
 					var band := _quad(p - ext, q + ext, nrm * sgn, width * 0.5, float(reach[side]))
@@ -78,15 +78,15 @@ static func of(district: Dictionary, hollow := {}) -> Kerbs:
 				continue
 			var dir := (pts[s + 1] - pts[s]).normalized()
 			var way := _quad(pts[s] - dir * TRACK_CLEAR, pts[s + 1] + dir * TRACK_CLEAR, Vector2(-dir.y, dir.x), -half, half)
-			ways.append({"poly": way, "box": _box(way), "road": -1, "seg": s})
+			ways.append({"poly": way, "box": Geo.bounds(way), "road": -1, "seg": s})
 	var way_cells := _index(ways.map(func(w): return w.box))
 	var walls: Array = []
 	for b in district.get("buildings", []):
 		if hollow.has(int(b.id)):
-			var poly := _pts(b.poly)
-			walls.append({"poly": poly, "box": _box(poly)})
+			var poly := MapSites.pts(b.poly)
+			walls.append({"poly": poly, "box": Geo.bounds(poly)})
 	for band in bands:
-		var box := _box(band.poly)
+		var box := Geo.bounds(band.poly)
 		var cuts: Array = []
 		for wi in _near(way_cells, box):
 			var w: Dictionary = ways[wi]
@@ -112,17 +112,17 @@ static func of(district: Dictionary, hollow := {}) -> Kerbs:
 
 
 func _reindex() -> void:
-	_boxes.assign(pieces.map(func(p): return _box(p)))
+	_boxes.assign(pieces.map(func(p): return Geo.bounds(p)))
 	_cells = _index(_boxes)
 	_edge_cells = _index(edges.map(func(e): return Rect2(e.a, Vector2.ZERO).expand(e.b)))
 	_grind_cells = _index(grindable.map(func(e): return Rect2(e.a, Vector2.ZERO).expand(e.b)))
-	_rough_cells = _index(_rough.map(func(q): return _box(q)))
+	_rough_cells = _index(_rough.map(func(q): return Geo.bounds(q)))
 
 
 ## These kerbs cut to `rect` (a tile's square), to be joined with its neighbours' (`join`). (Drawing cuts for itself: Drape.)
 func cut(rect: Rect2) -> Kerbs:
 	var k := Kerbs.new()
-	var square := PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)])
+	var square := Geo.rect_poly(rect)
 	for i in pieces.size():
 		for part in Geometry2D.intersect_polygons(pieces[i], square):
 			k.pieces.append(part)
@@ -263,15 +263,15 @@ static func _clip_all(parts: Array, cut: PackedVector2Array) -> Array:
 		if holed:
 			# The cut lies wholly inside the part, leaving a hole (clockwise), which a piece cannot have: the part is halved
 			# through the cut's middle first, so the cut is on each half's edge.
-			var box := _box(part).grow(1.0)
-			var middle := _box(cut).get_center().x
+			var box := Geo.bounds(part).grow(1.0)
+			var middle := Geo.bounds(cut).get_center().x
 			for side in [Rect2(box.position, Vector2(middle - box.position.x, box.size.y)), Rect2(middle, box.position.y, box.end.x - middle, box.size.y)]:
-				var half := PackedVector2Array([side.position, Vector2(side.end.x, side.position.y), side.end, Vector2(side.position.x, side.end.y)])
+				var half := Geo.rect_poly(side)
 				for piece in Geometry2D.intersect_polygons(part, half):
 					out.append_array(_clip_all([piece], cut))
 			continue
 		for piece in made:
-			if _area(piece) > 0.05:
+			if Geo.area(piece) > 0.05:
 				out.append(piece)
 	return out
 
@@ -289,26 +289,3 @@ static func _quad(p: Vector2, q: Vector2, side: Vector2, inner: float, outer: fl
 	if Geometry2D.is_polygon_clockwise(poly):
 		poly.reverse()
 	return poly
-
-
-static func _pts(flat: Array) -> PackedVector2Array:
-	var out := PackedVector2Array()
-	for i in range(0, flat.size() - 1, 2):
-		out.append(Vector2(flat[i], flat[i + 1]))
-	return out
-
-
-static func _box(poly: PackedVector2Array) -> Rect2:
-	var r := Rect2(poly[0], Vector2.ZERO)
-	for p in poly:
-		r = r.expand(p)
-	return r
-
-
-static func _area(poly: PackedVector2Array) -> float:
-	var s := 0.0
-	for i in poly.size():
-		var a := poly[i]
-		var b := poly[(i + 1) % poly.size()]
-		s += a.x * b.y - b.x * a.y
-	return absf(s) * 0.5

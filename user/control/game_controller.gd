@@ -3,7 +3,7 @@
 ## knows nothing of any of this; the views only read it.
 extends Node3D
 
-const DISTRICT_PATH := Scenario.DISTRICT
+const DISTRICT_PATH := StoryGround.DISTRICT
 const SIM_STEP := SimLoop.STEP
 ## What the loading picture counts through while the game is built from the title (Launch.loading); built anywhere else
 ## (tests, tools) it is built all at once, as before.
@@ -54,7 +54,6 @@ var _line_nodes: Array[Node] = []  # everything drawn or made for the lines (mad
 var taxi: TaxiController   # the hero's way with the taxi (null if the map has none)
 var farmer_talk: FarmerTalk  # asking a farmer about their crop (the story's)
 var shuttle: ShuttleView   # the golf cart at the European Central Bank's gate (null if the map has no gate)
-var fade: FadeScreen
 ## Set before the scene is added, or pass --skip-intro: starts the game at once, with the gun in hand.
 var skip_intro := false
 ## Start the story's town grown through all its default workers, as if the hero had put up every tent (`--grown`; the capture tools'
@@ -150,8 +149,8 @@ func _ready() -> void:
 		for a in args:
 			if a.begins_with("--stage="):
 				_jump_when_free(a.trim_prefix("--stage="))
-	var greens: Array = (landing as TileLanding).tiles() if landing is TileLanding else [{"key": Scenario.LAND_KEY, "district": landing.district}]
-	for t in greens:  # (a tile's greenery, each tile's own, or the story's: Scenario.load_district)
+	var greens: Array = (landing as TileLanding).tiles() if landing is TileLanding else [{"key": StoryGround.LAND_KEY, "district": landing.district}]
+	for t in greens:  # (a tile's greenery, each tile's own, or the story's: StoryGround.load_district)
 		if not t.district.get("green", {}).is_empty():
 			var dresser := DressingController.new().setup(t.key, t.district, city)
 			add_child(dresser)
@@ -409,8 +408,6 @@ func _build_screens() -> void:
 	gun_tree_screen = GunTreeScreen.new()
 	add_child(gun_tree_screen)
 	screens.register(gun_tree_screen)
-	fade = FadeScreen.new()
-	add_child(fade)
 	_build_quest_log()
 	pause = PauseScreen.new()
 	pause.has_log = true
@@ -467,7 +464,7 @@ func _build_story() -> void:
 		shuttle = ShuttleView.new().setup(cart.pos, VehicleView._yaw_of(cart.heading))
 		shuttle.follow(cart, sim)
 		add_child(shuttle)
-	quest_controller = QuestController.new().setup(world, player, hud, dialogue, self, fade, rides)
+	quest_controller = QuestController.new().setup(world, player, hud, dialogue, self, rides)
 	add_child(quest_controller)
 	farmer_talk = FarmerTalk.new().setup(world, player, hud, dialogue, interaction)
 	add_child(farmer_talk)
@@ -487,7 +484,7 @@ func _build_story() -> void:
 
 func _load_district() -> Dictionary:
 	assert(FileAccess.file_exists(DISTRICT_PATH), "missing %s: run tools/story_district.gd" % DISTRICT_PATH)
-	return Scenario.load_district(DISTRICT_PATH)
+	return StoryGround.load_district(DISTRICT_PATH)
 
 
 ## Makes the view for a drone, including one that turns up later (the bankers).

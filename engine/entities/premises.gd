@@ -1,8 +1,6 @@
 ## Premises: where a business is, who runs it, and what it is. Every business in the game is one of these: a stand, the bottle
 ## depot, a shop. `kind` is the key of everything about it in the Catalog; `trade` the line of business it is in. A stand climbs
 ## levels (Machine.rank, Levels); its kind stays what it was.
-##
-## (A class that extends this has its own MERGE table.)
 class_name Premises
 extends RefCounted
 

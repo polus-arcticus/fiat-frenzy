@@ -12,9 +12,8 @@ class_name WasteBin
 extends RefCounted
 
 ## kind -> {item, rate (a minute; a resident's, `per_head`), cap, start, label (what its heap is called over it), map (the kind
-## of street thing that is one on the map, StreetThings; "" if the map never has them), on_foot (people walk to it themselves,
-## so it must be nearer: Collecting), station (one of the atom's own, where the map has none near: World.add_bin_station),
-## far (the street things further out that give it to a runner whose rig reaches them: World.open_round)}.
+## of street thing that is one on the map, StreetThings; "" if the map never has them), station (one of the atom's own, where
+## the map has none near: World.add_bin_station), far (the street things further out that give it to a runner whose rig reaches them: World.open_round)}.
 ## point (one of the three that stand together at a litter point, one at least in every block of a tile: MapLitter), every
 ## (metres a side of the squares each of which has at least one of a kind on its own), share (what a littered one gives)}.
 ## A bin **littered** over a tile (`source` "litter") is supply on top of the town's own, and light: its `share` of its
@@ -27,7 +26,7 @@ static var KINDS := {
 	# people broke, and what kept an atom going left a block of 13 collapsing daily, its fund piling up. Cut further, people
 	# starve however hard they collect: at 60% of this rate an atom had 148 collapses in 60 days. It opens with enough for
 	# everyone short at the start: a broke medic lost the first day's race for 15.)
-	"recycling": {"item": "recyclables", "rate": 0.83, "per_head": true, "cap": 50, "start": 30, "label": "bottles", "map": "recycling", "on_foot": true, "station": true, "point": true, "share": 0.5},
+	"recycling": {"item": "recyclables", "rate": 0.83, "per_head": true, "cap": 50, "start": 30, "label": "bottles", "map": "recycling", "station": true, "point": true, "share": 0.5},
 	# (as much as the food bank gave of what leftovers stand for, flour 3.6 + sugar 3.0 + protein 0.8, and of bottled water)
 	# (further out, a public waste basket has food thrown in it too: few places map an organics bin)
 	"organics": {"item": "leftovers", "rate": 7.4, "cap": 60, "start": 20, "label": "leftovers", "map": "organics", "station": true, "far": ["organics", "bin"], "point": true, "share": 0.1},
@@ -103,15 +102,6 @@ static func far_kinds() -> Dictionary:
 	for k in ["organics", "fountain", "garbage"]:
 		if KINDS.has(k):
 			out[k] = KINDS[k].get("far", [])
-	return out
-
-
-## The kinds the map may have, as SiteFinder.bins looks for them: kind -> {point (StreetThings kind), on_foot}.
-static func map_kinds() -> Dictionary:
-	var out := {}
-	for k in KINDS:
-		if str(KINDS[k].get("map", "")) != "":
-			out[k] = {"point": KINDS[k].map, "on_foot": KINDS[k].get("on_foot", false)}
 	return out
 
 

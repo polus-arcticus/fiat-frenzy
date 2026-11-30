@@ -10,7 +10,7 @@ func _town() -> Array:
 	var city := Atom.seed(w, Zones.HOME, Vector2.ZERO)
 	var bankers: Array[Drone] = []
 	for i in 3:
-		var b := w.add_drifter(Vector2(40 + i * 3, 0), 5.0)
+		var b := w.add_person(Vector2(40 + i * 3, 0), 5.0)
 		b.look = "banker"
 		b.label = "Banker"
 		bankers.append(b)

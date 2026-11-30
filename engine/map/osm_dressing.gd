@@ -45,7 +45,7 @@ static func tile(overpass: Dictionary, tile_key: String, district: Dictionary) -
 ## The same in any frame (MapFrame: the story's Frankfurt is one of its own), cut to what the frame owns.
 static func of(overpass: Dictionary, frame: MapFrame, district: Dictionary) -> Dictionary:
 	var rect := frame.rect
-	var square := PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)])
+	var square := Geo.rect_poly(rect)
 	var areas: Array = []
 	for e in overpass.get("elements", []):
 		var tags: Dictionary = e.get("tags", {})
@@ -61,7 +61,7 @@ static func of(overpass: Dictionary, frame: MapFrame, district: Dictionary) -> D
 			rings = OsmDressing.rings(e.get("members", []), frame)
 		for ring in rings:
 			for part in Geometry2D.intersect_polygons(ring, square):
-				if absf(_area(part)) > 4.0:
+				if absf(Geo.signed_area(part)) > 4.0:
 					areas.append({"kind": kind, "poly": part})
 	areas.sort_custom(func(a, b): return _order(a.kind) < _order(b.kind))  # (drawn in this order)
 	var most := int(MOST_TREES * clampf(rect.get_area() / TILE_AREA, 1.0, MOST_TILES))
@@ -77,7 +77,7 @@ static func _order(kind: String) -> int:
 static func _trees(areas: Array, dice: String, district: Dictionary, most := MOST_TREES) -> PackedVector2Array:
 	var roads := {}  # grid cell -> [{a, b, clear}]: each street's stretches, in every cell they come near
 	for r in district.get("roads", []):
-		var pts := _flat_pts(r.pts)
+		var pts := MapSites.pts(r.pts)
 		var clear := float(r.w) * 0.5 + KERB_CLEAR
 		for k in pts.size() - 1:
 			var seg := {"a": pts[k], "b": pts[k + 1], "clear": clear}
@@ -87,8 +87,8 @@ static func _trees(areas: Array, dice: String, district: Dictionary, most := MOS
 				roads[c].append(seg)
 	var walls := {}  # grid cell -> [{poly, box}]
 	for b in district.get("buildings", []):
-		var poly := _flat_pts(b.poly)
-		var wall := {"poly": poly, "box": _box(poly)}
+		var poly := MapSites.pts(b.poly)
+		var wall := {"poly": poly, "box": Geo.bounds(poly)}
 		for c in _cells(wall.box):
 			if not walls.has(c):
 				walls[c] = []
@@ -100,8 +100,8 @@ static func _trees(areas: Array, dice: String, district: Dictionary, most := MOS
 		if not TREE_EVERY.has(a.kind):
 			continue
 		var poly: PackedVector2Array = a.poly
-		var box := _box(poly)
-		var n := mini(int(absf(_area(poly)) / float(TREE_EVERY[a.kind])), most - out.size())
+		var box := Geo.bounds(poly)
+		var n := mini(int(absf(Geo.signed_area(poly)) / float(TREE_EVERY[a.kind])), most - out.size())
 		rng.seed = hash("%s/%d" % [dice, i])
 		var tries := n * 3
 		while n > 0 and tries > 0:
@@ -198,24 +198,3 @@ static func points(geom: Array, frame: MapFrame) -> PackedVector2Array:
 	return out
 
 
-static func _flat_pts(flat: Array) -> PackedVector2Array:
-	var out := PackedVector2Array()
-	for k in range(0, flat.size() - 1, 2):
-		out.append(Vector2(flat[k], flat[k + 1]))
-	return out
-
-
-static func _box(poly: PackedVector2Array) -> Rect2:
-	var r := Rect2(poly[0], Vector2.ZERO)
-	for p in poly:
-		r = r.expand(p)
-	return r
-
-
-static func _area(poly: PackedVector2Array) -> float:
-	var s := 0.0
-	for k in poly.size():
-		var a := poly[k]
-		var b := poly[(k + 1) % poly.size()]
-		s += a.x * b.y - b.x * a.y
-	return s * 0.5

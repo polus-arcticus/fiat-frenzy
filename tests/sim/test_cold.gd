@@ -66,7 +66,7 @@ func test_the_feed_warns_as_it_gets_cold() -> void:
 
 func test_the_street_is_hardened_to_it() -> void:
 	var w := World.new()
-	var d := w.add_drifter(Vector2(500, 0), 5.0)
+	var d := w.add_person(Vector2(500, 0), 5.0)
 	d.aloof = true
 	w.clock.time = 0.3 * Clock.DAY_SECONDS
 	d.bars = Fixtures.bars(1.0, 1.0, 1.0)

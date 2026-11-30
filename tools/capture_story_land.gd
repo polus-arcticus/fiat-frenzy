@@ -1,11 +1,11 @@
-## Windowed screenshots of the story's Frankfurt with its land (Scenario.load_district): from the hero's eyes where the story
+## Windowed screenshots of the story's Frankfurt with its land (StoryGround.load_district): from the hero's eyes where the story
 ## begins, from above the park nearest the start, and from above the European Central Bank on the Main.
 ##   godot --path . --script tools/capture_story_land.gd -- <output dir>
 extends SceneTree
 
 
 func _initialize() -> void:
-	var out_dir := "/home/thdev/proto/ff3d/.godot/captures/story_land"
+	var out_dir := "res://.godot/captures/story_land"
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		out_dir = args[0]

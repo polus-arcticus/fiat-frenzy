@@ -22,9 +22,7 @@ static func of(district: Dictionary, tile_key: String, kinds: Dictionary, taken:
 	var walls := {}   # cell -> the buildings whose box reaches it
 	for b in district.get("buildings", []):
 		var poly := MapSites.pts(b.poly)
-		var box := Rect2(poly[0], Vector2.ZERO)
-		for p in poly:
-			box = box.expand(p)
+		var box := Geo.bounds(poly)
 		for x in range(floori(box.position.x / 16.0), floori(box.end.x / 16.0) + 1):
 			for y in range(floori(box.position.y / 16.0), floori(box.end.y / 16.0) + 1):
 				var c := Vector2i(x, y)
@@ -44,7 +42,7 @@ static func of(district: Dictionary, tile_key: String, kinds: Dictionary, taken:
 	for kind in kinds:
 		for p in district.get("street", {}).get("points", []):
 			if p.kind == kinds[kind].point and inner.has_point(p.at):
-				var front := _toward_street(p.at, roads)
+				var front := Geo.toward_street(p.at, roads)
 				mapped.append({"kind": kind, "at": p.at + front * OUT, "front": front})
 	var together: Array = kinds.keys().filter(func(k): return kinds[k].together)
 	if not together.is_empty():
@@ -125,17 +123,3 @@ static func _roadsides(roads: Array, open: Callable) -> Array:
 						out.append({"at": at, "front": -nrm * s})
 				t += 7.0
 	return out
-
-
-# Which way a bin at `at` is reached from: toward the nearest street.
-static func _toward_street(at: Vector2, roads: Array) -> Vector2:
-	var best := Vector2(INF, INF)
-	var best_d := INF
-	for r in roads:
-		var pts := MapSites.pts(r.pts)
-		for k in pts.size() - 1:
-			var c := Geometry2D.get_closest_point_to_segment(at, pts[k], pts[k + 1])
-			if c.distance_squared_to(at) < best_d:
-				best_d = c.distance_squared_to(at)
-				best = c
-	return (best - at).normalized() if best.is_finite() and best != at else Vector2(0, 1)

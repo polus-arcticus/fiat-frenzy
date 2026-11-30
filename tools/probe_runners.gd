@@ -18,7 +18,7 @@ func _initialize() -> void:
 	var started := {}  # drone id -> [job target, sim time it began]
 	var banker_spots := IntroController.BANKER_SPOTS
 	for k in banker_spots.size():  # the helicopter's bankers, hungry, east of the medical tent
-		var b := w.add_drifter(sc.offset_on_street(sc.wreck_pos, banker_spots[k].x, banker_spots[k].y), 12.0)
+		var b := w.add_person(sc.offset_on_street(sc.wreck_pos, banker_spots[k].x, banker_spots[k].y), 12.0)
 		b.look = "banker"
 		b.bars.hunger = 0.3
 	for t in 12000:

@@ -29,14 +29,12 @@ static func found(w: World, at: Vector2, toward_street: Vector2, zone: String) -
 
 ## Pitches a camp at `at`, its counter facing `toward_street`, with a pile of scrap beside it. Its keeper gets a tent in the
 ## zone's tent city if there is one with room; or, `with_fire`, the camp has a barrel fire of its own and its keeper lives by it
-## (a camp in a park: SiteFinder.camp, Placing). Returns the camp. Any stall that works the street's scrap is pitched the same
+## (a camp in a park: Placing). Returns the camp. Any stall that works the street's scrap is pitched the same
 ## way (`kind`: the thrift stall too, which stitches coats from it).
 static func pitch(w: World, at: Vector2, toward_street: Vector2, wallet := KEEPER_WALLET, kind := "scrap_camp", label := "Camp keeper", with_fire := false, home: Machine = null) -> Machine:
-	var keeper := w.add_vendor(kind, at, wallet, true, true)  # (open, with a few things already made)
+	var keeper := w.add_stall(kind, at, toward_street, wallet)  # (open, with a few things already made)
 	keeper.profession = label  # (what they are called: their name is their own)
 	var camp := w.machine_of(keeper)
-	camp.front = toward_street
-	keeper.pos = camp.post()
 	var along := Vector2(-toward_street.y, toward_street.x)
 	if with_fire:  # (a park camp shares the town's scrap: a pile of its own doubled what the runner hauls, and the fees he earns)
 		w.add_fire(at + along * FIRE_AT.x + toward_street * FIRE_AT.y)

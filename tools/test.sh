@@ -6,7 +6,7 @@
 #   tools/test.sh sim        just the model tests   (extra arguments go to tests/run.gd, e.g. --only=rescue; with them, one
 #                            process)
 #   tools/test.sh scene|intro
-#   tools/test.sh slow       the slow tier (test_slow_*: long simulations and the parked machinery), in shards
+#   tools/test.sh slow       the slow tier (test_slow_*: long simulations), in shards
 set -u
 cd "$(dirname "$0")/.."
 GODOT="${GODOT:-$HOME/app-port/Godot_v4.7.2-stable_linux.x86_64}"

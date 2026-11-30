@@ -9,7 +9,7 @@ func _town() -> Array:
 	for kind in ["bakery", "lemonade_stand", "tent"]:
 		stands.append(w.add_vendor(kind, Vector2(stands.size() * 5, 0), 0.0, false, false))
 	w.add_vendor("bike_shop", Vector2(40, 0), 0.0, true, true)
-	var banker := w.add_drifter(Vector2(0, 10), 5.0)
+	var banker := w.add_person(Vector2(0, 10), 5.0)
 	banker.look = "banker"
 	banker.label = "Banker"
 	w.add_player(Vector2(0, 20))
@@ -190,7 +190,7 @@ func test_a_new_quest_is_only_data() -> void:
 		],
 		"ask": ["Grain, please."], "thanks": ["Thank you."]})
 	var w := World.new()
-	var banker := w.add_drifter(Vector2(0, 10), 5.0)
+	var banker := w.add_person(Vector2(0, 10), 5.0)
 	banker.look = "banker"
 	w.add_player(Vector2.ZERO)
 	var desk := w.cast.add_receptionist(w, Vector2(50, 0))

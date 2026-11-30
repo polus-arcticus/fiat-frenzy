@@ -48,7 +48,7 @@ func test_everything_is_cells_so_every_shape_is_walked_round_the_same_way() -> v
 	var tries := 0
 	for goal in [Vector2(14, 0.2), Vector2(-14, 0.1), Vector2(4, -6), Vector2(-4, 6)]:
 		for start in [Vector2(-4, 0.2), Vector2(4, 0.1), Vector2(0, 7), Vector2(12, -3)]:
-			var d := w.add_drifter(start, 0.0)
+			var d := w.add_person(start, 0.0)
 			tries += 1
 			if _walk(w, d, goal) < 1500:
 				arrived += 1
@@ -106,7 +106,7 @@ func test_two_things_on_one_cell_keep_it_taken_until_both_are_gone() -> void:
 func test_a_walker_whose_way_is_built_over_finds_another() -> void:
 	var w := World.new()
 	w.add_fire(Vector2(0, 30))
-	var d := w.add_drifter(Vector2(-10, 0), 0.0)
+	var d := w.add_person(Vector2(-10, 0), 0.0)
 	var goal := Vector2(10, 0)
 	for i in 30:
 		w.walking.step(d, goal, 0.1)  # a few steps along the open lane

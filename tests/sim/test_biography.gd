@@ -5,8 +5,8 @@ extends TestCase
 
 func test_the_same_person_has_the_same_story() -> void:
 	var w := World.new()
-	var a := w.add_drifter(Vector2.ZERO, 5.0)
-	var b := w.add_drifter(Vector2(3, 0), 5.0)
+	var a := w.add_person(Vector2.ZERO, 5.0)
+	var b := w.add_person(Vector2(3, 0), 5.0)
 	check(Biography.of(a, w) == Biography.of(a, w), "asked twice, the same story")
 	check(Biography.of(a, w).id != Biography.of(b, w).id, "and someone else has another (%s, %s)" % [Biography.of(a, w).id, Biography.of(b, w).id])
 	check(Biography.of(a, w).here != "", "a line about what they do here")

@@ -44,25 +44,14 @@ func step(dt: float) -> void:
 	_w.zones.focus(p.zone)  # (a world of tiles: the ones round the hero in full, the rest in summary)
 
 
-## Someone goes through the hero's pockets while they are out: the cash they carry goes to a drifter nearby (or simply away, if
-## there is nobody about). Money still adds up: it moves, it isn't made or lost.
+## Someone goes through the hero's pockets while they are out: the cash they carry is gone, out of the town (`sunk`, so the
+## books still add up).
 func _mug() -> void:
 	last_mugged = _w.ledger.player_cash
 	if last_mugged <= 0.0:
 		return
 	_w.ledger.player_cash = 0.0
-	var thief: Drone = null
-	var best := INF
-	for d in _w.drones:
-		if d.kind == "drifter" and d.look == "" and d.care == "" and d.zone == _w.player.zone:
-			var dist := d.pos.distance_squared_to(_w.player.pos)
-			if dist < best:
-				best = dist
-				thief = d
-	if thief != null:
-		thief.wallet += last_mugged
-	else:
-		_w.ledger.sunk += last_mugged
+	_w.ledger.sunk += last_mugged
 	_w.events.append("t=%d you were mugged while you were out: $%.2f gone" % [_w.clock.time, last_mugged])
 
 

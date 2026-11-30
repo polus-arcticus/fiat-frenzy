@@ -5,8 +5,8 @@ extends TestCase
 
 func test_the_site_is_the_same_every_time() -> void:
 	var d := Fixtures.tile_district()
-	var a := SiteFinder.pick(d, Fixtures.tile_key())
-	var b := SiteFinder.pick(d, Fixtures.tile_key())
+	var a := SiteFinder.pick(d, Fixtures.tile_key(), Atom.LAYOUT)
+	var b := SiteFinder.pick(d, Fixtures.tile_key(), Atom.LAYOUT)
 	check(a.point == b.point and a.along == b.along and a.street != "", "the same street, the same spot: %s at %s" % [a.street, a.point])
 
 
@@ -40,7 +40,7 @@ func test_it_keeps_itself_going() -> void:
 	var landing := Fixtures.tile_landing()
 	var w := Fixtures.grown_tile(landing)
 	w.begin_play()
-	Cluster.fund(w, Fixtures.tile_key())
+	Fixtures.fund(w, Fixtures.tile_key())
 	for i in int(Clock.DAY_SECONDS) * 10:
 		w.tick(1.0)
 	var down := w.events.filter(func(e): return "collapsed" in e).size()
@@ -54,7 +54,7 @@ func test_a_save_builds_the_same_tile_again() -> void:
 	var w := Fixtures.grown_tile(landing)  # (grown in play: a fresh build of the tile is only its seed, and the save brings the rest)
 	w.add_player(landing.start)
 	w.begin_play()
-	Cluster.fund(w, Fixtures.tile_key())
+	Fixtures.fund(w, Fixtures.tile_key())
 	Fixtures.run(w, 120)
 	var data = JSON.parse_string(JSON.stringify(Snapshot.new(w).capture()))
 	var again := TileLanding.new(landing.key, Fixtures.tile_district(), landing.lat, landing.lon)
@@ -102,7 +102,7 @@ func test_the_goals_lead_from_the_keeper_to_investing_again() -> void:
 		if now.call() != "fed":
 			break
 		if i % 200 == 0:
-			Cluster.fund(w, landing.key)
+			Fixtures.fund(w, landing.key)
 		w.tick(1.0)
 		step.call()
 	var baker := w.lodging.resident(city, "bakery")

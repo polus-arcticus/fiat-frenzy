@@ -128,8 +128,7 @@ The world holds the story's scripted cast (`World.cast`, a story `Cast`) without
 - `tools/check_stages.gd`: every developer jump.
 - The story's map, from OpenStreetMap (the public Overpass API; each fetch says so first): `tools/story_map.gd` fetches its
   buildings, parts and streets and tram line 11; `tools/story_district.gd` makes `data/bahnhofsviertel.json` of them by the
-  game's own importer; `tools/story_land.gd` fetches its land (water, green, street furniture, tracks). (`osm_to_district.py`
-  is the old converter, no longer used.)
+  game's own importer; `tools/story_land.gd` fetches its land (water, green, street furniture, tracks).
 - `tools/make_tile.gd -- lat=… lon=… [days=N] [offline]`: fetch (or read from the cache) a tile, put its atom on it and run it.
 - `tools/capture_globe.gd`, `tools/capture_newgame.gd`: the landing picker, and starting a game from the title on a tile.
 - `tools/capture_tiles.gd -- <dir> keys=…`: several tiles side by side, their seams, load time and frame rate.

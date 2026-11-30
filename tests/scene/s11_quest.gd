@@ -7,7 +7,7 @@ func run() -> void:
 	var guard := 0
 	var w: World = game.world
 	# the letter: stands running and a fed banker, who asks (Q), and the tram that breaks down outside Mr. Nobody's house
-	var banker := w.add_drifter(game.scenario.start + Vector2(3, 3), 5.0)
+	var banker := w.add_person(game.scenario.start + Vector2(3, 3), 5.0)
 	banker.look = "banker"
 	banker.label = "Banker"
 	game.add_drone_view(banker)
@@ -41,7 +41,7 @@ func run() -> void:
 		w.player.bars[need] = 1.0  # (a long ride in the test's fast time, and the hero is not looking after themselves)
 	await game.quest_controller.board()
 	var broke: Vector2 = tram.line.stops[tram.line.stop_called(Scenario.TRAM_BREAKS_AT)].at
-	check(Vector2(view.kerb_point().x, view.kerb_point().z).distance_to(game.player.ground_pos()) < 1.0 and w.quests.done("rode_tram") and game.player.controls_enabled and not game.sim_paused and game.fade.alpha() == 0.0, "the ride ends at Börneplatz, and you are free to move")
+	check(Vector2(view.kerb_point().x, view.kerb_point().z).distance_to(game.player.ground_pos()) < 1.0 and w.quests.done("rode_tram") and game.player.controls_enabled and not game.sim_paused,"the ride ends at Börneplatz, and you are free to move")
 	check(tram.pos.distance_to(broke) < 0.5 and broke.distance_to(game.scenario.sage_house.door) < 60.0, "the tram stands there, a short walk from Mr. Nobody's door")
 	check(tram.state == Vehicle.State.ARRIVED and not tram.aboard and not game.player.is_seated() and not game.player.scripted, "it has stopped, the hero is off it and standing on their own feet again")
 	await tree.process_frame

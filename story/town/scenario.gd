@@ -26,9 +26,6 @@ const HOSPITAL_ALONG := -4.0
 const HOSPITAL_OFF := 11.0  # (toward the road)
 ## The station's doors onto the square, where its passersby come out and go in (Passersby): just clear of its front.
 const STATION_GATES := [Vector2(-386.0, 105.0), Vector2(-374.0, 125.0)]
-## Its paving, between the station's front and the road (x, y pairs).
-const FORECOURT_PAVING := [-446, 100, -420, 62, -394, 52, -365, 62, -342, 77, -322, 95, -304, 113, -290, 133, -278, 156, -272, 180,
-	-268, 205, -268, 235, -305, 245, -345, 180, -406, 84]
 ## The market's site (Atom.seed): the square taken as a street this wide, with its far edge this far across it, toward the station.
 const SITE_WIDTH := 8.0
 const SITE_LINE := 12.0
@@ -77,37 +74,16 @@ const ROUTE_FIRE_APART := 14.0  # two ways share a stretch: no second fire where
 ## Metres between warm places along the way from the bank to the farms: the hero's walk in an old coat before the cold takes
 ## them (Cold), and less than a camp bike covers in a bare coat-less spell.
 const ROUTE_FIRE_GAP := 300.0
-## The story's map: its buildings and streets (tools/story_district.gd, from tools/story_map.gd's extract), and its land, as
-## Overpass gave it (tools/story_land.gd).
-const DISTRICT := "res://data/bahnhofsviertel.json"
-const LAND := "res://data/raw/story_land.json"
-const LAND_KEY := "story"  # what its frame's dice are named (the trees)
-
-
-## The story's district: its buildings and streets, and, when its land has been fetched, its water (solid), its farm land, its
-## green and trees, and its street furniture, brought into the district's metres the way a tile's are (TileSource.district).
-static func load_district(path := DISTRICT, land := LAND) -> Dictionary:
-	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
-	for b in d.buildings:  # (colours are kept as HTML strings in the file: tools/story_district.gd)
-		for o in [b] + b.get("parts", []):
-			if o.has("colour"):
-				o["colour"] = Color.from_string(str(o.colour), Color.WHITE)
-	for r in d.get("routes", []):
-		if str(r.ref) == TRAM:
-			r["colour"] = TRAM_COLOUR  # (coloured along its track: RailBuilder)
-	if not d.has("squares"):
-		d["squares"] = []
-	d.squares.append({"poly": FORECOURT_PAVING.duplicate(), "surface": "paving_stones"})  # (the map has no area for it)
-	if FileAccess.file_exists(land):
-		var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(land))
-		var frame := MapFrame.of_district(d, LAND_KEY)
-		d["water"] = OsmWater.of(raw, frame, d)
-		d["green"] = OsmDressing.of(raw, frame, d)
-		d["farms"] = OsmFarms.of(raw, frame, d)
-		OsmFarms.lower_huts(d, d.farms)
-		d["street"] = StreetThings.points_in(raw, frame)
-		d["rail"] = OsmRail.of(raw, frame)  # (empty until the land is fetched again with railways in it: tools/story_land.gd)
-	return d
+## Tram line 11, both ways: a car each way, waiting at the station and at the bank's end. Each goes round: off one edge of the
+## map, on at the other. The eastbound one is the letter quest's first (`held`): it takes the hero to TRAM_BREAKS_AT, breaks
+## down outside Mr. Nobody's house, and, mended, goes on to TRAM_BANK_AT.
+const TRAM := "11"
+const TRAM_COLOUR := Color(0.80, 0.14, 0.50)  # (the story's choice: the map gives the line none)
+const TRAM_QUEST := "tram_east"
+const TRAM_BREAKS_AT := "Börneplatz"
+const TRAM_BANK_AT := "Ostbahnhof/Sonnemannstraße"
+const TRAM_WAITS := {"tram_east": "Hauptbahnhof", "tram_west": TRAM_BANK_AT}
+const TRAM_STOP_REACH := 5.0
 
 ## Who is who, by role: the story's own people ("bike_shop", "skate_shop", "sage", "doorman", "receptionist", "technician"), the
 ## market's tent keeper ("tent"), and whichever workers have come so far (WORKER_CAST: "depot", "medic", "runners" (a
@@ -149,10 +125,12 @@ var ecb_gate := {}
 var ecb_region := Rect2()  # the patch of map that is the bank's market's zone
 var lift := {}  # the lift in the plaza ({pos, facing}) and the room it goes up to ({centre, half}); empty if the map has no bank
 var roads: RoadGraph  # the streets (also the world's road graph, see build())
+var routes: StoryTransit  # the ways about town: the tram, the shuttle, the taxi, the walks to the towns
 
 
 func _init(data: Dictionary) -> void:
 	district = data
+	routes = StoryTransit.new(self)
 	roads = RoadGraph.new()
 	for r in district.roads:
 		var pts := MapSites.pts(r.pts)
@@ -167,106 +145,26 @@ func _init(data: Dictionary) -> void:
 	ecb_gate = SecurityGate.plan(ecb_stop, ecb)
 	if not ecb_gate.is_empty():  # the bank's zone: the stop, the gate, the market, the shuttle's whole way and the door, and a margin
 		var r := Rect2(ecb_stop.at, Vector2.ZERO)
-		for p in [ecb.door, ecb_gate.pad, ecb_gate.entrance, BANK_CAMP] + _town_places(BANK_SITE) + Array(ecb_gate.route):
+		for p in [ecb.door, ecb_gate.pad, ecb_gate.entrance, BANK_CAMP] + StoryGround.town_places(BANK_SITE) + Array(ecb_gate.route):
 			r = r.expand(p)
 		ecb_region = r.grow(ECB_REGION_MARGIN)
 	var farms: Array = district.get("farms", [])
 	if not farms.is_empty():
-		var places := _town_places(FARM_SITE)
+		var places := StoryGround.town_places(FARM_SITE)
 		var tent: Vector2 = places[0]
 		var r := Rect2(tent, Vector2.ZERO)
 		for p in places + farms.filter(func(f): return tent.distance_to(f.post) <= Lodging.FARM_REACH).map(func(f): return f.post):
 			r = r.expand(p)
 		farm_region = r.grow(TOWN_MARGIN)
 	if district.has("bounds") and float(district.bounds[2]) > (HARBOUR_SITE.point as Vector2).x:
-		var places := _town_places(HARBOUR_SITE)
+		var places := StoryGround.town_places(HARBOUR_SITE)
 		var r := Rect2(places[0], Vector2.ZERO)
 		for p in places + [TAXI_HARBOUR.near]:
 			r = r.expand(p)
 		harbour_region = r.grow(HARBOUR_MARGIN)
-	_clear_the_ground()
-
-
-## Where a town laid out on `site` stands: its tent city (first), and the places its workers and bins take along the street,
-## the tent row out to a hostel's worth.
-func _town_places(site: Dictionary) -> Array:
-	var out: Array = []
-	for role in ["tent"] + Atom.LAYOUT.keys():
-		var l: Array = Atom.LAYOUT[role]
-		out.append(Cluster.spot(site, l[0], l[1], l[2]))
-	var row: Array = Atom.LAYOUT.tent
-	out.append(Cluster.spot(site, row[0] + Atom.size() * 2 * Residence.TENT_WIDTH, row[1], row[2]))
-	return out
-
-
-## What the map has standing where the story needs the ground (hedges, walls, fences, trees) is taken out: across the gate's
-## frontage (the gate is the story's own barrier there, and the hero walks up to it from the tram), along the shuttle's way,
-## and where its towns stand.
-const GATE_CLEAR := Rect2(-27.0, -12.0, 54.0, 29.0)  # in the gate's frame (u, v): out to the road, and in past the barriers
-const WAY_CLEAR := 2.5                              # metres either side of the shuttle's way
-const TOWN_CLEAR := 3.0                             # metres round a town's strip of street, and round the bank town's camp
-const STAND_CLEAR := 12.0                           # metres either way round a taxi stand
-
-
-func _clear_the_ground() -> void:
-	var cuts: Array = []
-	var sites: Array = ([BANK_SITE] if ecb_region.has_area() else []) + ([FARM_SITE] if farm_region.has_area() else []) \
+	var towns: Array = ([BANK_SITE] if ecb_region.has_area() else []) + ([FARM_SITE] if farm_region.has_area() else []) \
 		+ ([HARBOUR_SITE] if harbour_region.has_area() else [])
-	for site in sites:
-		var places := _town_places(site)
-		var along: Vector2 = site.along
-		var from := 0.0
-		var to := 0.0
-		for p in places:
-			var a: float = (p - (site.point as Vector2)).dot(along)
-			from = minf(from, a)
-			to = maxf(to, a)
-		var strip := PackedVector2Array()
-		for corner in [[from - TOWN_CLEAR, float(site.width) * 0.5 - TOWN_CLEAR], [to + TOWN_CLEAR, float(site.width) * 0.5 - TOWN_CLEAR],
-				[to + TOWN_CLEAR, float(site.line) + 1.0], [from - TOWN_CLEAR, float(site.line) + 1.0]]:
-			strip.append((site.point as Vector2) + along * corner[0] + (site.out as Vector2) * corner[1])
-		cuts.append(strip)
-	if ecb_region.has_area():
-		cuts.append(Transform2D(0.0, BANK_CAMP) * PackedVector2Array([Vector2(-1, -1) * TOWN_CLEAR * 2.0, Vector2(1, -1) * TOWN_CLEAR * 2.0,
-			Vector2(1, 1) * TOWN_CLEAR * 2.0, Vector2(-1, 1) * TOWN_CLEAR * 2.0]))
-		_cut_the_banks_way(cuts)
-	if not sites.is_empty():  # (and round the taxi's stands: nothing between the pavement and the car)
-		for stand in _taxi_rows():
-			cuts.append(Transform2D(0.0, stand.near) * PackedVector2Array([Vector2(-1, -1) * STAND_CLEAR, Vector2(1, -1) * STAND_CLEAR,
-				Vector2(1, 1) * STAND_CLEAR, Vector2(-1, 1) * STAND_CLEAR]))
-	var street: Dictionary = district.get("street", {})
-	var lines: Array = street.get("lines", [])
-	for cut in cuts:
-		var left: Array = []
-		for l in lines:
-			for piece in Geometry2D.clip_polyline_with_polygon(l.pts, cut):
-				left.append({"kind": l.kind, "pts": piece})
-		lines = left
-	district = district.duplicate()  # (the story's own copy: the map as loaded stays as the map has it)
-	if street.has("lines"):
-		district["street"] = street.duplicate()
-		district.street["lines"] = lines
-	var green: Dictionary = district.get("green", {})
-	if green.has("trees"):
-		var kept := PackedVector2Array()
-		for p in green.trees:
-			if not cuts.any(func(cut): return Geometry2D.is_point_in_polygon(p, cut)):
-				kept.append(p)
-		district["green"] = green.duplicate()
-		district.green["trees"] = kept
-
-
-# The ground the gate and the shuttle need, added to `cuts`.
-func _cut_the_banks_way(cuts: Array) -> void:
-	var frontage := PackedVector2Array()
-	for corner in [GATE_CLEAR.position, Vector2(GATE_CLEAR.end.x, GATE_CLEAR.position.y), GATE_CLEAR.end, Vector2(GATE_CLEAR.position.x, GATE_CLEAR.end.y)]:
-		frontage.append(SecurityGate.world_of(ecb_gate, corner))
-	cuts.append(frontage)
-	var way := PackedVector2Array([ecb_gate.pad]) + (ecb_gate.route as PackedVector2Array) + PackedVector2Array([ecb_gate.entrance])
-	for k in way.size() - 1:
-		var d := (way[k + 1] - way[k]).normalized() * WAY_CLEAR
-		var n := Vector2(-d.y, d.x)
-		cuts.append(PackedVector2Array([way[k] - d + n, way[k + 1] + d + n, way[k + 1] + d - n, way[k] - d - n]))
+	district = StoryGround.cleared(district, towns, ecb_gate, routes.taxi_rows())
 
 
 ## The bank's end of the tram ride: the eastbound line's stop for it (TRAM_BANK_AT), and the doorman at the gate across the road.
@@ -274,17 +172,13 @@ func _plan_ecb_stop() -> Dictionary:
 	if ecb.is_empty():
 		return {}
 	for route in district.get("routes", []):
-		if str(route.ref) != TRAM or not _eastbound(route):
+		if str(route.ref) != TRAM or not StoryTransit.eastbound(route):
 			continue
 		for s in route.stops:
 			if str(s.name) == TRAM_BANK_AT:
 				var into := ECB_GATE_INTO.normalized()
 				return {"at": Vector2(s.at[0], s.at[1]), "doorman": ECB_GATE, "doorman_faces": ECB_GATE - into * 20.0}
 	return {}
-
-
-static func _eastbound(route: Dictionary) -> bool:
-	return float(route.pts[route.pts.size() - 2]) > float(route.pts[0])
 
 
 ## Which buildings get a door cut into them, for CityBuilder: {building id: {edge, t, width, height}}.
@@ -323,29 +217,20 @@ func build() -> World:
 	_add_towns(w)
 	_add_lift(w)
 	_add_plaza_fire(w)
-	_add_route_fires(w)
+	routes.add_route_fires(w)
 	start = _fore(START_ALONG, 0.0)  # across the square from the tent city: a real first walk
 	start_yaw = atan2(-dir.x, -dir.y)
-	_add_trams(w)
-	_add_taxi(w)
+	routes.add_trams(w)
+	routes.add_taxi(w)
 	for layout in [bike_shop, skate_shop, sage_house]:  # the shops and the sage's house are warm inside
 		if not layout.is_empty():
 			w.heating.add_building(layout.poly)
 	# Walkers keep out of the buildings (the shops with a door cut in them are hollow: people stand inside those)
-	var hollow := openings()
-	for bd in district.buildings:
-		if not hollow.has(int(bd.id)):
-			var outline := MapSites.pts(bd.poly)
-			_add_wall(w, outline)
+	walls_and_parks(w, district, func(outline: PackedVector2Array): _add_wall(w, outline), openings())
 	for prop in LandmarkStyles.PROPS:  # nor through a fountain
 		var ground := Landmarks.footprint(prop)
 		if not ground.is_empty():
 			w.nav.add_static("district", ground)
-	for piece in district.get("water", {}).get("pieces", []):  # nor into the Main (over its bridges, streets cut out of it)
-		_add_wall(w, piece)
-	for area in district.get("green", {}).get("areas", []):  # the parks: cold for the hero (Cold), and where a camp may go
-		if area.kind == "green":
-			w.parks.append(area.poly)
 	var regions := _town_regions()
 	for zone in regions:
 		w.zones.regions[zone] = regions[zone]
@@ -354,13 +239,8 @@ func build() -> World:
 			w.rounds.append_array(SiteFinder.rounds(district, city.zone, city.pos, WasteBin.far_kinds(), WasteBin.FAR_MOST))
 	for gate in STATION_GATES:  # the station's traffic: through its doors, across the square, to and from the tram's stops
 		w.passersby.gates.append({"zone": Zones.HOME, "at": gate, "kind": "station"})
-	for called in [TRAM_QUEST, "tram_west"]:
-		for r in district.get("routes", []):
-			if str(r.ref) != TRAM or _eastbound(r) != (called == TRAM_QUEST):
-				continue
-			for s in r.stops:
-				if str(s.name) == TRAM_WAITS[TRAM_QUEST]:
-					w.passersby.gates.append({"zone": Zones.HOME, "at": Vector2(s.at[0], s.at[1]), "kind": "stop"})
+	for at in routes.station_stops():
+		w.passersby.gates.append({"zone": Zones.HOME, "at": at, "kind": "stop"})
 	wreck_pos = _fore(WRECK_ALONG, -WRECK_OFF)  # on the square, under the arched halls
 	wreck_yaw = start_yaw + 0.5
 	gun_rest = start + dir * 3.4
@@ -386,7 +266,7 @@ func _add_wall(w: World, outline: PackedVector2Array) -> void:
 	w.nav.add_static("district", outline)
 	var regions := _town_regions()
 	for zone in regions:
-		if _bounds(outline).intersects(regions[zone]):
+		if Geo.bounds(outline).intersects(regions[zone]):
 			w.nav.add_static(zone, outline)
 
 
@@ -418,47 +298,14 @@ func _cast_now() -> Dictionary:
 	return out
 
 
-## Tram line 11, both ways, along its own tracks (the district's `routes`): a car each way, waiting at the station and at the
-## bank's end. Each goes round: off one edge of the map, on at the other. The eastbound one is the letter quest's first (`held`):
-## it takes the hero to TRAM_BREAKS_AT, breaks down outside Mr. Nobody's house, and, mended, goes on to TRAM_BANK_AT.
-const TRAM := "11"
-const TRAM_COLOUR := Color(0.80, 0.14, 0.50)  # (the story's choice: the map gives the line none)
-const TRAM_QUEST := "tram_east"
-const TRAM_BREAKS_AT := "Börneplatz"
-const TRAM_BANK_AT := "Ostbahnhof/Sonnemannstraße"
-const TRAM_WAITS := {"tram_east": "Hauptbahnhof", "tram_west": TRAM_BANK_AT}
-const TRAM_STOP_REACH := 5.0
-
-
-func _add_trams(w: World) -> void:
-	for r in district.get("routes", []):
-		if str(r.ref) != TRAM:
-			continue
-		var way := MapSites.pts(r.pts)
-		var places: Array = r.stops.map(func(s): return {"name": str(s.name), "at": Vector2(s.at[0], s.at[1])})
-		var line := Line.through(way, places, "%s %s" % [TRAM, str(r.to).get_slice(" ", 0)], TRAM_STOP_REACH, 30.0)
-		if line == null:
-			continue
-		line.number = TRAM
-		line.colour = TRAM_COLOUR
-		var called := TRAM_QUEST if _eastbound(r) else "tram_west"
-		w.transit.add_on(called, "tram", line, maxi(0, line.stop_called(TRAM_WAITS[called])))
-
-
 ## The bike shop: its owner behind a counter inside the building, facing the door. Added last, so the
-## drifters and the other vendors keep the drone numbers they always had.
+## the vendors keep the drone numbers they always had.
 func _add_bike_shop(w: World) -> void:
 	if bike_shop.is_empty():
 		return
 	var inward: Vector2 = bike_shop.inward
 	var counter: Vector2 = (bike_shop.door as Vector2) + inward * minf(bike_shop.depth * 0.55, 9.0)
-	var owner := w.add_vendor("bike_shop", counter, 800.0, true, true)
-	owner.profession = "Bike shop owner"
-	var m := w.machine_of(owner)
-	m.front = -inward  # the customers are on the door side of the counter
-	facing[m] = atan2(inward.x, inward.y)  # the yaw that faces `front`
-	owner.pos = m.post()
-	_own["bike_shop"] = owner
+	_add_shop(w, "bike_shop", "Bike shop owner", counter, inward, 800.0)
 
 
 ## The skate shop, next to the bike shop: its owner behind a counter, like the bike shop's. Added after everyone else, so no
@@ -468,13 +315,15 @@ func _add_skate_shop(w: World) -> void:
 		return
 	var inward: Vector2 = skate_shop.inward
 	var counter: Vector2 = (skate_shop.door as Vector2) + inward * minf(skate_shop.depth * 0.55, 9.0)
-	var owner := w.add_vendor("skate_shop", counter, 600.0, true, true)
-	owner.profession = "Skate shop owner"
-	var m := w.machine_of(owner)
-	m.front = -inward
-	facing[m] = atan2(inward.x, inward.y)
-	owner.pos = m.post()
-	_own["skate_shop"] = owner
+	_add_shop(w, "skate_shop", "Skate shop owner", counter, inward, 600.0)
+
+
+# A shop of the story's own, its owner behind a counter `inward` of the door: the customers are on the door side.
+func _add_shop(w: World, kind: String, called: String, counter: Vector2, inward: Vector2, wallet: float) -> void:
+	var owner := w.add_stall(kind, counter, -inward, wallet)
+	owner.profession = called
+	facing[w.machine_of(owner)] = atan2(inward.x, inward.y)  # the yaw that faces its front
+	_own[kind] = owner
 
 
 ## Mr. Nobody, standing on the pavement outside his door, looking along the street. Added last of all.
@@ -511,17 +360,7 @@ func _add_doorman(w: World) -> void:
 func _add_shuttle_and_reception(w: World) -> void:
 	if ecb_gate.is_empty():
 		return
-	# The golf cart's line, laid out by hand (SecurityGate.plan): from its pad inside the gate, round the market hall and along
-	# the plaza, to the bank's door; and back.
-	var way := PackedVector2Array([ecb_gate.pad])
-	way.append_array(PackedVector2Array(ecb_gate.route))
-	way.append(ecb_gate.entrance)
-	var line := Line.through(way, [{"at": ecb_gate.pad, "name": "the gate"}, {"at": ecb_gate.entrance, "name": "the main entrance"}], "", 1.0, 20.0, 10.0)
-	var cart := w.transit.add_on("shuttle", "cart", line) if line != null else null
-	if cart == null:
-		cart = w.transit.add("shuttle", "cart", ecb_gate.pad, ecb_gate.pad_heading)
-	cart.heading = ecb_gate.pad_heading
-	cart.prev_heading = cart.heading
+	routes.add_shuttle(w)
 	var r := w.cast.add_receptionist(w,ecb_gate.reception)
 	r.face_to = (ecb_gate.reception as Vector2) + (ecb.out as Vector2) * 20.0
 	_own["receptionist"] = r
@@ -537,8 +376,6 @@ func _add_lift(w: World) -> void:
 	var below := LIFT_ROOM_CENTRE + Vector2(0.0, LIFT_ROOM_HALF.y - 2.6)  # by the room's back wall, facing into it
 	var door_up := Portal.new((ecb_gate.reception as Vector2) + along * 6.0, out, "Lift")
 	var door_down := Portal.new(below, Vector2(0.0, -1.0), "Lift down")
-	door_up.kind = "lift"
-	door_down.kind = "lift"
 	door_up.zone = ECB_ZONE
 	door_down.zone = LIFT_ZONE
 	w.portals.add_pair(door_up, door_down)
@@ -556,9 +393,6 @@ func _add_lift(w: World) -> void:
 	w.build_zone = Zones.HOME
 	w.zones.asleep.append(LIFT_ZONE)  # the room waits, as the bank's market does, until the hero is in it
 
-
-## The market the hero finds on getting off the tram for the bank, in a zone of its own: an atom (Atom) grown through all its
-## founders at once, its stands wrecked as the first market's are, on the open ground beside the gate (a site of the story's
 
 ## The towns away from the station, as found like any: a tent city and its keeper, bins and a fire, in a zone of its own, asleep
 ## until the hero gets there. Who lives in them is the hero's to choose. The bank's keeps a place for its scrap camp beside the
@@ -581,132 +415,6 @@ func _add_town(w: World, zone: String, site: Dictionary) -> Machine:
 	return city
 
 
-## The way from the bank's gate out to the farm town, along the streets.
-func farm_way() -> PackedVector2Array:
-	if ecb_gate.is_empty() or not farm_region.has_area():
-		return PackedVector2Array()
-	var way := PackedVector2Array([ECB_GATE])  # (out of the grounds by the gate, to the road)
-	way.append_array(roads.route(ECB_GATE, _town_places(FARM_SITE)[0]))
-	return way
-
-
-## The way from the bank's gate out to the harbour town, along the streets.
-func harbour_way() -> PackedVector2Array:
-	if ecb_gate.is_empty() or not harbour_region.has_area():
-		return PackedVector2Array()
-	var way := PackedVector2Array([ECB_GATE])
-	way.append_array(roads.route(ECB_GATE, _town_places(HARBOUR_SITE)[0]))
-	return way
-
-
-## The walk from the tram's stop above the harbour down to its town: from whichever of its two platforms is the shorter way.
-func harbour_stop_way() -> PackedVector2Array:
-	var best := PackedVector2Array()
-	if not harbour_region.has_area():
-		return best
-	for r in district.get("routes", []):
-		for s in r.stops:
-			if str(r.ref) == TRAM and str(s.name) == HARBOUR_STOP:
-				var at := Vector2(s.at[0], s.at[1])
-				var way := PackedVector2Array([at])
-				way.append_array(roads.route(at, _town_places(HARBOUR_SITE)[0]))
-				if best.is_empty() or _length(way) < _length(best):
-					best = way
-	return best
-
-
-func _length(way: PackedVector2Array) -> float:
-	var total := 0.0
-	for k in way.size() - 1:
-		total += way[k].distance_to(way[k + 1])
-	return total
-
-
-## The taxi's stands on this map, the bank's first (where the taxi waits to begin with).
-func _taxi_rows() -> Array:
-	return [TAXI_BANK, TAXI_FARM] + ([TAXI_HARBOUR] if harbour_region.has_area() else [])
-
-
-## The taxi between the bank's gate and the towns further out (once the story opens the service).
-func _add_taxi(w: World) -> void:
-	if not ecb_region.has_area() or not farm_region.has_area():
-		return
-	for row in _taxi_rows():
-		var stand := _kerbside(row.near, row.side)
-		w.taxis.add_stand(row.name, stand.at, stand.sign)
-		if w.taxis.cab() == null:
-			w.transit.add(Taxis.CAB, "taxi", stand.at, (stand.along as Vector2).angle())
-
-
-## The kerb of the carriageway nearest `near`, on its side toward `side`: {at (where a car stands, in its outer lane), sign (on
-## the pavement beside it), along (the way the street runs)}.
-func _kerbside(near: Vector2, side: Vector2) -> Dictionary:
-	var best := {}
-	var best_d := INF
-	for r in district.roads:
-		if str(r.get("class", "")) == "pedestrian":
-			continue
-		var pts := MapSites.pts(r.pts)
-		for k in pts.size() - 1:
-			var on := Geometry2D.get_closest_point_to_segment(near, pts[k], pts[k + 1])
-			if near.distance_to(on) < best_d:
-				best_d = near.distance_to(on)
-				best = {"on": on, "along": (pts[k + 1] - pts[k]).normalized(), "half": float(r.w) * 0.5}
-	var out: Vector2 = (best.along as Vector2).orthogonal()
-	if out.dot(side - (best.on as Vector2)) < 0.0:
-		out = -out
-	# (In its outer lane; on a narrow street out onto the verge, far enough from the middle that turning round from there ends on
-	# the road again: Transit.u_turn.)
-	var half := float(best.half)
-	var off := maxf(half - 2.5, float(Vehicle.SPECS.taxi.uturn) - half - 2.0)
-	return {"at": best.on + out * off, "sign": best.on + out * (maxf(half, off + 1.8) + 1.0), "along": best.along}
-
-
-## Barrel fires along the ways to the farms and the harbour, and from the tram's stop down to the harbour town,
-## ROUTE_FIRE_GAP apart at most: it is a long way in the cold.
-func _add_route_fires(w: World) -> void:
-	w.build_zone = ROUTE_ZONE
-	for way in [farm_way(), harbour_way(), harbour_stop_way()]:
-		_add_fires_along(w, way)
-	w.build_zone = Zones.HOME
-
-
-func _add_fires_along(w: World, way: PackedVector2Array) -> void:
-	var since := 0.0  # metres since the last warm place (the bank town's fire, near the gate)
-	for k in way.size() - 1:
-		var length := way[k].distance_to(way[k + 1])
-		var along := (way[k + 1] - way[k]).normalized()
-		var from := 0.0
-		while since + (length - from) >= ROUTE_FIRE_GAP * 0.9:
-			from += ROUTE_FIRE_GAP * 0.9 - since
-			since = 0.0
-			var at := _beside_the_road(way[k] + along * from, along.orthogonal())
-			if w.fires.all(func(f): return f.zone != ROUTE_ZONE or f.pos.distance_to(at) > ROUTE_FIRE_APART):
-				facing[w.add_fire(at)] = 0.0
-		since += length - from
-
-
-## The nearest dry ground off the carriageways and out of the buildings, to one side or the other of `p` on a street.
-func _beside_the_road(p: Vector2, across: Vector2) -> Vector2:
-	var walls: Array = district.buildings.map(func(b): return MapSites.pts(b.poly))
-	for slide in [0.0, 12.0, -12.0, 24.0, -24.0]:  # (further along, where the way runs through a building)
-		for by in [4.0, -4.0, 6.0, -6.0, 8.0, -8.0, 10.0, -10.0]:
-			var at: Vector2 = p + across * by + across.orthogonal() * slide
-			if OsmWater.wet(district.get("water", {}), at) or walls.any(func(poly): return Geometry2D.is_point_in_polygon(at, poly)):
-				continue
-			if district.roads.all(func(r): return _off_road(at, r)):
-				return at
-	return p + across * 3.0
-
-
-func _off_road(at: Vector2, road: Dictionary) -> bool:
-	var pts := MapSites.pts(road.pts)
-	for k in pts.size() - 1:
-		if at.distance_to(Geometry2D.get_closest_point_to_segment(at, pts[k], pts[k + 1])) < float(road.w) * 0.5 + 0.6:
-			return false
-	return true
-
-
 ## A barrel fire on the plaza beside the main entrance, where the shuttle lets the hero off (see Cold). (The bank's town has its
 ## atom's own.)
 func _add_plaza_fire(w: World) -> void:
@@ -720,13 +428,6 @@ func _add_plaza_fire(w: World) -> void:
 	var at: Vector2 = (ecb_gate.entrance as Vector2) + aside * 5.0
 	facing[w.add_fire(at)] = atan2(out.x, out.y)
 	w.build_zone = Zones.HOME
-
-
-func _bounds(poly: PackedVector2Array) -> Rect2:
-	var r := Rect2(poly[0], Vector2.ZERO)
-	for p in poly:
-		r = r.expand(p)
-	return r
 
 
 func story() -> bool:

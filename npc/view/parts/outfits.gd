@@ -55,17 +55,10 @@ const TABLE := {
 		{"colours": {"jacket": "#5a5148", "tie": "#2f7d62"}, "wear": []},
 		{"colours": {"jacket": "#74787f", "tie": "#5b3f8c"}, "wear": [["tote", "#2f3542"]]}]},
 }
-## A stand's keeper dresses by the stand's kind.
-const BY_STAND := {"bakery": "bakery", "lemonade_stand": "lemonade", "thrift_stall": "thrift", "scrap_camp": "camp",
-	"skate_shop": "camp", "bike_shop": "camp", "tent": "tent", "grain_farm": "farmer", "cotton_farm": "farmer"}
-## ...and a worker still to come by their role (Workers).
-const BY_ROLE := {"bottle_depot": "attendant", "first_aid": "medic", "runner": "runner", "lemonade_stand": "lemonade",
-	"bakery": "bakery", "thrift_stall": "thrift", "scrap_camp": "camp", "farmer": "farmer", "tent": "tent"}
-
 static var _meshes := {}  # key -> ArrayMesh
 
 
-## The outfit `d` wears, or "" for someone dressed as their model comes (a drifter, the story's own).
+## The outfit `d` wears, or "" for someone dressed as their model comes (the story's own).
 static func of(d: Drone, w: World) -> String:
 	if d.look in ["walker", "tourist", "commuter"] and d.kind == "passerby":
 		return d.look
@@ -77,7 +70,7 @@ static func of(d: Drone, w: World) -> String:
 		return "attendant"
 	if d.kind == "vendor" and d.look == "":
 		var m := w.machine_of(d)
-		return BY_STAND.get(m.kind, "builder") if m != null else "builder"
+		return RoleLooks.outfit(Workers.trade_of(m.kind)) if m != null else "builder"  # (dressed by their stand's trade)
 	return ""
 
 

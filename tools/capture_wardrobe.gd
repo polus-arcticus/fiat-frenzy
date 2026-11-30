@@ -47,10 +47,10 @@ func _run() -> void:
 				seen[variant] = true
 				people.append([outfit, outfit, uid, "Idle", 0.0])
 	await _row("3_passersby", people, 0.45)
-	for gait in [["Walk", "builder"], ["Shamble", "drifter"], ["gait/Stroll", "walker"], ["gait/Brisk", "commuter"], ["gait/Wander", "tourist"]]:
+	for gait in [["Walk", "builder"], ["Shamble", "builder"],["gait/Stroll", "walker"], ["gait/Brisk", "commuter"], ["gait/Wander", "tourist"]]:
 		var frames: Array = []
 		for k in 8:
-			frames.append([gait[0].trim_prefix("gait/") if k == 0 else "", gait[1] if gait[1] != "drifter" else "builder", "g3", gait[0], k / 8.0])
+			frames.append([gait[0].trim_prefix("gait/") if k == 0 else "", gait[1], "g3", gait[0], k / 8.0])
 		await _row("4_walk_%s" % gait[0].trim_prefix("gait/").to_lower(), frames, PI * 0.5)
 	quit()
 

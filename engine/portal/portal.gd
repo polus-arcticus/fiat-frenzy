@@ -1,18 +1,17 @@
-## One end of a teleporter: an upright ring standing on the ground. Walk through it and you come out of its
-## twin, a few metres clear of it, facing away.
+## One end of a way through (the story's lift): an upright doorway on the ground. Walk into it and you come out of its twin, a
+## few metres clear of it, facing away.
 class_name Portal
 extends RefCounted
 
-const HALF_WIDTH := 1.1   # across the ring: the opening
-const HALF_DEPTH := 0.6   # through the ring: how thick the doorway is, so a fast bike can't skip over it
-const EXIT_DISTANCE := 2.5  # where you come out, in front of the ring (past its doorway, so you don't go straight back)
+const HALF_WIDTH := 1.1   # across it: the opening
+const HALF_DEPTH := 0.6   # through it: how thick the doorway is, so a fast bike can't skip over it
+const EXIT_DISTANCE := 2.5  # where you come out, in front of it (past its doorway, so you don't go straight back)
 
 var uid := ""  # see World.mint
 var zone := "district"
 var pos := Vector2.ZERO
-var normal := Vector2(0, 1)  # unit vector through the ring's opening; you come out on this side
+var normal := Vector2(0, 1)  # unit vector through the opening; you come out on this side
 var label := ""
-var kind := "ring"  # how it is drawn and what stepping through says: "ring" (a teleporter) or "lift"
 var twin: Portal = null
 
 
@@ -29,7 +28,7 @@ func contains(p: Vector2) -> bool:
 	return absf(rel.dot(normal)) < HALF_DEPTH and absf(rel.dot(across)) < HALF_WIDTH
 
 
-## Where you appear if you come out of this ring.
+## Where you appear if you come out of this end.
 func exit_point() -> Vector2:
 	return pos + normal * EXIT_DISTANCE
 

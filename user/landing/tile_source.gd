@@ -132,12 +132,7 @@ static func district(key: String, dir := CACHE) -> Dictionary:
 	var d := OsmImport.tile(raw, key)
 	if cached(key, dir, "land"):
 		var land := raw_of(key, dir, "land")
-		d["water"] = OsmWater.tile(land, key, d)
-		d["green"] = OsmDressing.tile(land, key, d)
-		d["farms"] = OsmFarms.tile(land, key, d)      # (its fields, glasshouses and allotments, and their posts)
-		OsmFarms.lower_huts(d, d.farms)
-		d["street"] = StreetThings.points(land, key)  # (its lamps, stops, signs, benches, recycling, hedges: StreetThings)
-		d["rail"] = OsmRail.tile(land, key)           # (its tracks and stations: OsmRail)
+		OsmImport.add_land(d, land, MapFrame.tile(key))
 		d["transit"] = OsmRoute.raw_in(land)         # (its routes, as they came: a world joins them up, OsmRoute.merged)
 	return d
 

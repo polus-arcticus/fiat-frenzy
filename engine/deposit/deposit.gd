@@ -10,7 +10,7 @@ class_name Deposit
 extends RefCounted
 
 ## Dollars a bottle. (It was a German PET bottle's $0.25, with four times the bottles: the same money, but the town's people
-## spent their days on an endless supply of cans, a quarter of a drifter's time. A dollar each, a quarter as many.)
+## spent their days on an endless supply of cans, a quarter of someone's time. A dollar each, a quarter as many.)
 const DEPOSIT := 1.0
 
 var _w: World

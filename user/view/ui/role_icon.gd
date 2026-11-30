@@ -1,20 +1,7 @@
 ## VIEW. The badge of a kind of worker (Workers' roles, and the tent keeper): a pictogram of what they do on a paper disc,
-## ringed in that trade's colour.
+## ringed in that trade's colour (RoleLooks).
 class_name RoleIcon
 extends Control
-
-## role -> its colour, and the item pictured for it (ItemIcon; "" for the two drawn here).
-const ROLES := {
-	"bottle_depot": {"colour": Color(0.28, 0.58, 0.36), "item": "recyclables"},
-	"first_aid": {"colour": Color(0.84, 0.24, 0.24), "item": ""},
-	"runner": {"colour": Color(0.9, 0.68, 0.14), "item": ""},
-	"lemonade_stand": {"colour": Color(0.86, 0.78, 0.18), "item": "lemonade"},
-	"bakery": {"colour": Color(0.86, 0.5, 0.2), "item": "bread"},
-	"thrift_stall": {"colour": Color(0.55, 0.36, 0.62), "item": "coat"},
-	"scrap_camp": {"colour": Color(0.55, 0.34, 0.24), "item": "skateboard"},
-	"farmer": {"colour": Color(0.42, 0.52, 0.2), "item": "grain"},
-	"tent": {"colour": Color(0.3, 0.46, 0.7), "item": "tent"},
-}
 
 var role := ""
 
@@ -24,7 +11,7 @@ func _init(role_id := "", px := 36.0) -> void:
 	custom_minimum_size = Vector2(px, px)
 	size = Vector2(px, px)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var item: String = ROLES.get(role, {}).get("item", "")
+	var item: String = RoleLooks.of(role).get("item", "")
 	if item != "":
 		var icon := ItemIcon.new(item, px * 0.68)
 		icon.position = Vector2(px, px) * 0.16
@@ -34,7 +21,7 @@ func _init(role_id := "", px := 36.0) -> void:
 
 ## The colour of `role_id`'s trade (grey for one with none).
 static func colour(role_id: String) -> Color:
-	return ROLES.get(role_id, {}).get("colour", Color(0.55, 0.55, 0.55))
+	return RoleLooks.of(role_id).get("colour", Color(0.55, 0.55, 0.55))
 
 
 func _draw() -> void:

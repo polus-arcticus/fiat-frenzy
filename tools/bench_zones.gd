@@ -19,7 +19,7 @@ func _build(n: int, mode: String) -> World:
 			zones.append(zone)
 	w.begin_play()
 	for zone in zones:
-		Cluster.fund(w, zone)
+		Fixtures.fund(w, zone)
 	if mode == "fenced":
 		w.zones.active = [zones[0]] as Array[String]
 	return w

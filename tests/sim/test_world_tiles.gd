@@ -186,7 +186,7 @@ func test_adding_a_tile_leaves_the_world_as_it_was() -> void:
 	var w := Fixtures.grown_tile(landing)
 	w.add_player(landing.start)
 	w.begin_play()
-	Cluster.fund(w, landing.key)
+	Fixtures.fund(w, landing.key)
 	Fixtures.run(w, 240)
 	var saved: Dictionary = JSON.parse_string(JSON.stringify(Snapshot.new(w).capture()))
 	var grown := Fixtures.tile_landing()

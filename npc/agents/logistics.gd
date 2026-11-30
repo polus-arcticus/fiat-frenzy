@@ -105,8 +105,6 @@ func plan(d: Drone) -> Dictionary:
 		match cls:
 			"repair":
 				job = {"for": "repair", "target": _w.machine_of(d), "item": ""}
-			"restock":
-				job = supply.restock_job(d)
 			"warmth":
 				job = supply.warmth_job(d)
 			"haul":
@@ -180,8 +178,6 @@ func _still_valid(d: Drone, job: Dictionary) -> bool:
 				return t.shelter.has_room()
 			if t is Machine and t.shelter != null:
 				return t.working and t.shelter.has_room()
-		"leave":
-			return true  # walking to the border with the next tile (see Borders)
 	return t.offers(job.item)
 
 
@@ -211,9 +207,6 @@ func complete(d: Drone, job: Dictionary) -> void:
 	if job["for"] == "collect":
 		collecting.complete(d, job)
 		return
-	if job["for"] == "leave":
-		_w.borders.cross(d, t)  # at the border: over into the next tile
-		return
 	if t is BarrelFire:
 		t.shelter.admit(d)
 		d.pos = t.shelter.berth_pos(t.pos, t.shelter.berths.size() - 1)
@@ -230,9 +223,6 @@ func complete(d: Drone, job: Dictionary) -> void:
 	t.output.move_to(d.carry, item, 1)
 	d.wallet -= price
 	pay_supplier(t, price)
-	if job["for"] == "restock":
-		_w.machine_of(d).receive(item, d.carry.take(item, 1), price)
-		return
 	d.carry.take(item, 1)  # and use it
 	if job["for"] == "rig":
 		d.runner.parts.add(item, 1)  # (toward their next level: Levels takes it from there)
@@ -245,9 +235,4 @@ func pay_supplier(s: Machine, price: float) -> void:
 	s.sold_total += 1
 	s.revenue_total += price
 	s.refresh()
-	var paid := 0.0
-	var cuts := s.equity.cuts(price)
-	for hero in cuts:
-		_w.ledger.pay(hero, cuts[hero])
-		paid += cuts[hero]
-	_w.drone(s.owner).wallet += price - paid
+	_w.drone(s.owner).wallet += _w.ledger.share_out(s.equity, price)

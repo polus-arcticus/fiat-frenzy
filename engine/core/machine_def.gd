@@ -31,10 +31,6 @@ var ladder := Ladder.new()
 ## one product at a time, the player's choice (Machine.make); what is on the shelf stays for sale. "supply": what must be made
 ## near it, units a minute, before it can be set to it: item -> units (Levels.short_supply).
 var products := {}
-## Who brings each input in: "runner" (the cart runners haul it, from a bin or from another business's shelf: Hauling) or
-## "owner" (the owner walks over and buys it, a unit at a time: Supply.restock_job). An input not named here: the runners bring
-## what the bins give, the owner buys the rest (fetched_by).
-var fetch := {}
 ## How many crafts' worth of each input it holds (one more per level). Six, so a van visit or a runner's trip goes further; more
 ## where a craft takes two goods that come on two trips (lemonade: one load of each makes a cart's worth).
 var stock_crafts := 6
@@ -73,11 +69,3 @@ func all_products() -> Array:
 func name_at(level: int) -> String:
 	var called: String = ladder.at(level, "name")
 	return called if called != "" else name
-
-
-## Who brings `raw` in: "runner" or "owner" (see `fetch`).
-func fetched_by(raw: String) -> String:
-	if fetch.has(raw):
-		return fetch[raw]
-	var def := Catalog.item(raw)
-	return "runner" if def != null and def.scavenged else "owner"

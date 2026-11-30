@@ -50,11 +50,11 @@ func _sells_to_the_town(m: Machine) -> bool:
 	return _w.zones.machines_in(m.zone).any(func(o): return o != m and o.input.caps.has(m.item))
 
 
-## Can `d` pay for a runner's load of each input the runners bring their stand? (If not, the stand will run dry: the bottles are
-## what pays for it.)
+## Can `d` pay for a runner's load of each input of their stand? (If not, the stand will run dry: the bottles are what pays
+## for it.)
 func _can_restock(d: Drone, m: Machine) -> bool:
 	for raw in m.recipe:
-		if m.fetched_by(raw) == "runner" and _w.logistics.hauling.affordable(d, raw) < Hauling.MIN_LOAD:
+		if _w.logistics.hauling.affordable(d, raw) < Hauling.MIN_LOAD:
 			return false
 	return true
 

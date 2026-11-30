@@ -2,11 +2,11 @@
 ## demands changes with Maslow's order (see Needs.demands): survival first, then its vocation.
 ##
 ## A vendor is a drone with its own machine (1:1). A runner wheels a shopping cart of the town's base inputs from its bins
-## (WasteBin) to the storefronts that are short, for a fee: its cart business is a component of its own (`runner`). A drifter
-## has no machine and is just a customer, for now. Money is a number on the drone, not an item.
+## (WasteBin) to the storefronts that are short, for a fee: its cart business is a component of its own (`runner`). Money is a
+## number on the drone, not an item.
 ##
-## A drone holds what every agent has. What only some have is a component, null on the rest, saved and merged by its own MERGE
-## table: `runner` (Runner). What people last said is the chatter's (Chatter), not theirs: nothing a save needs.
+## A drone holds what every agent has. What only some have is a component, null on the rest: `runner` (Runner). What people
+## last said is the chatter's (Chatter), not theirs: nothing a save needs.
 class_name Drone
 extends RefCounted
 
@@ -21,15 +21,12 @@ const BARS := {
 }
 const NEEDS := ["hunger", "thirst", "warmth"]  # (BARS' keys, in order: a constant, so anything may name it)
 const RESERVE := 10.0  # dollars an agent keeps back for groceries before it spends on stock, repairs or a level
-## How two saves of the same drone combine (see Merge): what each save added to these is added up; anything not listed is
-## taken from the host's save.
-const MERGE := {"wallet": "sum", "rep": "max"}
 const MAX_INSULATION := 0.9  # however many coats: the cold still gets in (a tenth as fast)
 
 var uid := ""      # who this is, for good: unique across saves, so two saves can be combined (see World.mint)
-var label := ""        # their name (World.add_drifter gives everyone a real one: Names)
+var label := ""        # their name (World.add_person gives everyone a real one: Names)
 var profession := ""   # what the story calls them, if it is not what they do (else World.profession_of works it out)
-var kind := "drifter"  # drifter, vendor, keeper or runner
+var kind := "person"  # person, vendor, runner, attendant, medic, passerby, player, or a story's own
 var look := ""         # which model to wear, if not the one for its kind (e.g. "banker")
 var wallet := 0.0
 var carry := Inventory.new()
@@ -75,7 +72,7 @@ func insulation() -> float:
 
 func _init(at := Vector2.ZERO, start_wallet := 0.0) -> void:
 	pos = at
-	wallet = start_wallet  # (World.add_drifter desyncs the bars, with the world's dice)
+	wallet = start_wallet  # (World.add_person desyncs the bars, with the world's dice)
 
 
 ## Every survival bar full.
@@ -116,7 +113,3 @@ func make_needless() -> void:
 
 func unconscious() -> bool:
 	return care != ""
-
-
-func moving() -> bool:
-	return not route.is_empty()

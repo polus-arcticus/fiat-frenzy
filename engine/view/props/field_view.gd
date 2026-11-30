@@ -59,7 +59,6 @@ func _process(delta: float) -> void:
 ## A glass house over the bed (cotton grows only under glass here): posts, rails and a roof of clear panes, walked in under.
 func _glass_over() -> void:
 	var back: Vector2 = -machine.front
-	var side := back.orthogonal()
 	var half_wide := ACROSS * APART * 0.5 + 0.35
 	var deep := ROWS * APART + 0.7
 	var mid: Vector2 = machine.pos + back * (BACK + ROWS * APART * 0.5)

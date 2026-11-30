@@ -7,8 +7,8 @@
 ## e.g. --only=rescue or --only=gun.invest). A passing test is one terse line with its time; a failing one shows its failed
 ## checks. --verbose shows every check.
 ##
-## The slow tier: methods named test_slow_* (long simulations, and the parked machinery the game does not call yet: merge,
-## dormant zones, borders) run only with --slow, and then only they do (tools/test.sh slow).
+## The slow tier: methods named test_slow_* (long simulations) run only with --slow, and then only they do
+## (tools/test.sh slow).
 ##
 ## tests/expected_checks.json holds how many checks each test makes. A test that dies partway (a script
 ## error stops a function but not the run) makes fewer, so it fails by name instead of reading as a pass.

@@ -9,7 +9,7 @@ static var _district := {}
 ## their time). Treat it as read-only.
 static func district() -> Dictionary:
 	if _district.is_empty():
-		_district = Scenario.load_district()  # (with its land: water, green, street furniture)
+		_district = StoryGround.load_district()  # (with its land: water, green, street furniture)
 	return _district
 
 
@@ -48,6 +48,19 @@ static func grown_atom(w: World, zone := "atom", at := Vector2.ZERO) -> Machine:
 	var city := Atom.seed(w, zone, at)
 	Atom.grow(w, city)
 	return city
+
+
+const FUND_OVER := 5.0  # what the hero gives an owner over their repair and reserve
+
+
+## The hero gets `zone`'s found town going: each owner is given (new money, as the gun gives it: Levels.give) what it takes to
+## repair their stand if it is wrecked, keep their reserve, and a little over. Call after World.begin_play (or before, to seed
+## it with the money).
+static func fund(w: World, zone: String) -> void:
+	for d in w.zones.drones_in(zone):
+		if d.kind == "vendor" and not d.needless:  # (a farmer lives on nothing)
+			var m := w.machine_of(d)
+			w.levels.give(d, (0.0 if m.working else m.repair_cost) + Drone.RESERVE + FUND_OVER)
 
 
 ## The tile's world, its atom grown through all its founders.
@@ -152,7 +165,7 @@ static func clinic() -> World:
 	return w
 
 
-## A business whose owner buys from another: a snack bar that makes a roll of the bakery's bread and some leftovers (no
+## A business that buys from another: a snack bar that makes a roll of the bakery's bread and some leftovers (no
 ## business in the game does, yet). Added to the Catalog by this, and taken out again by `remove_snack_bar`.
 static func add_snack_bar() -> MachineDef:
 	Catalog.add_item(ItemDef.new("roll", "food", 0.0, 0.9))
@@ -177,7 +190,7 @@ static func empty_shops(w: World) -> void:
 
 static func hungry_crowd(w: World, n: int) -> void:
 	for i in n:
-		var d := w.add_drifter(Vector2(randf_range(-10, 10), randf_range(5, 15)), 20.0)
+		var d := w.add_person(Vector2(randf_range(-10, 10), randf_range(5, 15)), 20.0)
 		d.bars = Fixtures.bars(0.2, 1.0, 1.0)
 
 

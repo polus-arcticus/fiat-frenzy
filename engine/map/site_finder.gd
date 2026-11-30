@@ -1,5 +1,5 @@
-## Where on a tile its atom goes: the same street every time, for everyone who lands there (so two players' tiles agree, and their
-## saves can be merged). The rule: a straight stretch of a quiet street, long enough for the atom's layout, with a pavement wide
+## Where on a tile its atom goes: the same street every time, for everyone who lands there (so two players' tiles agree, and a
+## save can be laid over a fresh build of one). The rule: a straight stretch of a quiet street, long enough for the atom's layout, with a pavement wide
 ## enough for stalls at the kerb and tents against the wall, none of it inside a building, and as near the tile's middle as can
 ## be. Quieter streets come first (a pedestrian street before a residential one, before a through road; never a main road).
 ## On a hill (a Landform) a site whose layout stands on ground steeper than MAX_GRADE anywhere is passed over; if every site is,
@@ -17,21 +17,21 @@ const STRAIGHT := 0.966      # a bend sharper than about 15 degrees ends a stret
 const TENT_ROW := 16.0       # metres the tent row may grow along the wall, either way from the tent city
 const EDGE := 8.0            # the layout stays this far inside the tile
 const MAX_GRADE := 0.10      # the steepest ground (rise over run) a market's stalls and tents stand on: a 10% street
-const CAMP_GRADE := 0.12     # and a camp's
 
 
-## The site for `tile_key`'s atom in `district`: {point, along, out, width, line} (see Cluster.spot), plus "street" (its name,
-## or "" for the open site). `land` is the tile's Landform (none: flat). With a `near` (where the player chose to land) it is
-## the site nearest there, a quieter street counting for NEAR_RANK metres a rank; without, the quietest nearest the middle.
+## The site on `tile_key` for `layout` ({name: StreetFrame row}, with its "tent" row; the atom's: Atom.LAYOUT) in `district`:
+## a StreetFrame site, plus "street" (its name, or "" for the open site). `land` is the tile's Landform (none: flat). With a
+## `near` (where the player chose to land) it is the site nearest there, a quieter street counting for NEAR_RANK metres a rank;
+## without, the quietest nearest the middle.
 const NEAR_RANK := 8.0
 
 
-static func pick(district: Dictionary, tile_key: String, land: Landform = null, near := Vector2.INF) -> Dictionary:
-	var best := _pick(district, tile_key, land, MAX_GRADE, near)
+static func pick(district: Dictionary, tile_key: String, layout: Dictionary, land: Landform = null, near := Vector2.INF) -> Dictionary:
+	var best := _pick(district, tile_key, layout, land, MAX_GRADE, near)
 	if best.is_empty() and land != null and not land.flat:
-		best = _pick(district, tile_key, land, INF, near)  # (nowhere level enough: the best street all the same)
+		best = _pick(district, tile_key, layout, land, INF, near)  # (nowhere level enough: the best street all the same)
 	if best.is_empty():
-		best = _open(district, tile_key, land, near)
+		best = _open(district, tile_key, layout, land, near)
 		best["street"] = ""
 	return best
 
@@ -41,11 +41,11 @@ static func pick(district: Dictionary, tile_key: String, land: Landform = null, 
 const OPEN_STEP := 16.0  # metres between the open spots tried on a hill
 
 
-static func _open(district: Dictionary, tile_key: String, land: Landform, near := Vector2.INF) -> Dictionary:
+static func _open(district: Dictionary, tile_key: String, layout: Dictionary, land: Landform, near := Vector2.INF) -> Dictionary:
 	var rect := TileKey.rect(tile_key)
 	var middle := near if near.is_finite() else rect.get_center()
 	if (land == null or land.flat) and not near.is_finite():
-		return Cluster.open_site(middle)
+		return StreetFrame.open_site(middle)
 	var inner := rect.grow(-EDGE)
 	var polys: Array[PackedVector2Array] = []
 	for b in district.buildings:
@@ -57,9 +57,9 @@ static func _open(district: Dictionary, tile_key: String, land: Landform, near :
 	while y <= inner.end.y:
 		var x := inner.position.x
 		while x <= inner.end.x:
-			var site := Cluster.open_site(Vector2(x, y))
-			if _fits(site, inner, polys, water):
-				var steep := steepest(site, land) if land != null else 0.0
+			var site := StreetFrame.open_site(Vector2(x, y))
+			if _fits(site, layout, inner, polys, water):
+				var steep := steepest(site, layout, land) if land != null else 0.0
 				# (level enough: the nearest the middle; else the least steep, which no level one ever loses to)
 				var key: float = (site.point as Vector2).distance_to(middle) if steep <= MAX_GRADE else 1.0e6 + steep * 1000.0
 				if key < best_key:
@@ -67,10 +67,10 @@ static func _open(district: Dictionary, tile_key: String, land: Landform, near :
 					best = site
 			x += OPEN_STEP
 		y += OPEN_STEP
-	return best if not best.is_empty() else Cluster.open_site(middle)
+	return best if not best.is_empty() else StreetFrame.open_site(middle)
 
 
-static func _pick(district: Dictionary, tile_key: String, land: Landform, max_grade: float, near := Vector2.INF) -> Dictionary:
+static func _pick(district: Dictionary, tile_key: String, layout: Dictionary, land: Landform, max_grade: float, near := Vector2.INF) -> Dictionary:
 	var rect := TileKey.rect(tile_key)
 	var inner := rect.grow(-EDGE)
 	var middle := rect.get_center()
@@ -90,9 +90,9 @@ static func _pick(district: Dictionary, tile_key: String, land: Landform, max_gr
 			if length < MIN_LENGTH:
 				continue
 			var site := _site(r, a, b)
-			if site.is_empty() or not _fits(site, inner, polys, water):
+			if site.is_empty() or not _fits(site, layout, inner, polys, water):
 				continue
-			if land != null and max_grade < INF and steepest(site, land) > max_grade:
+			if land != null and max_grade < INF and steepest(site, layout, land) > max_grade:
 				continue
 			var score := float(RANK[r["class"]]) * 1000.0 - (site.point as Vector2).distance_to(middle)
 			if near.is_finite():
@@ -104,57 +104,17 @@ static func _pick(district: Dictionary, tile_key: String, land: Landform, max_gr
 
 
 ## The steepest ground under a site's layout (its stalls and tents, and its tent row as far as it can grow).
-static func steepest(site: Dictionary, land: Landform) -> float:
+static func steepest(site: Dictionary, layout: Dictionary, land: Landform) -> float:
 	var most := 0.0
-	for p in _layout(site):
+	for p in _spots(site, layout):
 		most = maxf(most, land.slope_at(p))
 	return most
-
-
-## Where a tile's homeless camp goes (Camp, with its own fire): in the park nearest the market, as near the market as it can be,
-## on open ground (in the park, not in the water, not on a street, not in a building, inside the tile), its counter facing the
-## nearest street; and no further from the market than CAMP_WALK on foot (`walk`: metres along the town's streets to a point),
-## or its keeper and the runner hauling its scrap spend their day on the road and go down on the way. On a hill (`land`) no
-## steeper than CAMP_GRADE. The same every time, for everyone. {at, toward} ({} if no park is big enough and near enough).
-const MIN_PARK := 300.0     # square metres: a smaller patch of grass is not a park
-const CAMP_WALK := 90.0     # metres on foot from the market, at most (a riverside park 100 m off was a 300 m walk round)
-const CAMP_STEP := 3.0      # metres between the spots tried in a park
-const CAMP_CLEAR := 4.0     # metres a camp keeps off a street's carriageway (and its pavement)
-const CAMP_ROOM := 5.0      # metres round the camp that must be park too (its pile one side, its fire the other)
-
-
-## Where a tile's bins are (WasteBin): at the real ones on its map (StreetThings' points), for each kind, the nearest to the
-## market on foot first, at most RECYCLE_MOST of a kind and none further than RECYCLE_WALK. {bin kind: [{at, front}]} (front:
-## where the runner stands, toward the street); a kind with none near enough is left out, and the atom keeps the one it lays
-## out itself. Waste baskets are the garbage (the scrap), recycling containers the recycling (the bottles), those that take
-## food or compost the organics, drinking fountains the fountain.
-## (Further than a camp may be, CAMP_WALK: only the pick-up end of a runner's trip is far, the market's stalls are at the other.
-## Measured: the tile by the Main, its two containers a 200 m walk off, 20 days in full detail, 0 collapses, nothing built.)
-const RECYCLE_WALK := 220.0
-const RECYCLE_MOST := 3
-const PILE_OUT := 1.6       # metres in front of the container what it gathers lies
-
-
-## The recycling is walked to by whoever is short of cash, on foot, for their next meal (Collecting): it must be near, or they
-## go down on the way. (At the tile by the Main its containers, a 200 m walk off, cost 8 collapses in 20 days; the runners
-## wheel the rest on carts, the far end of a trip whose near end is the market.)
-const BOTTLE_WALK := CAMP_WALK
-
-
-## `kinds`: what to look for, {bin kind: {point (the StreetThings kind that is one), on_foot (walked to by people themselves:
-## BOTTLE_WALK, not RECYCLE_WALK)}}, which is the economy's to say (WasteBin.map_kinds).
-static func bins(district: Dictionary, tile_key: String, market: Vector2, kinds: Dictionary, walk := Callable()) -> Dictionary:
-	var out := {}
-	for kind in kinds:
-		var found := _nearest(district, tile_key, market, walk, kinds[kind].point, BOTTLE_WALK if kinds[kind].get("on_foot", false) else RECYCLE_WALK)
-		if not found.is_empty():
-			out[kind] = found
-	return out
 
 
 const ROUND_FROM := 40.0    # a round's places are at least this far from the market (nearer ones are the town's own)...
 const ROUND_REACH := 600.0  # ...and no further than anything yet reaches
 const ROUND_APART := 12.0   # and this far from each other
+const PILE_OUT := 1.6       # metres in front of a bin on the map that what it gathers lies
 
 
 ## Where more bins are to be had round a market (World.rounds): for each kind of `kinds` ({bin kind: [StreetThings kinds that
@@ -176,114 +136,10 @@ static func rounds(district: Dictionary, zone: String, market: Vector2, kinds: D
 			for p in points:
 				if p.kind not in kinds[kind] or out.any(func(o): return (o.spot as Vector2).distance_to(p.at) < ROUND_APART):
 					continue
-				var front := _toward_street(p.at, district.roads)
+				var front := Geo.toward_street(p.at, district.roads)
 				out.append({"zone": zone, "kind": kind, "spot": p.at, "at": p.at + front * PILE_OUT, "front": front, "walk": market.distance_to(p.at)})
 				break
 	return out
-
-
-## The tile's recycling containers near the market (`bins`' recycling).
-static func recycling(district: Dictionary, tile_key: String, market: Vector2, walk := Callable()) -> Array:
-	return _nearest(district, tile_key, market, walk, "recycling", BOTTLE_WALK)
-
-
-static func _nearest(district: Dictionary, tile_key: String, market: Vector2, walk: Callable, point_kind: String, reach := RECYCLE_WALK) -> Array:
-	var rect := TileKey.rect(tile_key)
-	var water: Dictionary = district.get("water", {})
-	var found: Array = []
-	for p in district.get("street", {}).get("points", []):
-		if p.kind != point_kind or not rect.has_point(p.at) or market.distance_to(p.at) > reach or OsmWater.wet(water, p.at):
-			continue  # (no walk is shorter than the straight line: the far ones are not walked out)
-		var d: float = float(walk.call(p.at)) if walk.is_valid() else market.distance_to(p.at)
-		if d <= reach:
-			var front := _toward_street(p.at, district.roads)
-			found.append({"at": p.at + front * PILE_OUT, "front": front, "walk": d})
-	found.sort_custom(func(a, b): return a.walk < b.walk or (is_equal_approx(a.walk, b.walk) and _before(a.at, b.at)))
-	return found.slice(0, RECYCLE_MOST)
-
-
-const CAMP_APART := 8.0     # metres a camp keeps from anything already standing (`taken`: the atom's stalls, its tent row)
-
-
-static func camp(district: Dictionary, tile_key: String, market: Vector2, walk := Callable(), taken: Array[Vector2] = [], land: Landform = null) -> Dictionary:
-	var parks: Array = district.get("green", {}).get("areas", []).filter(func(a): return a.kind == "green" and _area(a.poly) >= MIN_PARK)
-	if parks.is_empty():
-		return {}
-	parks.sort_custom(func(a, b): return _gap(a.poly, market) < _gap(b.poly, market))
-	var inner := TileKey.rect(tile_key).grow(-EDGE)
-	var walls: Array[PackedVector2Array] = []
-	for b in district.buildings:
-		walls.append(MapSites.pts(b.poly))
-	var water: Dictionary = district.get("water", {})
-	for park in parks:
-		var poly: PackedVector2Array = park.poly
-		var box := Rect2(poly[0], Vector2.ZERO)
-		for p in poly:
-			box = box.expand(p)
-		var spots: Array[Vector2] = []
-		var y := box.position.y
-		while y <= box.end.y:
-			var x := box.position.x
-			while x <= box.end.x:
-				spots.append(Vector2(x, y))
-				x += CAMP_STEP
-			y += CAMP_STEP
-		spots.sort_custom(func(a, b): return a.distance_squared_to(market) < b.distance_squared_to(market) or (is_equal_approx(a.distance_squared_to(market), b.distance_squared_to(market)) and _before(a, b)))
-		for at in spots:
-			if taken.any(func(p): return p.distance_to(at) < CAMP_APART + CAMP_ROOM):
-				continue
-			if _camp_fits(at, poly, inner, walls, water, district.roads) and (land == null or land.slope_at(at) <= CAMP_GRADE):
-				if walk.is_valid() and float(walk.call(at)) > CAMP_WALK:
-					break  # (the nearest spot in this park is too far round: the next park)
-				return {"at": at, "toward": _toward_street(at, district.roads)}
-	return {}
-
-
-static func _camp_fits(at: Vector2, park: PackedVector2Array, inner: Rect2, walls: Array[PackedVector2Array], water: Dictionary, roads: Array) -> bool:
-	for off in [Vector2.ZERO, Vector2(CAMP_ROOM, 0), Vector2(-CAMP_ROOM, 0), Vector2(0, CAMP_ROOM), Vector2(0, -CAMP_ROOM)]:
-		var p: Vector2 = at + off
-		if not inner.has_point(p) or not Geometry2D.is_point_in_polygon(p, park) or OsmWater.wet(water, p):
-			return false
-		for w in walls:
-			if Geometry2D.is_point_in_polygon(p, w):
-				return false
-	for r in roads:
-		var pts := MapSites.pts(r.pts)
-		for k in pts.size() - 1:
-			if Geometry2D.get_closest_point_to_segment(at, pts[k], pts[k + 1]).distance_to(at) < float(r.w) * 0.5 + CAMP_CLEAR + CAMP_ROOM:
-				return false
-	return true
-
-
-# Which way a camp at `at` faces: toward the nearest street.
-static func _toward_street(at: Vector2, roads: Array) -> Vector2:
-	var best := Vector2(INF, INF)
-	for r in roads:
-		var pts := MapSites.pts(r.pts)
-		for k in pts.size() - 1:
-			var c := Geometry2D.get_closest_point_to_segment(at, pts[k], pts[k + 1])
-			if c.distance_to(at) < best.distance_to(at):
-				best = c
-	return (best - at).normalized() if best.is_finite() and best != at else Vector2(0, 1)
-
-
-# How far `p` is from the polygon (0 inside it).
-static func _gap(poly: PackedVector2Array, p: Vector2) -> float:
-	if Geometry2D.is_point_in_polygon(p, poly):
-		return 0.0
-	var best := INF
-	for i in poly.size():
-		best = minf(best, Geometry2D.get_closest_point_to_segment(p, poly[i], poly[(i + 1) % poly.size()]).distance_to(p))
-	return best
-
-
-static func _area(poly: PackedVector2Array) -> float:
-	var s := 0.0
-	for i in poly.size():
-		var a := poly[i]
-		var b := poly[(i + 1) % poly.size()]
-		s += a.x * b.y - b.x * a.y
-	return absf(s) * 0.5
 
 
 ## The straight stretches of a street's line: [start, end] pairs, where it bends no more than STRAIGHT allows.
@@ -316,21 +172,20 @@ static func _site(r: Dictionary, a: Vector2, b: Vector2) -> Dictionary:
 	return {"point": (a + b) * 0.5, "along": dir, "out": nrm * side, "width": width, "line": line, "street": str(r.get("name", ""))}
 
 
-## Every place the atom puts something at `site`, and its tent row as far as it can grow.
-static func _layout(site: Dictionary) -> Array[Vector2]:
+## Every place `layout` puts something at `site`, and its tent row as far as it can grow.
+static func _spots(site: Dictionary, layout: Dictionary) -> Array[Vector2]:
 	var spots: Array[Vector2] = []
-	for role in Atom.LAYOUT:
-		var l: Array = Atom.LAYOUT[role]
-		spots.append(Cluster.spot(site, l[0], l[1], l[2]))
-	var tent: Array = Atom.LAYOUT.tent
+	for name in layout:
+		spots.append(StreetFrame.place(site, layout[name]))
+	var tent: Array = layout.tent
 	for shift in [-TENT_ROW, TENT_ROW]:
-		spots.append(Cluster.spot(site, float(tent[0]) + shift, tent[1], tent[2]))
+		spots.append(StreetFrame.spot(site, float(tent[0]) + shift, tent[1], tent[2]))
 	return spots
 
 
-## Is every place the atom puts something (and its tent row, as far as it can grow) inside the tile and outside the buildings?
-static func _fits(site: Dictionary, inner: Rect2, polys: Array[PackedVector2Array], water := {}) -> bool:
-	for p in _layout(site):
+## Is every place `layout` puts something (and its tent row, as far as it can grow) inside the tile and outside the buildings?
+static func _fits(site: Dictionary, layout: Dictionary, inner: Rect2, polys: Array[PackedVector2Array], water := {}) -> bool:
+	for p in _spots(site, layout):
 		if not inner.has_point(p) or OsmWater.wet(water, p):
 			return false
 		for poly in polys:

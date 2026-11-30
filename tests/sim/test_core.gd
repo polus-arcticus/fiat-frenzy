@@ -16,9 +16,6 @@ func test_inventory_and_flags() -> void:
 	check(m.output.offer["bread"] == 25, "a working one offers its output stock (half of 50)")
 	check(m.input.want["leftovers"] == 8 and m.input.caps["leftovers"] == 12, "and its input inventory wants the leftovers it has room for (it holds six crafts' worth, 12)")
 	check(not ("money" in m.output.counts) and not ("money" in m.input.counts), "money is not an item in any inventory")
-	var t := ReliefTruck.new(Vector2.ZERO)
-	check(not t.present and t.visits == 0, "the truck starts out of town")
-	check("leftovers" in ReliefTruck.GOODS and "leftovers" in Catalog.scavenged_goods(), "the truck carries leftovers, the goods the bins have too")
 
 
 func test_components() -> void:
@@ -50,8 +47,6 @@ func test_components() -> void:
 	check(not sh.has_room() and d.sheltered_in == sh, "shelter: admitting a drone fills it and tags the drone")
 	sh.release(d)
 	check(sh.has_room() and d.sheltered_in == null, "shelter: releasing frees it")
-	var rt := ReliefTruck.new(Vector2.ZERO)
-	check(rt.load_per_good >= 10 and rt.load_per_good <= 20, "the Red Cross van brings a small free load: %d of each good" % rt.load_per_good)
 
 
 func test_stacks() -> void:
@@ -74,7 +69,7 @@ func test_everything_is_born_in_the_zone_being_built() -> void:
 	check(a.zone == "district" and w.machine_of(a).zone == "district", "the default zone is the district")
 	w.build_zone = "old_town"
 	var b := w.add_vendor("bakery", Vector2(900, 0), 5.0)
-	var c := w.add_drifter(Vector2(905, 3))
+	var c := w.add_person(Vector2(905, 3))
 	check(b.zone == "old_town" and c.zone == "old_town", "people join the zone being built")
 	check(w.machine_of(b).zone == "old_town", "and a vendor's stand is in its owner's zone")
 	check(a.zone == "district", "earlier ones stay put")
@@ -83,11 +78,18 @@ func test_everything_is_born_in_the_zone_being_built() -> void:
 func _two_towns() -> World:
 	var w := World.new()
 	w.add_vendor("bakery", Vector2(0, 0), 5.0)
-	w.add_drifter(Vector2(3, 0), 20.0)
+	w.add_person(Vector2(3, 0), 20.0)
 	w.build_zone = "far"
 	w.add_vendor("bakery", Vector2(900, 0), 5.0)
-	w.add_drifter(Vector2(903, 0), 20.0)
+	w.add_person(Vector2(903, 0), 20.0)
 	return w
+
+
+# Puts `d` in another zone, at a place in it.
+func _move(w: World, d: Drone, zone: String, at: Vector2) -> void:
+	d.zone = zone
+	d.pos = at
+	w.zones.invalidate()
 
 
 func test_a_drone_only_shops_in_its_own_zone() -> void:
@@ -98,7 +100,7 @@ func test_a_drone_only_shops_in_its_own_zone() -> void:
 	var far := w.logistics.supply.best_supply(w.drones[3], "food")
 	check(near == w.machines[0], "the district drone is served by the district bakery")
 	check(far == w.machines[1], "the far drone by the far one, though nothing else differs")
-	w.zones.send(w.drones[3], "district", Vector2(3, 0))
+	_move(w, w.drones[3], "district", Vector2(3, 0))
 	check(w.logistics.supply.best_supply(w.drones[3], "food") == w.machines[0], "move zone and the choice follows")
 
 
@@ -150,7 +152,7 @@ func test_a_sleeping_zone_keeps_producing_in_jumps() -> void:
 	check(baker.bars.hunger < hunger_before and baker.pos == Vector2(900, 0), "and its people got hungry (it is summarised, see TileSummary) but have not moved")
 
 
-func test_rings_and_send_carry_people_between_zones_without_losing_money() -> void:
+func test_a_portal_carries_the_hero_between_zones_without_losing_money() -> void:
 	var w := World.new()
 	w.add_player(Vector2.ZERO, 40.0)
 	var a := Portal.new(Vector2(0, 0), Vector2(0, 1), "a")
@@ -159,11 +161,11 @@ func test_rings_and_send_carry_people_between_zones_without_losing_money() -> vo
 	w.portals.add_pair(a, b)
 	var before := w.ledger.total(w.drones, w.bills)
 	w.portals.cross(w.player, a)
-	check(w.player.zone == "far" and w.player.pos.is_equal_approx(b.exit_point()), "walking through a ring takes the hero to the twin's zone")
-	var walker := w.add_drifter(Vector2(5, 5), 12.0)
-	check(w.zones.send(walker, "far", Vector2(510, 0)) and walker.zone == "far" and walker.wallet == 12.0, "a drifter can be sent, with their money")
-	var vendor := w.add_vendor("bakery", Vector2(20, 0), 3.0)
-	check(not w.zones.send(vendor, "far", Vector2(1, 1)) and vendor.zone == "district", "but a vendor is tied to their stand")
+	check(w.player.zone == "far" and w.player.pos.is_equal_approx(b.exit_point()), "walking through a portal takes the hero to the twin's zone")
+	w.build_zone = "far"
+	w.add_person(Vector2(510, 0), 12.0)
+	w.build_zone = "district"
+	w.add_vendor("bakery", Vector2(20, 0), 3.0)
 	w.zones.follow(w.player.zone)
 	check(w.zones.active == ["far"], "the fence can follow the hero")
 	check(is_equal_approx(w.ledger.total(w.drones, w.bills), before + 12.0 + 3.0), "money is conserved across the crossing")
@@ -173,9 +175,9 @@ func test_rings_and_send_carry_people_between_zones_without_losing_money() -> vo
 
 func test_things_in_another_zone_do_not_help_you() -> void:
 	var w := World.new()
-	var a := w.add_drifter(Vector2(0, 0), 0.0)
+	var a := w.add_person(Vector2(0, 0), 0.0)
 	w.build_zone = "far"
-	var b := w.add_drifter(Vector2(1, 0), 0.0)
+	var b := w.add_person(Vector2(1, 0), 0.0)
 	var bill := Bill.new(5.0, "cash")
 	bill.zone = "far"
 	bill.loose = true
@@ -190,6 +192,6 @@ func test_searches_and_walking_see_only_their_own_zone() -> void:
 	check(w.zones.machines_in("district").size() == 1 and w.zones.machines_in("far").size() == 1, "each zone lists its own machines")
 	check(w.zones.solids_in("district").size() == 1 and w.zones.solids_in("far").size() == 1, "and its own solids: a walker is never tested against the rest of the world")
 	check(w.zones.drones_in("far").size() == 2 and w.zones.runners_in("far").is_empty(), "and its own people")
-	w.zones.send(w.drones[3], "district", Vector2(3, 0))
+	_move(w, w.drones[3], "district", Vector2(3, 0))
 	check(w.zones.drones_in("far").size() == 1 and w.zones.drones_in("district").size() == 3, "moving someone updates both lists")
 	check(w.zones.machines_in("nowhere").is_empty() and w.zones.all_zones().size() == 2, "an empty zone is just empty")

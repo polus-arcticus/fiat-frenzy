@@ -1,15 +1,13 @@
 ## A runner's business (`Drone.runner`, null for anyone else): what they haul with (their level), what is in it, what it has
 ## carried, the fees it has earned, and the heroes' stakes in it. A runner is a business like a stand: the hero can invest in
-## it (see Gun) and takes their share of every fee (see Hauling). Held by the runner, saved and merged with them, by its own
-## MERGE table.
+## it (see Gun) and takes their share of every fee (see Hauling). Held by the runner and saved with
+## them.
 ##
 ## It climbs levels as any business does (LADDER, Levels): saved up, it pays the level's price, and then fetches the level's
 ## materials itself (the bike from a camp set to make them: Hauling.rig_job). The next levels in mind: a moped, a tuk tuk, a
 ## delivery vehicle.
 class_name Runner
 extends RefCounted
-
-const MERGE := {"delivered_total": "sum", "deliveries": "sum", "fees_earned": "sum"}
 
 ## A hauler's levels. Stats: the speed they go (metres a second), the units they hold, how far from the market they reach for
 ## bins beyond walking (World.open_round; 0: the town's own only), and how far from a stall a business they can keep it supplied

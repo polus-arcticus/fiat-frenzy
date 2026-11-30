@@ -95,12 +95,12 @@ func refresh(w: World, city: Machine) -> void:
 		_news.text = "Full for its level."
 	var statuses := people.map(func(d): return "care" if d.care != "" else ("home" if d.sheltered_in == city.shelter else "out"))
 	var price := lodging.next_tent_cost(city)
-	var shown := "%s|%s|%s|%d|%d|%s|%s" % [people.map(func(d): return d.uid), statuses, queue, free, room, selected, w.ledger.player_cash < price]
+	var shown := "%s|%s|%s|%d|%d|%s|%s" % [people.map(func(d): return d.uid), statuses, queue, free, room, selected, w.commerce.can_afford_tent(city)]
 	if shown != _shown:
 		_shown = shown
 		_fill(people, statuses, queue, free, room, price)
 	if _countdown != null:
-		_countdown.text = "in about %d s" % ceili(Lodging.ARRIVE_EVERY - float(lodging.waiting.get(city.uid, 0.0))) if city.working else "when it is mended"
+		_countdown.text = "in about %d s" % ceili(lodging.next_arrival_in(city)) if city.working else "when it is mended"
 	_warm.disabled = not city.working
 	picker.refresh(w, city)
 
@@ -127,7 +127,7 @@ func _fill(people: Array, statuses: Array, queue: Array, free: int, room: int, p
 		var slot := _slot("Slot_waiting_%d" % k, Color(Ui.INK, 0.3), false, Color(0.85, 0.83, 0.79))
 		slot.disabled = true
 		slot.tooltip_text = "%s: on the way" % Workers.row(role).title
-		_face(slot, Outfits.BY_ROLE.get(role, "builder"), "", role, true)
+		_face(slot, RoleLooks.outfit(role), "", role, true)
 		_line(slot, str(Workers.row(role).title), 14, 84.0, 0.7)
 		_line(slot, "waiting for arrival", 12, 102.0, 0.7)
 		if k == 0:
@@ -137,7 +137,7 @@ func _fill(people: Array, statuses: Array, queue: Array, free: int, room: int, p
 		slot.disabled = true
 		_line(slot, "empty tent", 13, 56.0, 0.55)
 	for k in room:
-		var short := _w.ledger.player_cash < price
+		var short := not _w.commerce.can_afford_tent(_city)
 		var slot := _slot("Slot_open_%d" % k, Color(0.2, 0.5, 0.25, 0.45 if short else 1.0), false, Color(0.93, 0.95, 0.86))
 		slot.tooltip_text = "Put up a tent ($%.0f) and choose who comes" % price
 		slot.pressed.connect(func():

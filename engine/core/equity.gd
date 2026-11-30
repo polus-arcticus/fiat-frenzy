@@ -10,7 +10,6 @@ class_name Equity
 extends RefCounted
 
 const START_VALUE := 50.0  # what a business of level 1 is worth
-const MERGE := {"stakes": "sum"}  # each save's heroes keep what they bought (see Merge, which also enforces the cap after)
 
 var stakes := {}  # hero uid -> their share of the takings
 

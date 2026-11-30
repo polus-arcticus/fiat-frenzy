@@ -83,16 +83,16 @@ func test_the_model_rolls_only_its_own_dice() -> void:
 func test_a_tile_seeds_the_same_way_whatever_was_built_before_it() -> void:
 	var one := World.new()
 	one.build_zone = "16/34312/22237"
-	var a := one.add_drifter(Vector2.ZERO, 5.0)
+	var a := one.add_person(Vector2.ZERO, 5.0)
 	var two := World.new()
 	two.build_zone = "elsewhere"
-	two.add_drifter(Vector2.ZERO, 5.0)
+	two.add_person(Vector2.ZERO, 5.0)
 	two.build_zone = "16/34312/22237"
-	var b := two.add_drifter(Vector2.ZERO, 5.0)
+	var b := two.add_person(Vector2.ZERO, 5.0)
 	check(a.uid == b.uid and a.uid == "16/34312/22237#0", "the first drifter of a tile has the same name in both worlds (%s)" % a.uid)
 	check(a.bars == b.bars and a.heading == b.heading, "and rolled the same bars and heading")
 	one.begin_play()
-	var c := one.add_drifter(Vector2.ZERO)
+	var c := one.add_person(Vector2.ZERO)
 	check(c.uid.begins_with(one.author + "/"), "after building, newcomers are named after the save's author (%s)" % c.uid)
 
 
@@ -107,16 +107,12 @@ func test_the_engine_runs_without_the_hero_or_the_story() -> void:
 	check(theirs.is_empty(), "and every system that takes a turn is the engine's or the people's (%s)" % [theirs.map(func(s): return s.get_script().resource_path)])
 	Fixtures.grown_atom(w)
 	w.begin_play()
-	Cluster.fund(w, "atom")
+	Fixtures.fund(w, "atom")
 	for i in 120:
 		w.tick(1.0)
 	check(Fixtures.sold(w, "atom") > 0 and is_equal_approx(w.total_money(), w.ledger.printed), "an atom trades on it, the money accounted for (%d sold in two minutes)" % Fixtures.sold(w, "atom"))
 	var data: Dictionary = JSON.parse_string(JSON.stringify(Snapshot.new(w).capture()))
 	check(not data.systems.has("gun") and data.systems.has("lodging"), "and it saves only what it has")
-
-
-func test_every_script_is_in_one_of_the_four_spaces() -> void:
-	check(_all().size() > 140, "the spaces hold the scripts (%d)" % _all().size())
 
 
 ## The three concerns, across the spaces: building the world from the map (the map's model and the city's views), the economy
@@ -125,14 +121,11 @@ func test_every_script_is_in_one_of_the_four_spaces() -> void:
 ## landings and the tile's atom). Shared ground both may name: the road graph, footprints, tiles, navigation, walking, zones,
 ## the clock and names; and for views, Ground (the height of the street's surface, that every view stands its things on).
 const WORLD_DIRS := ["res://engine/map/", "res://engine/view/world/"]
-const ECONOMY_DIRS := ["res://engine/entities/", "res://engine/deposit/", "res://engine/salvage/", "res://engine/lodging/", "res://engine/relief/", "res://npc/agents/", "res://npc/medical/"]
-const ECONOMY_CORE := ["Equity", "Catalog", "Cluster", "Atom", "Stacks", "Shelter", "Growth", "MachineDef", "ItemDef", "Inventory", "Pricing", "Wealth", "Levels", "Ladder", "LevelDef", "Rank", "Heating", "Ledger", "TileSummary"]
+const ECONOMY_DIRS := ["res://engine/entities/", "res://engine/deposit/", "res://engine/salvage/", "res://engine/lodging/", "res://npc/agents/", "res://npc/medical/"]
+const ECONOMY_CORE := ["Equity", "Catalog", "Atom", "Stacks", "Shelter", "Growth", "MachineDef", "ItemDef", "Inventory", "Pricing", "Wealth", "Levels", "Ladder", "LevelDef", "Rank", "Heating", "Ledger", "TileSummary"]
 const SHARED := ["Ground"]
 ## Where they still meet, to be undone (docs/review.md): each "file uses Class".
-const CONCERN_DEBT := [
-	"engine/map/site_finder.gd uses Cluster",  # (its street site is laid out by the atom's LAYOUT: the atom should be handed the site)
-	"engine/map/site_finder.gd uses Atom",
-]
+const CONCERN_DEBT := []
 
 
 func _classes_in(dirs: Array) -> Dictionary:

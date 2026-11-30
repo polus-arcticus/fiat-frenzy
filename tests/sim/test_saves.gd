@@ -20,7 +20,7 @@ func _started() -> World:
 	w.add_player(sc.start, 25.0)
 	for i in 600:
 		w.tick(0.1)
-	var d := w.add_drifter(sc.start + Vector2(2, 2), 12.0)  # one who turns up later, as the bankers do
+	var d := w.add_person(sc.start + Vector2(2, 2), 12.0)  # one who turns up later, as the bankers do
 	d.label = "Latecomer"
 	w.bills.append(Bill.new(5.0, "cash"))
 	w.quests.flags["met"] = true
@@ -66,7 +66,7 @@ func test_someone_in_a_tent_bed_is_still_in_it_after_loading() -> void:
 	var make := func() -> World:
 		var w := World.new()
 		w.add_vendor("tent", Vector2(0, 0), 5.0, true, true)
-		w.add_drifter(Vector2(3, 0), 5.0)
+		w.add_person(Vector2(3, 0), 5.0)
 		return w
 	var w: World = make.call()
 	var tent: Machine = w.machines[0]

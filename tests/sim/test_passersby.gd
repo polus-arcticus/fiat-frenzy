@@ -10,7 +10,7 @@ const TO := Vector2(45, 8)
 func _town() -> World:
 	var w := World.new()
 	Fixtures.grown_atom(w)
-	Cluster.fund(w, "atom")
+	Fixtures.fund(w, "atom")
 	w.begin_play()
 	for m in w.machines:
 		m.working = true

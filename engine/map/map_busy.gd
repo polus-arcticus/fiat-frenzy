@@ -23,14 +23,14 @@ static func of(district: Dictionary, tile_key: String) -> Dictionary:
 	var square := TileKey.rect(tile_key)
 	var floor_area := 0.0
 	for b in district.get("buildings", []):
-		floor_area += _area(MapSites.pts(b.poly)) * maxf(1.0, float(b.get("levels", 1)))
+		floor_area += Geo.area(MapSites.pts(b.poly)) * maxf(1.0, float(b.get("levels", 1)))
 	var pedestrian := 0.0
 	var gates: Array = []
 	var ends: Array = []  # [rank, at]: where a street crosses the tile's edge
 	for r in district.get("roads", []):
 		var pts := MapSites.pts(r.pts)
 		for k in pts.size() - 1:
-			var inside := Geometry2D.intersect_polyline_with_polygon(PackedVector2Array([pts[k], pts[k + 1]]), _polygon(square.grow(-6.0)))
+			var inside := Geometry2D.intersect_polyline_with_polygon(PackedVector2Array([pts[k], pts[k + 1]]), Geo.rect_poly(square.grow(-6.0)))
 			for piece in inside:
 				if str(r.get("class", "")) == "pedestrian":
 					pedestrian += piece[0].distance_to(piece[piece.size() - 1])
@@ -66,16 +66,3 @@ static func of(district: Dictionary, tile_key: String) -> Dictionary:
 
 static func _apart(seen: Array, at: Vector2) -> bool:
 	return not seen.any(func(p): return (p as Vector2).distance_to(at) < GATES_APART)
-
-
-static func _polygon(r: Rect2) -> PackedVector2Array:
-	return PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
-
-
-static func _area(poly: PackedVector2Array) -> float:
-	var s := 0.0
-	for i in poly.size():
-		var a := poly[i]
-		var b := poly[(i + 1) % poly.size()]
-		s += a.x * b.y - b.x * a.y
-	return absf(s) * 0.5

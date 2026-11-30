@@ -5,8 +5,6 @@
 class_name BottleDepot
 extends Premises
 
-const MERGE := {"paid_out": "sum", "taken_in": "sum"}  # (see Merge)
-
 var paid_out := 0.0  # dollars paid in deposits, all told
 var taken_in := 0    # bottles taken in, all told
 

@@ -12,9 +12,9 @@ func test_everyone_is_dressed_for_what_they_do() -> void:
 	var wanted := {"tent": "tent", "bottle_depot": "attendant", "first_aid": "medic", "runner": "runner", "lemonade_stand": "lemonade",
 		"bakery": "bakery", "thrift_stall": "thrift", "scrap_camp": "camp"}
 	check(worn.keys().all(func(r): return worn[r] == wanted.get(r)) and worn.size() == wanted.size(), "the atom's eight, each in their trade's clothes: %s" % [worn])
-	check(wanted.keys().all(func(r): return Outfits.BY_ROLE[r] == wanted[r]), "and the same on the tent screen before they come")
-	var drifter := w.add_drifter(Vector2.ZERO)
-	check(Outfits.of(drifter, w) == "", "someone out of work is as their model comes")
+	check(wanted.keys().all(func(r): return RoleLooks.outfit(r) == wanted[r]), "and the same on the tent screen before they come")
+	var idle := w.add_person(Vector2.ZERO)
+	check(Outfits.of(idle, w) == "" and DroneView.MODELS.has(idle.kind), "someone out of work is as their model comes")
 	check(Passersby.LOOKS.all(func(look): return Outfits.TABLE.has(look) and DroneView.GAIT_OF.has(look) and Gaits.TABLE.has(DroneView.GAIT_OF[look])), "every kind of passerby has clothes and a walk")
 
 

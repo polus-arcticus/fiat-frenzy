@@ -1,20 +1,19 @@
 ## Zones fence the town into patches that run separately, so the sim can grow without every system looking at
-## everyone. Each drone, machine, bin, fire, hospital, relief van, bill and ring belongs to one zone, and the
+## everyone. Each drone, machine, bin, fire, hospital, bill and portal belongs to one zone, and the
 ## systems only look at what is in the asker's own zone.
 ##
 ## `active` says which zones run in full detail (empty: all of them, the default, so a small town just works).
 ## A zone that is not active is dormant: it runs in summary at a coarse step (see TileSummary): nobody walks or talks, but
-## businesses produce and people eat, buy, restock and haul by the same rules, so the town has lived when you come back,
-## and its money is still counted. The only ways between
-## zones are named: a ring (see Portals.cross), or `send`. Money never crosses on its own: it rides in a wallet, so
-## the world total is the same before and after, and `books()` shows where it all is.
+## businesses produce and people eat, buy and haul by the same rules, so the town has lived when you come back,
+## and its money is still counted. People change zone
+## through a portal (see Portals.cross), and goods between neighbouring tiles by cart (Borders). Money never crosses on its own:
+## it rides in a wallet, so the world total is the same before and after, and `books()` shows where it all is.
 class_name Zones
 extends RefCounted
 
 const COARSE_STEP := 10.0  # a dormant zone's businesses run in jumps of this many seconds
 
 const HOME := "district"  # the zone of the starting town, and where the hero is when they are in no region
-const MERGE := {"tiles": "union"}  # two saves combined hold both saves' tiles (see Merge)
 
 var active: Array[String] = []
 ## Zones nobody has been to yet: they do not run at all (so their people are fresh, and fed, when the hero arrives) until the
@@ -78,6 +77,16 @@ func fires_in(zone: String) -> Array:
 
 func hospitals_in(zone: String) -> Array:
 	return _of(zone).hospitals
+
+
+## Everything that stands in the street in `zone`, which a thing put down must keep clear of.
+func standing_in(zone: String) -> Array:
+	var out: Array = []
+	for list in [_w.machines, _w.fires, _w.hospitals, _w.bottle_depots, _w.bins]:
+		for o in list:
+			if o.zone == zone:
+				out.append(o)
+	return out
 
 
 ## What is solid in `zone`, for keeping the people in it out of it. Built the first time it is asked for after
@@ -244,16 +253,3 @@ func books() -> Dictionary:
 	return out
 
 
-## Move someone to another zone, at a place in it. The one legal way for a drone to change zone. A vendor (who owns
-## a stand where they are) cannot be sent; money goes with them in their wallet.
-func send(d: Drone, zone: String, at: Vector2) -> bool:
-	if d.stand != "":
-		return false
-	if d.sheltered_in != null:
-		d.sheltered_in.release(d)
-	d.zone = zone
-	invalidate()
-	d.pos = at
-	d.job = {}
-	d.route = PackedVector2Array()
-	return true
