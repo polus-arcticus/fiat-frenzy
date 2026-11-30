@@ -19,8 +19,10 @@ The undertone of the whole game: **the money gun is not a gift, it is a curse th
 ## The map
 
 The district runs from the Hauptbahnhof east along Battonnstraße to the European Central Bank on Sonnemannstraße, and on over
-the Main to the allotments and glasshouses of Im Bärengarten (farm land, `OsmFarms`: each with its signpost, worked once a farmer is chosen for the farm town):
-- 5,522 buildings (102 mapped in parts, the station's halls among them), from OpenStreetMap through `tools/story_map.gd` and
+the Main to the allotments and glasshouses of Im Bärengarten (farm land, `OsmFarms`: each with its signpost, worked once a farmer is chosen for the farm town).
+East of the bank it takes in the harbour round Franziusstraße as far as the recycling firms and compost works (about 5 km from
+the station), and north to Hanauer Landstraße:
+- 6,964 buildings (102 mapped in parts, the station's halls among them), from OpenStreetMap through `tools/story_map.gd` and
   `tools/story_district.gd` into `data/bahnhofsviertel.json`; the Römerberg's houses and fountain styled by hand
   (`LandmarkStyles`);
 - the origin is pinned, so growing the map never moves anything already in it;
@@ -97,22 +99,25 @@ is sound, and runs a quest made of data alone. The tutorial's goals are a separa
 
 ## The towns further out (`Scenario._add_towns`)
 
-Two more tent cities, each found with only its keeper, its bins and a fire: **who lives there is the hero's to choose**. Each is a
+Three more tent cities, each found with only its keeper, its bins and a fire: **who lives there is the hero's to choose**. Each is a
 zone of its own (a rectangle in `Zones.regions`), asleep until the hero gets there, so one town's people never trek to another.
 - **The bank town** (`"ecb"`), in the grounds just east of the shuttle's pad: 34 m from where the cart waits, 70 m from the
   tram's stop. A camp keeper chosen for it sets up right beside the pad (`Scenario.BANK_CAMP`). The golf cart runs its own line
   from there to the bank's door and back.
 - **The farm town** (`"gardens"`), by the road through the allotments and glasshouses of Im Bärengarten, over the Main by the
   Osthafen's bridge: about 1.4 km from the bank's gate, with farms within a farmer's walk, grain and cotton.
-- **The way there** has barrel fires beside the road (`Scenario._add_route_fires`, one at most every `ROUTE_FIRE_GAP`, 300 m):
+- **The harbour town** (`"harbour"`), on Lindleystraße by the city's recycling centre, among the recycling firms and steel
+  traders: about 1.6 km east of the bank's gate, and a walk of some 450 m down from tram 11's stop at **Riederhöfe**, the
+  line's last on this map, along Hanauer Landstraße. Its tent city holds 12 tents (`HARBOUR_ROOM`), for the works to come.
+- **The ways there** have barrel fires beside the road (`Scenario._add_route_fires`, one at most every `ROUTE_FIRE_GAP`, 300 m):
   a walk in an old coat by day, or a ride on a camp bike without one. At night it is further than the cold allows.
-- Neither town has a medic until one is chosen: the station's ambulance drives out for the hero (`Rescue`).
-- Haulers work inside one town: what the farm town grows stays there, for now.
+- No town further out has a medic until one is chosen: the station's ambulance drives out for the hero (`Rescue`).
+- Haulers work inside one town: what a town grows or makes stays there, for now.
 - **Farmers teach** (`story/control/farmer_talk.gd`): Q at a farmer tells what is happening to their wheat or cotton now, a
   fact about it, and what it is waiting for (`docs/crops.md`).
-- **The taxi** (`Scenario._add_taxi`, ENGINE.md §6.4) opens when the letter is delivered (the quest effect `open taxi`): a stand
-  on the road by the bank's gate, where it waits, and one on the road at the farm town. About 1.3 km, over the Osthafen's
-  bridge.
+- **The taxi** (`Scenario._add_taxi`, ENGINE.md §6.4) opens when the letter is delivered (the quest effect `open taxi`): stands
+  by the bank's gate, where it waits, on the road at the farm town (about 1.3 km, over the Osthafen's bridge) and on Hanauer
+  Landstraße a short walk above the harbour town.
 
 ## The scripted cast (animatronics)
 

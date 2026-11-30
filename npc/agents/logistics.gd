@@ -174,7 +174,7 @@ func _still_valid(d: Drone, job: Dictionary) -> bool:
 		"repair":
 			return not t.working
 		"field":
-			return t.working and t.crop.work_left(t) > 0.0
+			return t.working and t.crop.wants_work(t)
 		"warmth":
 			if t is BarrelFire:
 				return t.shelter.has_room()

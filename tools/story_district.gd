@@ -9,8 +9,9 @@ const TRAM := "res://data/raw/tram11_raw.json"
 const ORIGIN := [50.1086307, 8.6687641]  # (the middle of the first station extract: pinned)
 ## The square the story's city covers: buildings with their middle in it, and the streets that come near it (the extract holds
 ## whole ways that run far past it). East and south it takes in Im Bärengarten, over the Main, with its glasshouses and
-## allotments. tools/story_map.gd fetches this square.
-const RECT := Rect2(-603.9, -909.5, 4163.9, 1549.5)
+## allotments; further east, the harbour's recycling firms, steel traders and compost works round Franziusstraße; north, as far
+## as tram 11's stop at Riederhöfe, along Hanauer Landstraße above the harbour. tools/story_map.gd fetches this square.
+const RECT := Rect2(-603.9, -1109.5, 5563.9, 1749.5)
 
 
 func _initialize() -> void:

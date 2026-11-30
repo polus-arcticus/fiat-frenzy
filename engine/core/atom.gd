@@ -14,7 +14,7 @@
 ## second of anything, or a farmer, means doing without something else until it is a hostel.
 ## Its bins (not a role: what the town runs on): a station of three, garbage (scrap: what the tent city's hostel is built of),
 ## recycling and organics (leftovers: what the bakery and the lemonade stand make bread and lemonade of), and a water fountain;
-## on a tile, the map's own bins near the market where it has them (TileLanding). And a barrel fire by the market for whoever is
+## a tile has the map's own bins, littered all over it, on top of these (MapLitter): what its towns grow into. And a barrel fire by the market for whoever is
 ## not housed (the hero, new to the street, gets only a block or two from one: Cold).
 ## The Red Cross van is not part of it (that is the story's).
 class_name Atom
@@ -38,7 +38,7 @@ static func size() -> int:
 
 
 ## The atom's own bins on `site`: a station (WasteBin.station_kinds, or `kinds`) against the wall, and a fountain at the kerb, each
-## facing the street. (A tile swaps in the map's own where it has them near: TileLanding.)
+## facing the street.
 static func add_bins(w: World, site: Dictionary, kinds: Array = []) -> void:
 	var street_side: Vector2 = -(site.out as Vector2)
 	for b in w.add_bin_station(_at(site, "bins"), site.along, kinds.filter(func(k): return k != "fountain")):
@@ -54,8 +54,9 @@ static func _at(site: Dictionary, role: String) -> Vector2:
 
 ## Puts an atom down in `zone` on `site` (a street frame: see Cluster; an open street through `at` if there is none), as it is
 ## found: the tent city standing, its keeper in its one tent, its bins and fire, and a place on the street kept for each founder.
-## `bins`: the station's kinds (WasteBin.station_kinds unless given; with "fountain" for the fountain). Returns the tent city.
-static func seed(w: World, zone: String, at: Vector2, site := {}, bins: Array = []) -> Machine:
+## `bins`: the station's kinds (WasteBin.station_kinds unless given; with "fountain" for the fountain), none without
+## `own_bins`. Returns the tent city.
+static func seed(w: World, zone: String, at: Vector2, site := {}, bins: Array = [], own_bins := true) -> Machine:
 	if site.is_empty():
 		site = Cluster.open_site(at)
 	var street_side: Vector2 = -(site.out as Vector2)
@@ -67,7 +68,8 @@ static func seed(w: World, zone: String, at: Vector2, site := {}, bins: Array = 
 	city.residence.wing = signf(Vector2(-street_side.y, street_side.x).dot(site.along))
 	for role in Workers.default_roles():
 		city.residence.slots[role] = {"at": _at(site, role), "front": street_side}
-	add_bins(w, site, bins)
+	if own_bins:  # (a littered tile has its bins already: MapLitter)
+		add_bins(w, site, bins)
 	w.add_fire(_at(site, "fire"))  # a barrel fire by the market: its people are housed (warm), but a stranger is not (see Cold)
 	w.lodging.house_everyone(city)
 	return city

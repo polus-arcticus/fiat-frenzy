@@ -17,7 +17,7 @@ func _configure() -> void:
 func _run() -> void:
 	await _frames(20)
 	var w: World = game.world
-	print("parks: %d; camp at landing: %s" % [w.parks.size(), game.landing.camp])
+	print("parks: %d" % w.parks.size())
 	if w.parks.is_empty():
 		quit()
 		return

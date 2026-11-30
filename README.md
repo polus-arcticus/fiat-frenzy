@@ -23,6 +23,8 @@ gun is a curse (see `docs/story.md`).
 	~/app-port/Godot_v4.7.2-stable_linux.x86_64 --path .                   # the game (Space skips the intro)
 	~/app-port/Godot_v4.7.2-stable_linux.x86_64 --path . -- --skip-intro   # start with the gun in hand
 	~/app-port/Godot_v4.7.2-stable_linux.x86_64 --path . -- --skip-intro --stage=gate   # jump ahead (docs/story.md)
+	~/app-port/Godot_v4.7.2-stable_linux.x86_64 --path . -- --tiles=16/x/y,16/x/y       # a new world on cached tiles
+	~/app-port/Godot_v4.7.2-stable_linux.x86_64 --path . -- --load=autosave --add=16/x/y  # add a cached tile to a saved world
 
 The keys are in `docs/player.md`: WASD, the mouse to spray, E to use a stand or tent, Tab for the bag, Q to talk, M for the map,
 F3 for the inspector.
@@ -130,3 +132,5 @@ The world holds the story's scripted cast (`World.cast`, a story `Cast`) without
   is the old converter, no longer used.)
 - `tools/make_tile.gd -- lat=… lon=… [days=N] [offline]`: fetch (or read from the cache) a tile, put its atom on it and run it.
 - `tools/capture_globe.gd`, `tools/capture_newgame.gd`: the landing picker, and starting a game from the title on a tile.
+- `tools/capture_tiles.gd -- <dir> keys=…`: several tiles side by side, their seams, load time and frame rate.
+- `tools/capture_grow.gd`: a world started on one tile, saved, then grown by another.

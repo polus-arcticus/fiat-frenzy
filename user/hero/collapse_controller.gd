@@ -90,10 +90,11 @@ func _wake_up() -> void:
 	gun.set_enabled(_gun_was_on)
 	_fade(0.0, FADE_IN)
 	var lost := world.hero.last_mugged
+	var where := "on a cot by the medical tent" if not world.hospitals.is_empty() else "by a fire"
 	if lost > 0.0:
-		hud.show_caption("You wake on a cot by the medical tent. Your pockets are empty: someone took your $%d. Eat and drink!" % roundi(lost), 6.0)
+		hud.show_caption("You wake %s. Your pockets are empty: someone took your $%d. Eat and drink!" % [where, roundi(lost)], 6.0)
 	else:
-		hud.show_caption("You wake up by the medical tent. Eat and drink!", 4.5)
+		hud.show_caption("You wake %s. Eat and drink!" % where, 4.5)
 
 
 ## The body goes to where the model put the player, facing the way the tent does (out to the street).

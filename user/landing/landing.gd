@@ -11,6 +11,11 @@ var start := Vector2.ZERO           # where the hero begins
 var start_yaw := 0.0
 
 
+## The map the map screen draws: the whole of the world's (a landing of many tiles joins them up).
+func map_district() -> Dictionary:
+	return district
+
+
 ## The world on this map, as it is when the game begins.
 func build() -> World:
 	return World.new()

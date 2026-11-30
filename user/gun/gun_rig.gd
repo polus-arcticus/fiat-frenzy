@@ -13,8 +13,6 @@ const ROLL_TIME := 0.34
 
 var model: Node3D
 var muzzle: Marker3D
-## 0..1, set by the controller while it charges a contract.
-var charge := 0.0
 var mode := "gift"
 
 var _anim: AnimationPlayer
@@ -54,12 +52,6 @@ func play_fire() -> void:
 		_anim.play("Fire")
 
 
-## The gun jams: a trigger pulled with too little charge.
-func play_jam() -> void:
-	if _anim:
-		_anim.play("Jam")
-
-
 ## Switches to `new_mode`. `animate` rolls the gun over; without it the panel just snaps.
 func set_mode(new_mode: String, animate := true) -> void:
 	if new_mode == mode:
@@ -78,7 +70,7 @@ func rolling() -> bool:
 
 ## The clips that are in charge of the bones while they play.
 func _clip_playing() -> bool:
-	return _anim != null and _anim.is_playing() and _anim.current_animation in ["Fire", "Jam"]
+	return _anim != null and _anim.is_playing() and _anim.current_animation in ["Fire"]
 
 
 func _process(delta: float) -> void:
@@ -94,17 +86,10 @@ func _process(delta: float) -> void:
 	if _skeleton == null or _clip_playing():
 		return
 	_pose("panel", Basis.from_euler(Vector3(deg_to_rad(_panel), 0, 0)))
-	if charge > 0.0:
-		_drum += (3.0 + 42.0 * charge) * delta
-		_pose("drum", Basis.from_euler(Vector3(_drum, 0, -PI / 2.0)))
-		_pose("trigger", Basis.from_euler(Vector3(-PI / 2.0 - 0.45 * minf(1.0, charge * 4.0), 0, 0)))
-		var shake := Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 0.006 * charge * charge
-		_skeleton.set_bone_pose_position(_bones.gun, (_rest.gun as Transform3D).origin + shake)
-	else:
-		_drum = lerp_angle(_drum, roundf(_drum / TAU) * TAU, 1.0 - exp(-7.0 * delta))  # settles to rest
-		_pose("drum", Basis.from_euler(Vector3(_drum, 0, -PI / 2.0)))
-		_pose("trigger", Basis.from_euler(Vector3(-PI / 2.0, 0, 0)))
-		_skeleton.set_bone_pose_position(_bones.gun, (_rest.gun as Transform3D).origin)
+	_drum = lerp_angle(_drum, roundf(_drum / TAU) * TAU, 1.0 - exp(-7.0 * delta))  # settles to rest
+	_pose("drum", Basis.from_euler(Vector3(_drum, 0, -PI / 2.0)))
+	_pose("trigger", Basis.from_euler(Vector3(-PI / 2.0, 0, 0)))
+	_skeleton.set_bone_pose_position(_bones.gun, (_rest.gun as Transform3D).origin)
 
 
 func _pose(bone: String, basis: Basis) -> void:

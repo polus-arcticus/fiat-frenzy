@@ -23,10 +23,9 @@ func _run() -> void:
 	cam = Camera3D.new()
 	cam.far = 1500.0
 	game.add_child(cam)
-	print("from the map: %s" % [game.landing.bins.keys()])
 	var shown := {}
 	for b in w.bins.filter(func(x): return x.zone == key):
-		var name := "%s_%s" % [b.kind, "map" if b.source == "map" else "atom"]
+		var name := "%s_%s" % [b.kind, b.source]
 		if shown.has(name):
 			continue
 		shown[name] = true

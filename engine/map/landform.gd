@@ -54,6 +54,40 @@ var _buildings: Array = []            # [{id, poly, box}]
 var _building_cells := {}             # Vector2i -> [index into _buildings]
 var _water_pieces: Array = []         # [{poly, box}]
 var _plain := PackedByteArray()       # per grid cell: 1 where height_at is just the surface (see `_mark_plain`)
+## Several tiles' landforms as one (`joined`): [[square, Landform]]. Empty for a landform of its own.
+var parts: Array = []
+
+
+## The land of several tiles as one: each place answered by the tile it is in (the nearest, beyond them all). `lands` is
+## [[square: Rect2, Landform]]. Neighbours agree where they meet, so there is no step at a seam.
+static func joined(lands: Array) -> Landform:
+	var f := Landform.new()
+	f.parts = lands
+	f.flat = lands.all(func(l): return (l[1] as Landform).flat)
+	var all: Rect2 = lands[0][0]
+	for l in lands:
+		all = all.merge(l[0])
+	all = all.grow(all.size.x + all.size.y)  # (and well round them: the bare ground beside a world is laid on the same grid)
+	var origin := (all.position / CELL).floor() * CELL
+	f.cols = ceili((all.end.x - origin.x) / CELL) + 1
+	f.rows = ceili((all.end.y - origin.y) / CELL) + 1
+	f.rect = Rect2(origin, Vector2(f.cols - 1, f.rows - 1) * CELL)
+	return f
+
+
+# The tile's landform that answers for `p`.
+func _part(p: Vector2) -> Landform:
+	var best: Landform = null
+	var best_d := INF
+	for l in parts:
+		var square: Rect2 = l[0]
+		if square.has_point(p):
+			return l[1]
+		var d := p.distance_squared_to(p.clamp(square.position, square.end))
+		if d < best_d:
+			best_d = d
+			best = l[1]
+	return best
 
 
 ## The landform over `rect` (a frame's metres) of `district`, from the elevation pictures `imgs` (Terrain.images). `rect` is
@@ -115,6 +149,8 @@ func _mark_plain() -> void:
 ## the views stand things on (the kerb's own height is Kerbs': this is the street's surface under it). Over most of the map
 ## (a cell with no building, bridge or water near it, the ground uncut: `_plain`) all three are the surface: one look-up.
 func height_at(p: Vector2) -> float:
+	if not parts.is_empty():
+		return _part(p).height_at(p)
 	if not flat and not _plain.is_empty():
 		var g := (p - rect.position) / CELL
 		var i := floori(g.x)
@@ -173,11 +209,15 @@ func pad_at(p: Vector2) -> float:
 
 ## The bare ground at `p`. Outside the grid, as at its nearest edge.
 func ground_at(p: Vector2) -> float:
+	if not parts.is_empty():
+		return _part(p).ground_at(p)
 	return _on_grid(ground, p)
 
 
 ## The surface at `p`: what the streets lie on, and the ground too away from buildings, bridges and water.
 func surface_at(p: Vector2) -> float:
+	if not parts.is_empty():
+		return _part(p).surface_at(p)
 	return _on_grid(surface, p)
 
 
@@ -211,6 +251,8 @@ func walk_grade(p: Vector2, dir: Vector2) -> float:
 ## The surface's rise over run along x and y at `p`: the slope of its grid triangle there (none beyond the grid's edge, the
 ## way the surface lies there).
 func surface_slope(p: Vector2) -> Vector2:
+	if not parts.is_empty():
+		return _part(p).surface_slope(p)
 	if flat or surface.is_empty():
 		return Vector2.ZERO
 	var g := (p - rect.position) / CELL

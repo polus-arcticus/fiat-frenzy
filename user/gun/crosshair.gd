@@ -1,12 +1,10 @@
-## VIEW (HUD part). The crosshair, and the ring round it that fills while a contract charges, with what it would be worth.
+## VIEW (HUD part). The crosshair, and over it what a contract would buy of whoever it is on.
 class_name Crosshair
 extends RefCounted
 
 var label: Label
 
 var _dot: Control
-var _ring: Control
-var _fraction := 0.0
 
 
 func build(root: Control) -> void:
@@ -17,28 +15,15 @@ func build(root: Control) -> void:
 		_dot.draw_circle(Vector2.ZERO, 3.5, Color(1, 0.98, 0.9, 0.95))
 		_dot.draw_arc(Vector2.ZERO, 8.0, 0, TAU, 24, Ui.INK, 1.6))
 	root.add_child(_dot)
-	_ring = Control.new()
-	_ring.set_anchors_preset(Control.PRESET_CENTER)
-	_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ring.draw.connect(_draw_ring)
-	root.add_child(_ring)
-	label = Ui.label(_ring, "", 22)  # under the ring (the ring's Control sits at the screen's centre)
-	label.position = Vector2(-90, 36)
-	label.size = Vector2(180, 30)
+	label = Ui.label(_dot, "", 22)  # over the dot (its Control sits at the screen's centre): the target card is under it
+	label.position = Vector2(-150, -62)
+	label.size = Vector2(300, 30)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_color_override("font_color", Color(1, 0.98, 0.9))  # (light, outlined: it stands over the street and its names)
+	label.add_theme_color_override("font_outline_color", Ui.INK)
+	label.add_theme_constant_override("outline_size", 10)
 
 
-func _draw_ring() -> void:
-	if _fraction <= 0.0:
-		return
-	_ring.draw_arc(Vector2.ZERO, 24.0, 0, TAU, 40, Color(0.16, 0.14, 0.2, 0.35), 5.0)
-	var ready := _fraction >= GunController.MIN_CHARGE
-	var col := Color(0.95, 0.78, 0.25) if _fraction >= 0.999 else (Color(0.4, 0.78, 0.45) if ready else Color(0.7, 0.7, 0.72))
-	_ring.draw_arc(Vector2.ZERO, 24.0, -PI / 2.0, -PI / 2.0 + TAU * _fraction, 48, col, 5.0)
-
-
-## The charge ring and its dollar amount (nothing while `fraction` is 0).
-func show_charge(fraction: float, value: float) -> void:
-	_fraction = fraction
-	_ring.queue_redraw()
-	label.text = "" if fraction <= 0.0 else ("$%d contract" % roundi(value) if fraction >= GunController.MIN_CHARGE else "keep holding...")
+## The line over the crosshair ("" for none).
+func show_offer(text: String) -> void:
+	label.text = text

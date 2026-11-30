@@ -1,5 +1,5 @@
-## Windowed screenshots of the first market's tent city (see Lodging): the tent city as found; its screen (E), with a button for
-## each worker; tents put up for three of them; and who came.
+## Windowed screenshots of the first market's tent city (see Lodging): the tent city as found; its screen (E), a slot a tent; the table of
+## workers; tents put up for three of them; and who came.
 ##   godot --path . --script tools/capture_tent.gd -- <output dir>
 extends CaptureTool
 
@@ -30,6 +30,10 @@ func _run() -> void:
 	game.interaction.open(tent)
 	await _shot("2_screen", 60)
 	for role in ["runner", "bakery", "bottle_depot"]:
+		(game.inventory.find_child("Slot_open_0", true, false) as Button).pressed.emit()
+		await _frames(2)
+		if role == "bottle_depot":
+			await _shot("2b_the_table", 30)
 		(game.inventory.find_child("Worker_%s" % role, true, false) as Button).pressed.emit()
 		await _frames(2)
 	await _shot("3_screen_three_chosen", 60)
@@ -39,6 +43,11 @@ func _run() -> void:
 	print("now %d tents; %d came: %s" % [tent.residence.tents, w.drones.size() - before, w.drones.slice(before).map(func(d): return "%s (%s)" % [d.label, w.profession_of(d)])])
 	game.interaction.open(tent)
 	await _shot("4_screen_arrived", 60)
+	(game.inventory.find_child("Slot_open_0", true, false) as Button).pressed.emit()
+	await _shot("4b_the_table_again", 30)
+	game.inventory._residents.picker.close()
+	(game.inventory.find_child(TentPanel.slot_name(w.lodging.housed(tent)[1].uid), true, false) as Button).pressed.emit()
+	await _shot("4c_someone", 30)
 	game.inventory.close()
 	_look(tent, 14.0)
 	await _shot("5_grown", 90)

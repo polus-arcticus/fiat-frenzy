@@ -28,7 +28,7 @@ map itself tags a field as cotton.
 | nitrogen goes on in spring, as stems start to rise; water demand is highest through stem growth, heading and grain fill | [Michigan State](https://www.canr.msu.edu/resources/winter-wheat-staging-and-management-guide) |
 | it pollinates itself (about 96% of florets); an ear flowers in about five days | [Arizona extension](https://extension.arizona.edu/publication/wheat-development-stages), [Minnesota extension](https://extension.umn.edu/agriculture/crop-production/small-grains/spring-wheat-growth-and-development-guide) |
 | grain goes milk, dough, hard | [FAO](https://www.fao.org/4/X8234E/x8234e05.htm), [Minnesota](https://extension.umn.edu/agriculture/crop-production/small-grains/spring-wheat-growth-and-development-guide) |
-| safe storage is about 14% moisture or less for up to six months, 12% for over a year; wetter grain is dried | [Purdue](https://extension.entm.purdue.edu/newsletters/pestandcrop/article/grain-post-harvest-management-strategies-for-the-fall), [Minnesota: storing wheat](https://extension.umn.edu/small-grains-harvest-and-storage/storing-wheat-and-barley) |
+| grain has to be dry to keep in store | [Purdue](https://extension.entm.purdue.edu/newsletters/pestandcrop/article/grain-post-harvest-management-strategies-for-the-fall), [Minnesota: storing wheat](https://extension.umn.edu/small-grains-harvest-and-storage/storing-wheat-and-barley) |
 
 ## Cotton
 

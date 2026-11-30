@@ -1,4 +1,4 @@
-## Windowed screenshots of the money gun: idle, mid mode-switch, charging (half and full), and an investment
+## Windowed screenshots of the money gun: idle, mid mode-switch, what a contract would buy, and an investment
 ## contract in flight. Needs a real window and GPU.
 ##   godot --path . --script tools/capture_gun.gd -- <output dir>
 extends SceneTree
@@ -60,14 +60,12 @@ func _run() -> void:
 	await _shot("2_toggle_mid_roll")
 	await create_timer(0.5).timeout
 	await _shot("3_invest_idle")
-	await _hold(0.7)
-	game.hud.show_charge(game.gun.charge, game.gun.contract_value(game.gun.charge))
-	await _shot("4_charging_half")
-	await _hold(0.9)
-	game.hud.show_charge(game.gun.charge, game.gun.contract_value(game.gun.charge))
-	await _shot("5_charged_full")
+	game.hud.show_target(baker, w)
+	game.hud.show_offer(w.gun.offer(baker))
+	await _shot("4_the_offer")
+	game.gun.step(true, 0.016)
 	game.gun.step(false, 0.016)
-	game.hud.show_charge(0.0, 0.0)
+	game.hud.show_offer({})
 	await create_timer(0.12).timeout
 	await _shot("6_contract_in_flight")
 	await create_timer(0.7).timeout

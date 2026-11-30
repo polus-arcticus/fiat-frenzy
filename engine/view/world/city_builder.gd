@@ -112,11 +112,15 @@ static func build(district: Dictionary, openings := {}) -> Node3D:
 ## The long half of `build`: every wall, window, roof and street as plain triangle arrays (no nodes, no servers), so it can
 ## run on a worker thread (OffThread) while the loading picture keeps moving. `assemble` makes the nodes from it.
 ## `landform` is the shape of the land (Landform; none: flat, the city as it always was), drawn `datum` metres down (the views'
-## floating origin: Ground.datum).
-static func bake(district: Dictionary, openings := {}, kerbs: Kerbs = null, landform: Landform = null, datum := 0.0) -> Dictionary:
+## floating origin: Ground.datum). A tile of a world (TileBake) draws its own square only: `clip` cuts the streets, kerbs,
+## water and rows to it (buildings and paved squares are whole: each is one tile's), and `grounds` are the squares of bare
+## ground it lays (its own, and any empty ones beside the world it covers). Without them, the district and a wide margin.
+static func bake(district: Dictionary, openings := {}, kerbs: Kerbs = null, landform: Landform = null, datum := 0.0,
+		clip := Rect2(), grounds: Array = [], around: Landform = null) -> Dictionary:
 	if kerbs == null:
 		kerbs = Kerbs.of(district, openings)
 	var drape := Drape.on(landform, datum)
+	drape.clip = clip
 	var walls := Buf.new()
 	var windows := Buf.new()
 	var lit := Buf.new()
@@ -132,18 +136,27 @@ static func bake(district: Dictionary, openings := {}, kerbs: Kerbs = null, land
 	var up := Vector3.UP
 	var extent := Rect2(b[0] - pad, b[1] - pad, b[2] - b[0] + 2.0 * pad, b[3] - b[1] + 2.0 * pad)
 	var ground_span := Vector2.ZERO
-	if drape.flat:
-		ground.quad(Vector3(extent.position.x, 0, extent.position.y), Vector3(extent.end.x, 0, extent.position.y),
-			Vector3(extent.end.x, 0, extent.end.y), Vector3(extent.position.x, 0, extent.end.y), up, GROUND)
-	else:
-		drape.ground(ground, extent, GROUND)
+	var squares: Array = grounds if not grounds.is_empty() else [extent]
+	# (The first square is the district's own; the rest, empty ones beside the world, follow `around`: the whole world's land,
+	# so two of them laid by different tiles meet without a crack.)
+	var beside := Drape.on(around, datum) if around != null else drape
+	for k in squares.size():
+		var square: Rect2 = squares[k]
+		if drape.flat:
+			ground.quad(Vector3(square.position.x, 0, square.position.y), Vector3(square.end.x, 0, square.position.y),
+				Vector3(square.end.x, 0, square.end.y), Vector3(square.position.x, 0, square.end.y), up, GROUND)
+		else:
+			(drape if k == 0 else beside).ground(ground, square, GROUND)
+	if not drape.flat:
 		ground_span = drape.land.span() - Vector2(datum, datum)
 
 	for farm in district.get("farms", []):
 		if not farm.get("built", false):  # (a glasshouse of buildings: the buildings are what is seen)
 			_farm(drape, ground, farm)
+	drape.clip = Rect2()
 	for sq in district.get("squares", []):
 		_square(drape, streets, _pts(sq.poly), str(sq.get("surface", "")))
+	drape.clip = clip
 	for ri in district.roads.size():
 		var r: Dictionary = district.roads[ri]
 		_road(drape, streets, ri, _pts(r.pts), float(r.w), String(r["class"]), r.get("pave", []), r.get("bike", []), str(r.get("surface", "")), int(r.get("lanes", 0)))
@@ -174,9 +187,14 @@ static func bake(district: Dictionary, openings := {}, kerbs: Kerbs = null, land
 	solid_faces.append_array(bar.faces())     # and the unseen wall over the quays
 	if not drape.flat:
 		solid_faces.append_array(floors.faces())  # (on hills a floor is not at the street's height: it is stood on)
+	var walk := PackedVector3Array()
+	if not drape.flat:
+		for k in squares.size():
+			walk.append_array((drape if k == 0 else beside).walk_faces(squares[k], holes))
+	var slabs: Array = grounds if not grounds.is_empty() else [Rect2(b[0] - pad, b[1] - pad, b[2] - b[0] + 2.0 * pad, b[3] - b[1] + 2.0 * pad)]
 	return {"layers": {"Ground": ground, "Streets": streets, "Floors": floors, "Pavements": raised, "Walls": walls, "Windows": windows, "Roofs": roofs},
-		"lit": lit, "solid": solid_faces, "bounds": b, "pad": pad, "hills": not drape.flat,
-		"walk_faces": drape.walk_faces(extent, holes) if not drape.flat else PackedVector3Array(), "ground_span": ground_span}
+		"lit": lit, "solid": solid_faces, "slabs": slabs, "hills": not drape.flat,
+		"walk_faces": walk, "ground_span": ground_span}
 
 
 ## Stands a building on the land: its buffers (`bufs`) rise to its floor (Landform.pads: the pavement at its front), the whole of
@@ -195,13 +213,12 @@ static func _stand(drape: Drape, id: int, pts: PackedVector2Array, bufs: Array) 
 
 
 ## The quick half of `build`, on the main thread: the meshes, the night windows and the collision, under a Node3D "City".
-static func assemble(baked: Dictionary) -> Node3D:
-	var b: Array = baked.bounds
-	var pad: float = baked.pad
+static func assemble(baked: Dictionary, props := true) -> Node3D:
 	var lit: Buf = baked.lit
 	var root := Node3D.new()
 	root.name = "City"
-	Landmarks.add_props(root)
+	if props:
+		Landmarks.add_props(root)
 	var mat := Watercolor.surface()
 	var layers: Dictionary = baked.layers
 	for key in layers:
@@ -233,10 +250,6 @@ static func assemble(baked: Dictionary) -> Node3D:
 	var ground_body := StaticBody3D.new()
 	ground_body.name = "GroundCollision"
 	ground_body.collision_layer = 1
-	var slab := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = Vector3(b[2] - b[0] + 2.0 * pad, 2.0, b[3] - b[1] + 2.0 * pad)
-	slab.shape = box
 	var low := 0.0
 	if baked.get("hills", false):  # (hills: the surface to walk on, Drape.walk_faces, and the slab down at the lowest under it)
 		var face_shape := ConcavePolygonShape3D.new()
@@ -245,8 +258,13 @@ static func assemble(baked: Dictionary) -> Node3D:
 		walk.shape = face_shape
 		ground_body.add_child(walk)
 		low = (baked.ground_span as Vector2).x - 2.0
-	slab.position = Vector3((b[0] + b[2]) * 0.5, low - 1.0, (b[1] + b[3]) * 0.5)
-	ground_body.add_child(slab)
+	for square: Rect2 in baked.slabs:
+		var slab := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(square.size.x, 2.0, square.size.y)
+		slab.shape = box
+		slab.position = Vector3(square.get_center().x, low - 1.0, square.get_center().y)
+		ground_body.add_child(slab)
 	root.add_child(ground_body)
 	return root
 

@@ -36,15 +36,14 @@ func test_the_owner_has_no_needs_and_stays_at_the_counter() -> void:
 	check(owner.pos.distance_to(shop.post()) < 0.6, "and is still behind the counter, not wandering off for lunch")
 
 
-func test_investing_or_gifting_is_futile() -> void:
+func test_gifting_the_bike_shop_is_futile() -> void:
 	var sw := _shop()
 	var w: World = sw[0]
 	var owner: Drone = sw[1]
 	var shop: Machine = sw[2]
-	check(shop.value() >= 2000000.0, "the business is worth about $%s" % str(int(shop.value())))
-	var r := w.gun.hit_contract(w.gun.fire_contract(GunController.CONTRACT_MAX), owner)
-	check(r.result == "invest" and r.stake < 0.0002, "a full $250 contract buys %.4f%% of it" % (r.stake * 100.0))
-	check(shop.investable() > 900000.0, "the 49%% cap is $%s away" % str(int(shop.investable())))
+	check(shop.value() == 50.0 and shop.investable() == 24.0, "a shop of level 1 is worth $50 to buy into, like any other")
+	var r := w.gun.hit_contract(w.gun.fire_contract(), owner)
+	check(r.result == "invest" and is_equal_approx(r.stake, 0.48), "one contract buys 48%% of it")
 	var level0 := shop.level
 	for i in 20:
 		w.gun.gift(owner, 100.0)

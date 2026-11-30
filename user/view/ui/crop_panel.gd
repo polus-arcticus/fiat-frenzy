@@ -57,11 +57,15 @@ func refresh(m: Machine) -> void:
 	var waiting := ""
 	if not m.working:
 		waiting = "Nothing grows while the stand is wrecked."
-	elif crop.work_left(m) > 0.0:
+	elif crop.wants_work(m):
 		waiting = "Waiting on the farmer to %s: %d%% done." % [stage.job, roundi(100.0 * crop.work / maxf(crop.work_needed(m), 0.001))]
 	else:
 		waiting = "Growing."
-	_now.text = "%s\nHarvest in about %s: %d %s." % [waiting, _span(crop.until_harvest(m)), crop.yield_of(m) + crop.extra, m.item]
+	var next := "Harvest in about %s: %d %s." % [_span(crop.until_harvest(m)), crop.yield_of(m) + crop.extra, m.item]
+	if m.working and (crop.held(m) or crop.standing > 0):
+		waiting = "Fully grown."
+		next = "It stands in the field until the stall has room."
+	_now.text = "%s\n%s" % [waiting, next]
 	_fact.text = stage.fact
 
 

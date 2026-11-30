@@ -22,7 +22,7 @@ const AGENT := "FiatFrenzy/0.1 (game; tile import)"
 
 ## Which version of a layer's query the cache holds: when a layer asks for more (the land's street furniture, say), its number
 ## goes up, and a tile cached with the older answer fetches it once more, the next time anyone lands there.
-const VERSIONS := {"land": 5}  # (3: drinking fountains, for the town's water; 4: railways and stations: OsmRail; 5: farm land)
+const VERSIONS := {"land": 7}  # (3: drinking fountains; 4: railways: OsmRail; 5: farm land; 6: waste yards; 7: routes)
 
 
 ## The cached raw answer's file for `key` and `layer` ("osm" or "land").
@@ -138,6 +138,7 @@ static func district(key: String, dir := CACHE) -> Dictionary:
 		OsmFarms.lower_huts(d, d.farms)
 		d["street"] = StreetThings.points(land, key)  # (its lamps, stops, signs, benches, recycling, hedges: StreetThings)
 		d["rail"] = OsmRail.tile(land, key)           # (its tracks and stations: OsmRail)
+		d["transit"] = OsmRoute.raw_in(land)         # (its routes, as they came: a world joins them up, OsmRoute.merged)
 	return d
 
 
@@ -172,6 +173,10 @@ static func land_query(box: String, timeout := TIMEOUT) -> String:
 	for f in OsmRail.WAYS:  # (a track whole too: OsmRail cuts it to the tile)
 		ways += "way%s(%s);" % [f, box]
 	ways += _areas(OsmFarms.FILTERS, box)  # (farm land whole: its area is what it will grow by)
+	areas += "relation%s(%s);" % [OsmRoute.FILTER, box]  # (the tram, train and bus routes through it, cut to the box)
+	ways += _areas(OsmYards.FILTERS, box)  # (waste yards too, and the ones mapped as points)
+	for f in OsmYards.POINTS:
+		ways += "node%s(%s);" % [f, box]
 	# (the areas cut to the box; a waterway's centre line whole, so its band reaches the tile's edge: a way is a few km)
 	# (each group in brackets, a union: statements one after another outside them each replace the last one's answer)
 	return "[out:json][timeout:%d];(%s);out geom(%s);(%s);out geom;" % [timeout, areas, box, ways]

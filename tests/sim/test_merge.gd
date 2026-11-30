@@ -62,7 +62,7 @@ func test_slow_two_saves_that_share_a_tile_become_one_world_and_no_money_is_made
 	var sold: int = a.machine_of(a.drone(_tile(2) + "#0")).sold_total + b.machine_of(b.drone(_tile(2) + "#0")).sold_total - base.machine_of(base.drone(_tile(2) + "#0")).sold_total
 	check(bakery.sold_total == sold, "its bakery's sales add up (%d)" % sold)
 	check(bakery.equity.share(a.player.uid) > 0.0 and bakery.equity.share(b.player.uid) > 0.0, "both heroes own a share of it")
-	check(bakery.equity.stake <= Equity.MAX_STAKE + 1e-6, "but together no more than 49%% (%.3f)" % bakery.equity.stake)
+	check(bakery.equity.stake <= Equity.most_share(bakery.level) + 1e-6, "but together under half (%.3f)" % bakery.equity.stake)
 	var over := w.machines.filter(func(m): return m.output.counts.keys().any(func(i): return m.output.caps.has(i) and m.output.count(i) > m.output.caps[i]))
 	check(over.is_empty(), "no shelf holds more than it has room for")
 	var money := w.total_money()

@@ -106,12 +106,55 @@ static func of(district: Dictionary, hollow := {}) -> Kerbs:
 		for line in lines:
 			if line.size() >= 2 and line[0].distance_to(line[line.size() - 1]) > 0.3:
 				k.edges.append({"a": line[0], "b": line[line.size() - 1], "side": band.side, "road": band.road, "top": HEIGHT, "kind": "kerb"})
-	k._boxes.assign(k.pieces.map(func(p): return _box(p)))
-	k._cells = _index(k._boxes)
-	k._edge_cells = _index(k.edges.map(func(e): return Rect2(e.a, Vector2.ZERO).expand(e.b)))
 	k.grindable = k.edges + _rails(district.get("rail", {}))
-	k._grind_cells = _index(k.grindable.map(func(e): return Rect2(e.a, Vector2.ZERO).expand(e.b)))
-	k._rough_cells = _index(k._rough.map(func(q): return _box(q)))
+	k._reindex()
+	return k
+
+
+func _reindex() -> void:
+	_boxes.assign(pieces.map(func(p): return _box(p)))
+	_cells = _index(_boxes)
+	_edge_cells = _index(edges.map(func(e): return Rect2(e.a, Vector2.ZERO).expand(e.b)))
+	_grind_cells = _index(grindable.map(func(e): return Rect2(e.a, Vector2.ZERO).expand(e.b)))
+	_rough_cells = _index(_rough.map(func(q): return _box(q)))
+
+
+## These kerbs cut to `rect` (a tile's square), to be joined with its neighbours' (`join`). (Drawing cuts for itself: Drape.)
+func cut(rect: Rect2) -> Kerbs:
+	var k := Kerbs.new()
+	var square := PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)])
+	for i in pieces.size():
+		for part in Geometry2D.intersect_polygons(pieces[i], square):
+			k.pieces.append(part)
+			k.piece_roads.append(piece_roads[i])
+	for quad in _rough:
+		for part in Geometry2D.intersect_polygons(quad, square):
+			k._rough.append(part)
+	var lines := func(from: Array) -> Array:
+		var out: Array = []
+		for e in from:
+			for line in Geometry2D.intersect_polyline_with_polygon(PackedVector2Array([e.a, e.b]), square):
+				if line.size() >= 2 and line[0].distance_to(line[line.size() - 1]) > 0.05:
+					out.append(e.merged({"a": line[0], "b": line[line.size() - 1]}, true))
+		return out
+	k.edges = lines.call(edges)
+	k.grindable = k.edges + lines.call(grindable.slice(edges.size()))
+	k._reindex()
+	return k
+
+
+## The kerbs of several tiles, each cut to its own square, as one (for what stands on them and what grinds them).
+static func join(parts: Array) -> Kerbs:
+	var k := Kerbs.new()
+	var rails: Array = []
+	for p: Kerbs in parts:
+		k.pieces.append_array(p.pieces)
+		k.piece_roads.append_array(p.piece_roads)
+		k._rough.append_array(p._rough)
+		k.edges.append_array(p.edges)
+		rails.append_array(p.grindable.slice(p.edges.size()))
+	k.grindable = k.edges + rails
+	k._reindex()
 	return k
 
 

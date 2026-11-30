@@ -1,6 +1,6 @@
 ## VIEW. The 2D overlay. It is a layer that holds a few parts and the odd line of text, and a single place the
 ## controllers talk to: the player panel (clock, money, gun mode, your bars), the card for whoever you aim at, the
-## crosshair and its charge ring, and the loose lines (objective, controls hint, prompt, caption, news feed). It only
+## crosshair and what a contract would buy, and the loose lines (objective, controls hint, prompt, caption, news feed). It only
 ## displays what it is told.
 class_name Hud
 extends CanvasLayer
@@ -45,7 +45,7 @@ func _ready() -> void:
 	_hint = Ui.label(null, "", 14)
 	var hint_box := Ui.panel(root, Control.PRESET_BOTTOM_RIGHT, Vector2(-16, -16))
 	hint_box.get_child(0).add_child(_hint)
-	_hint.text = "WASD move · Shift run · Space jump · hold LMB spray (invest: charge, release) · V view · B board · Tab inventory · Q talk · E use a stand · M map · J quests · scroll gun mode · U gun · T time speed · F3 inspect · Esc back"
+	_hint.text = "WASD move · Shift run · Space jump · hold LMB spray (invest: click) · V view · B board · Tab inventory · Q talk · E use a stand · M map · J quests · scroll gun mode · U gun · T time speed · F3 inspect · Esc back"
 
 	_prompt = _outlined(root, "", 20, 8)
 	_prompt.set_anchors_preset(Control.PRESET_CENTER)  # (just under the crosshair, centred on it however long the line is)
@@ -93,8 +93,12 @@ func show_target(d: Drone, w: World) -> void:
 	card.show_target(d, w)
 
 
-func show_charge(fraction: float, value: float) -> void:
-	crosshair.show_charge(fraction, value)
+## What a contract would do on whoever the crosshair is on (Gun.offer; {} for nothing to say).
+func show_offer(offer: Dictionary) -> void:
+	var text := ""
+	if not offer.is_empty():
+		text = "invest $%d: %d%%" % [offer.room, Equity.percent(offer.after)] if offer.room > 0.0 else "%d%%: all you can own for now" % Equity.percent(offer.share)
+	crosshair.show_offer(text)
 
 
 ## A line of story across the top of the screen: fades in, holds, fades out.

@@ -330,3 +330,37 @@ func test_broken_stand_is_repaired_then_produces() -> void:
 
 
 # ---------------------------------------------------------------- the gun
+
+
+func test_the_nearest_street_point_is_found_as_looking_at_every_one_would() -> void:
+	var g := RoadGraph.new()
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 5
+	var points := PackedVector2Array()
+	for i in 600:
+		var p := Vector2(dice.randf_range(-300.0, 900.0), dice.randf_range(100.0, 700.0)).snapped(Vector2(2, 2))
+		g.add_polyline(PackedVector2Array([p]))
+		if not points.has(p):
+			points.append(p)
+	var wrong := 0
+	for k in 400:
+		var q := Vector2(dice.randf_range(-900.0, 1500.0), dice.randf_range(-500.0, 1300.0)).snapped(Vector2(1, 1))
+		var best := 0
+		for i in points.size():
+			if points[i].distance_squared_to(q) < points[best].distance_squared_to(q):
+				best = i
+		wrong += 0 if g.nearest(q) == best else 1
+	check(wrong == 0 and g.point_count() == points.size(), "from 400 places, near and far off the map (%d wrong)" % wrong)
+	check(RoadGraph.new().nearest(Vector2.ZERO) == -1, "and none where there are no streets")
+
+
+func test_a_street_joined_to_nothing_does_not_send_walkers_across_country() -> void:
+	var g := RoadGraph.new()
+	g.add_polyline(PackedVector2Array([Vector2(0, 0), Vector2(100, 0), Vector2(100, 100)]))  # the town's streets, round a block
+	g.add_polyline(PackedVector2Array([Vector2(96, 112), Vector2(104, 112)]))  # a stretch of path joined to none of them
+	var to := Vector2(100, 108)  # (nearer the stretch than the street's end)
+	var way := g.route(Vector2(0, 5), to)
+	check(way.size() > 2 and way.has(Vector2(100, 0)) and way[way.size() - 1] == to, "by the streets as far as they go, then to it: %s" % [way])
+	var back := g.route(to, Vector2(0, 5))
+	check(back.size() > 2 and back.has(Vector2(100, 0)), "and back the same way: %s" % [back])
+

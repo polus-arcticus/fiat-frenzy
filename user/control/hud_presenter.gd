@@ -42,8 +42,9 @@ func update(delta: float, time_scale: float) -> void:
 	hud.show_player(world.player, world.ledger.player_cash)
 	hud.show_world(world, time_scale)
 	hud.show_mode(gun.mode)
-	hud.show_charge(gun.charge, gun.contract_value(gun.charge))
-	hud.show_target(null if inventory.visible else gun.aim().drone, world)
+	var aimed: Drone = null if inventory.visible else gun.aim().drone
+	hud.show_offer(world.gun.offer(aimed) if aimed != null and gun.mode == "invest" and gun.enabled and not gun.suppressed else {})
+	hud.show_target(aimed, world)
 	tutorial.update(player.ground_pos())
 	for line in tutorial.take_news():
 		hud.notify(line)  # what the player has just done, in words

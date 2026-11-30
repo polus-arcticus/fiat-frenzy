@@ -20,9 +20,12 @@ func run() -> void:
 	p.teleport(Vector3(bank.sign.x, 0.1, bank.sign.y), 0.0)
 	game.advance(0.2)
 	await tree.process_frame
-	check(game._board_prompt() == "E   take the taxi to %s" % farm.name, "at the stand by the gate the prompt offers the ride (%s)" % game._board_prompt())
-	game.rides.fast = true
+	var harbour: Dictionary = w.taxis.stands[2]
+	check(game._board_prompt().begins_with("Taxi to:") and game._board_prompt().contains("1   %s" % farm.name) and game._board_prompt().contains("2   %s" % harbour.name), "at the stand by the gate the prompt lists the rides (%s)" % game._board_prompt())
 	await game._board()
+	check(w.taxis.cab().state != Vehicle.State.DRIVING, "E alone picks neither")
+	game.rides.fast = true
+	await game.taxi.use(0)
 	game.rides.fast = false
 	check(w.taxis.here(farm.at) and not w.taxis.cab().aboard and p.controls_enabled and not p.is_seated(), "it takes the hero to the farms, and lets them out")
 	check(p.ground_pos().distance_to(farm.sign) < 8.0 and w.player.zone == Scenario.FARM_ZONE, "by the stand there, in the farm town (%.1f m)" % p.ground_pos().distance_to(farm.sign))
@@ -38,7 +41,7 @@ func run() -> void:
 	check(w.taxis.cab().state == Vehicle.State.DRIVING and game._board_prompt().begins_with("A taxi is on its way"), "and it is on its way")
 	game.advance(400.0)
 	await tree.process_frame
-	check(w.taxis.here(farm.at) and game._board_prompt() == "E   take the taxi to %s" % bank.name, "it arrives, and offers the ride back")
+	check(w.taxis.here(farm.at) and game._board_prompt().contains("1   %s" % bank.name), "it arrives, and offers the ride back")
 	p.teleport(Vector3(game.scenario.start.x, 0.1, game.scenario.start.y), 0.0)
 	for need in Drone.NEEDS:
 		w.player.bars[need] = 1.0

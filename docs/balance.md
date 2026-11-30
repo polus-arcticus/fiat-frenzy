@@ -36,6 +36,7 @@ The farm town with a 4-plot wheat farmer, funded once, 60 days in summary. With 
 bakery (with or without the thrift stall): **0 collapses**, **18 harvests of the 20** the calendar allows (sowing and harvest
 by hand take longer than their stages), the farmer ending with $19–22, selling nothing, and the shelf full (120) after two
 harvests, so the later ones are lost. Without a depot: 5 collapses, 2 harvests. A farmer alone: 2 collapses, none.
+(Since then a full shelf holds the rest of the crop in the field: nothing is lost, and the farm stops until it sells.)
 
 ## Earlier (2026-11-27, the meat trade removed)
 

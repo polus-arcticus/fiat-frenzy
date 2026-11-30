@@ -54,6 +54,13 @@ func effort(points: Array) -> float:
 	return total
 
 
+## What walking from `from` to `to` takes the way a walker goes (`way`), in metres on the flat (`effort`).
+func walk(from: Vector2, to: Vector2) -> float:
+	var points: Array = [from]
+	points.append_array(Array(way(from, to)))
+	return effort(points)
+
+
 ## The waypoints from `from` to `to`: along the streets, unless it is a short hop that the streets make a long way round
 ## (across a square with no street in it): then straight, round whatever stands in the way (_plan_leg).
 func way(from: Vector2, to: Vector2) -> PackedVector2Array:
@@ -136,8 +143,13 @@ func _plan_leg(d: Drone) -> void:
 		d.route.insert(0, tent.door)
 		return
 	var around := _w.nav.path(d.zone, d.pos, d.route[0])
+	# No way there at all (a point of the street shut in by stalls and walls): on to the next that can be reached. (Walking
+	# straight at it, they came up against a tent's side and stood there until they collapsed.)
+	while around.is_empty() and d.route.size() > 1:
+		d.route.remove_at(0)
+		around = _w.nav.path(d.zone, d.pos, d.route[0])
 	if around.is_empty():
-		return  # no way (it should not happen): go straight, and the guard in step() keeps them out of the wall
+		return  # no way to the goal itself: go straight, and the guard in step() keeps them out of the wall
 	d.route.remove_at(0)
 	for k in range(around.size() - 1, -1, -1):
 		d.route.insert(0, around[k])

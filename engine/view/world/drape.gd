@@ -16,6 +16,9 @@ const SLIVER := 0.0005  # square metres: a piece smaller than this is left out
 var land: Landform
 var datum := 0.0
 var flat := true
+## While it has area, only what is inside it is laid: a tile draws its own square of the streets, kerbs, water and rails, so
+## that tiles side by side meet exactly and draw nothing twice.
+var clip := Rect2()
 
 
 static func on(landform: Landform, view_datum := 0.0) -> Drape:
@@ -43,6 +46,15 @@ func height(p: Vector2, field := "surface", road := -1) -> float:
 
 ## A triangle `above` metres over the field.
 func tri(buf: CityBuilder.Buf, a: Vector2, b: Vector2, c: Vector2, above: float, col: Color, field := "surface", road := -1) -> void:
+	if clip.has_area() and not (_inside(a) and _inside(b) and _inside(c)):
+		var piece := _clipped(PackedVector2Array([a, b, c]))
+		for k in range(1, piece.size() - 1):
+			_lay(buf, piece[0], piece[k], piece[k + 1], above, col, field, road)
+		return
+	_lay(buf, a, b, c, above, col, field, road)
+
+
+func _lay(buf: CityBuilder.Buf, a: Vector2, b: Vector2, c: Vector2, above: float, col: Color, field: String, road: int) -> void:
 	if flat:
 		buf.tri(Vector3(a.x, above, a.y), Vector3(b.x, above, b.y), Vector3(c.x, above, c.y), Vector3.UP, col)
 		return
@@ -68,6 +80,12 @@ func poly(buf: CityBuilder.Buf, pts: PackedVector2Array, above: float, col: Colo
 
 ## An upright face along `a`-`b`, from `below` to `above` metres over the field, facing `out`.
 func wall(buf: CityBuilder.Buf, a: Vector2, b: Vector2, below: float, above: float, out: Vector3, col: Color, field := "surface", road := -1) -> void:
+	if clip.has_area():
+		var kept := _within(a, b)
+		if kept.is_empty():
+			return
+		a = kept[0]
+		b = kept[1]
 	var cuts := _crossings(a, b, road)
 	for k in cuts.size() - 1:
 		var p := a.lerp(b, cuts[k])
@@ -128,6 +146,38 @@ func _lines(lo: float, hi: float, origin: float, count: int) -> PackedFloat32Arr
 			out.append(at)
 	out.append(hi)
 	return out
+
+
+# ---------------------------------------------------------------- cutting to the square
+
+func _inside(p: Vector2) -> bool:
+	return p.x >= clip.position.x and p.x <= clip.end.x and p.y >= clip.position.y and p.y <= clip.end.y
+
+
+# A convex polygon cut to `clip` (what is left may be empty).
+func _clipped(poly: PackedVector2Array) -> PackedVector2Array:
+	for side in [[Vector2(1, 0), clip.position.x, 1], [Vector2(1, 0), clip.end.x, 0], [Vector2(0, 1), clip.position.y, 1], [Vector2(0, 1), clip.end.y, 0]]:
+		poly = _split(poly, side[0], side[1])[side[2]]
+		if poly.size() < 3:
+			return PackedVector2Array()
+	return poly
+
+
+# The stretch of a-b inside `clip`, as [from, to], or [] if none of it is.
+func _within(a: Vector2, b: Vector2) -> Array:
+	var from := 0.0
+	var to := 1.0
+	for axis in 2:
+		var run := b[axis] - a[axis]
+		if absf(run) < 0.000001:
+			if a[axis] < clip.position[axis] or a[axis] > clip.end[axis]:
+				return []
+			continue
+		var t0 := (clip.position[axis] - a[axis]) / run
+		var t1 := (clip.end[axis] - a[axis]) / run
+		from = maxf(from, minf(t0, t1))
+		to = minf(to, maxf(t0, t1))
+	return [a.lerp(b, from), a.lerp(b, to)] if to - from > 0.000001 else []
 
 
 # ---------------------------------------------------------------- cutting along the grid

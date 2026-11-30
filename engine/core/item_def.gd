@@ -11,7 +11,12 @@ var cls := "material"
 var restores := 0.0     # how much of a survival bar one unit refills (a bed instead shelters the drone)
 var price := 0.0        # what a unit costs before anything has been bought: a raw good's cost, a product's floor,
                         # or the fixed price of something sold at a flat rate (the bicycle)
-var scavenged := false  # salvaged from the town's bins (WasteBin), costs nothing, and runners gather it (scrap, leftovers, ...)
+## Salvaged from the town's bins: it costs nothing, and runners gather it (scrap, leftovers, ...). Asked of the table of the
+## town's raw sources (WasteBin) each time: marking it once, as the catalog was made, came out wrong when the engine loaded
+## the scripts in another order, and runners then gathered nothing.
+var scavenged: bool:
+	get:
+		return WasteBin.yields(id)
 var speed := 1.0        # a vehicle or board: how much of the full one's speed it gives (a scrap-built one is slower)
 var gear := false       # can be equipped: ridden or worn, in a loadout slot (bikes, boards, clothes)
 var insulation := 0.0   # clothes: how much it keeps the cold out (Needs.decay reads it: see Drone.insulation)

@@ -186,6 +186,28 @@ func follow(zone: String) -> void:
 	active = [zone] as Array[String]
 
 
+## The loaded tiles round `zone`: the up to eight that touch it, corners too.
+func around(zone: String) -> Array[String]:
+	var out: Array[String] = []
+	if tiles.has(zone):
+		var at := TileKey.parse(zone)
+		for x in [-1, 0, 1]:
+			for y in [-1, 0, 1]:
+				var next := TileKey.key(at.x + x, at.y + y)
+				if next != zone and tiles.has(next):
+					out.append(next)
+	return out
+
+
+## The hero is on tile `zone`: it and the tiles round it run in full detail, the rest of the world in summary. (Off the
+## tiles, or in a world with only one, nothing changes.)
+func focus(zone: String) -> void:
+	if tiles.size() < 2 or not tiles.has(zone) or (not active.is_empty() and active[0] == zone):
+		return
+	active = [zone] as Array[String]
+	active.append_array(around(zone))
+
+
 ## Dormant zones run in summary, in coarse jumps (see TileSummary). Called once a tick.
 func step_dormant(dt: float) -> void:
 	if active.is_empty():

@@ -6,9 +6,9 @@
 ## and Placing, and what using an item means is the item's own (ItemDef.use). Above the bag is the loadout: what the hero rides and wears.
 ##
 ## A tent city opens here too, like any stand (its keeper's tents and barrel fires for sale, the scrap it wants), with a third
-## panel: who lives there, an ID card each (click one for their story), what the town is missing, and the tent city's own two
-## things to do: put up a tent for a worker chosen from a button each (`add_tent_requested`), and sit by the barrels
-## (`warm_requested`). The rules for those live in Lodging, Workers and Commerce.
+## panel (TentPanel): a slot for every tent it may have, who lives in each or is on the way, and its two things to do: put up
+## a tent for a worker chosen from a table (`add_tent_requested`), and sit by the barrels (`warm_requested`). The rules for
+## those live in Lodging, Workers and Commerce.
 class_name InventoryScreen
 extends CanvasLayer
 
@@ -42,16 +42,8 @@ var _makes: VBoxContainer  # which of its products a shop makes (empty for a sho
 var _makes_shown := ""
 var _wants: VBoxContainer
 var _message: Label
-var _residents: PanelContainer
+var _residents: TentPanel  # a tent city's third panel
 var _crop: CropPanel    # a farm's third panel
-var _residents_count: Label
-var _residents_news: Label
-var _cards: VBoxContainer
-var _add_line: Label     # what a tent costs
-var _workers := {}       # role -> the button that puts up a tent for one
-var _warm: Button
-var _open_cards := {}    # uid -> true: the ID cards opened out to their story
-var _cards_shown := ""   # what the cards were last drawn from (they are redrawn only when it changes, so the list keeps its scroll)
 
 
 func _ready() -> void:
@@ -73,10 +65,13 @@ func _ready() -> void:
 	row.add_child(_build_left())
 	_right = _build_right()
 	row.add_child(_right)
-	_residents = _build_residents()
+	_residents = TentPanel.new().setup(PAPER, INK)
+	_residents.add_requested.connect(func(role: String): add_tent_requested.emit(machine, role))
+	_residents.warm_requested.connect(func(): warm_requested.emit(machine))
 	row.add_child(_residents)
 	_crop = CropPanel.new().setup(PAPER, INK)
 	row.add_child(_crop)
+	_root.add_child(_residents.picker)  # (over everything on the screen)
 	_message = _label(_root, "", 20)
 	_message.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -121,54 +116,6 @@ func _build_right() -> PanelContainer:
 	_wants.add_theme_constant_override("separation", 6)
 	v.add_child(_wants)
 	return panel
-
-
-## A tent city's third panel: who lives there, and the two things to do there.
-func _build_residents() -> PanelContainer:
-	var panel := _panel()
-	var v: VBoxContainer = panel.get_child(0)
-	_label(v, "Who lives here", 24)
-	_residents_count = _label(v, "", 15)
-	_residents_news = _label(v, "", 14)
-	_residents_news.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_residents_news.custom_minimum_size.x = 340
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(360, 120)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	v.add_child(scroll)
-	_cards = VBoxContainer.new()
-	_cards.add_theme_constant_override("separation", 5)
-	_cards.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_cards)
-	var hint := _label(v, "Click a card for their story.", 13)
-	hint.modulate.a = 0.7
-	_add_line = _label(v, "", 15)
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 6)
-	grid.add_theme_constant_override("v_separation", 4)
-	v.add_child(grid)
-	for row in Workers.TABLE:
-		var role: String = row.role
-		var b := _button(grid, func(): add_tent_requested.emit(machine, role))
-		b.name = "Worker_%s" % role
-		b.add_theme_font_size_override("font_size", 13)
-		b.custom_minimum_size = Vector2(180, 40)
-		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		_workers[role] = b
-	_warm = _button(v, func(): warm_requested.emit(machine))
-	return panel
-
-
-func _button(parent: Node, pressed: Callable) -> Button:
-	var b := Button.new()
-	b.add_theme_font_size_override("font_size", 15)
-	b.focus_mode = Control.FOCUS_NONE
-	b.pressed.connect(pressed)
-	parent.add_child(b)
-	return b
 
 
 func _panel() -> PanelContainer:
@@ -234,7 +181,7 @@ func open(w: World, m: Machine = null) -> void:
 	_right.visible = m != null
 	_residents.visible = m != null and m.shelter != null
 	_crop.visible = m != null and m.crop != null
-	_cards_shown = ""
+	_residents.reset()
 	visible = true
 	refresh("")
 	opened.emit()
@@ -243,7 +190,15 @@ func open(w: World, m: Machine = null) -> void:
 func close() -> void:
 	if visible:
 		visible = false
+		_residents.picker.close()
 		closed.emit()
+
+
+## Esc puts the table of workers away before it closes the screen.
+func _input(e: InputEvent) -> void:
+	if visible and _residents.picker.visible and e.is_action_pressed("release"):
+		_residents.picker.close()
+		get_viewport().set_input_as_handled()
 
 
 ## Redraws both panels from the model. `message` replaces the line at the bottom if given.
@@ -254,7 +209,8 @@ func refresh(message := "") -> void:
 		_message.text = message
 	_refresh_player()
 	_refresh_machine()
-	_refresh_residents()
+	if machine != null and machine.shelter != null:
+		_residents.refresh(world, machine)
 	if machine != null and machine.crop != null:
 		_crop.refresh(machine)
 
@@ -300,8 +256,8 @@ func _refresh_machine() -> void:
 	var m := machine
 	var owner_d := world.drone(m.owner)
 	_title.text = m.display_name()
-	var more := "you own the 49%% maximum" if m.investable() <= 0.0 else "up to $%.0f more can be invested" % m.investable()
-	var stake := "Level %d, worth $%.0f. You own %d%% (%s)." % [m.level, m.value(), roundi(m.equity.share(world.ledger.local) * 100.0), more]
+	var more := "the most you can at this level" if m.investable() <= 0.0 else "$%.0f more can be invested" % m.investable()
+	var stake := "Level %d, worth $%.0f. You own %d%% (%s)." % [m.level, m.value(), Equity.percent(m.equity.share(world.ledger.local)), more]
 	if not m.working:
 		_status.text = "Wrecked. %s needs $%d to repair it, and nothing is for sale." % [owner_d.label, int(m.repair_cost + Needs.RESERVE)]
 	elif m.shelter != null:
@@ -400,63 +356,6 @@ func _refresh_makes() -> void:
 			var note := _label(_makes, "%s: %s" % [str(p).replace("_", " ").capitalize(), why[p]], 14)
 			note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			note.custom_minimum_size.x = 340
-
-
-## A tent city's people: how many tents and who is in them, an ID card each, who is awaited and what the town is missing, a
-## button for each worker a tent can be put up for (greyed, and saying why, where it can't), and the fire.
-func _refresh_residents() -> void:
-	if machine == null or machine.shelter == null:
-		return
-	var city := machine
-	var lodging := world.lodging
-	var people := lodging.housed(city)
-	var free := lodging.free_tents(city)
-	var room := lodging.room_for(city)
-	_residents_count.text = "Tents %d  ·  lived in %d  ·  empty %d  ·  %s" % [city.residence.tents, people.size(), free, ("room for %d more" % room) if room > 0 else "full for its level"]
-	var coming: Array = city.residence.queue.map(func(r): return str(Workers.row(r).title).to_lower())
-	if not city.working:
-		_residents_news.text = "Wrecked: nobody is kept warm and nobody new will come."
-	elif not coming.is_empty():
-		var left := Lodging.ARRIVE_EVERY - float(lodging.waiting.get(city.uid, 0.0))
-		_residents_news.text = "On the way: %s (the first in about %d s)." % [", ".join(coming), ceili(left)]
-	else:
-		_residents_news.text = "Put up a tent and choose who comes to live in it."
-	var missing := lodging.missing(city)
-	if not missing.is_empty():
-		_residents_news.text += "\nNobody brings: %s." % ", ".join(missing)
-	var statuses := people.map(func(d): return "care" if d.care != "" else ("home" if d.sheltered_in == city.shelter else "out"))
-	var shown := "%s|%s|%s|%d" % [people.map(func(d): return d.uid), statuses, _open_cards.keys(), free]
-	if shown != _cards_shown:
-		_cards_shown = shown
-		_clear(_cards)
-		for i in people.size():
-			var d: Drone = people[i]
-			var card := IdCard.new().setup(d, world, i + 1, statuses[i], _open_cards.has(d.uid))
-			card.toggled.connect(_toggle_card)
-			_cards.add_child(card)
-		for i in free:
-			var empty := _label(_cards, "tent no. %d: empty" % (people.size() + i + 1), 13)
-			empty.modulate.a = 0.5
-	var price := lodging.next_tent_cost(city)
-	var short := world.ledger.player_cash < price
-	_add_line.text = "Put up a tent ($%.0f) for:" % price if not short else "A tent is $%.0f; you have $%.2f." % [price, world.ledger.player_cash]
-	for role in _workers:
-		var row := Workers.row(role)
-		var why := lodging.why_not(city, role)
-		var b: Button = _workers[role]
-		b.text = "%s\n%s" % [row.title, row.brings if why == "" else why]
-		b.tooltip_text = "%s: %s." % [row.title, row.brings]
-		b.disabled = why != "" or short
-	_warm.text = "Sit by the barrels"
-	_warm.disabled = not city.working
-
-
-func _toggle_card(uid: String) -> void:
-	if _open_cards.has(uid):
-		_open_cards.erase(uid)
-	else:
-		_open_cards[uid] = true
-	refresh()
 
 
 func _source_note(raw: String, short: int, have: int, by := "owner") -> String:

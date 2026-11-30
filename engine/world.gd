@@ -249,6 +249,7 @@ func add_drifter(at: Vector2, wallet := 0.0) -> Drone:
 func add_vendor(machine_kind: String, at: Vector2, wallet := 0.0, working := true, stocked := true) -> Drone:
 	var d := add_drifter(at, wallet)
 	d.kind = "vendor"
+	d.label = Names.of(d.uid, "farmer" if machine_kind.ends_with("_farm") else {"skate_shop": "scrap_camp", "bike_shop": "scrap_camp"}.get(machine_kind, machine_kind))
 	var m := Machine.new(machine_kind, d.uid, at, working, stocked)
 	m.zone = d.zone
 	mint(m)
@@ -285,6 +286,7 @@ func add_bottle_depot(at: Vector2, toward := Vector2(0, 1), fund := 0.0) -> Dron
 	var attendant := add_drifter(depot.post(), fund)
 	attendant.kind = "attendant"
 	attendant.look = "keeper"  # (an apron, not a suit)
+	attendant.label = Names.of(attendant.uid, "bottle_depot")
 	attendant.make_needless()
 	attendant.aloof = true
 	depot.owner = attendant.uid
@@ -296,6 +298,7 @@ func add_bottle_depot(at: Vector2, toward := Vector2(0, 1), fund := 0.0) -> Dron
 func add_runner(at: Vector2, wallet := 15.0) -> Drone:
 	var d := add_drifter(at, wallet)
 	d.kind = "runner"
+	d.label = Names.of(d.uid, "runner")
 	d.runner = Runner.new()
 	d.home = at
 	d.speed = d.runner.rig().speed
@@ -344,6 +347,7 @@ func add_first_aid(at: Vector2, toward_street: Vector2, wallet := 0.0) -> Drone:
 	hospitals.append(h)
 	var medic := add_drifter(h.post(), wallet)
 	medic.kind = "medic"
+	medic.label = Names.of(medic.uid, "first_aid")
 	medic.home = h.post()  # (where they wait between patients)
 	h.owner = medic.uid
 	zones.invalidate()

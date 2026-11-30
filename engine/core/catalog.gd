@@ -44,8 +44,6 @@ static func _build_items() -> Dictionary[String, ItemDef]:
 	]
 	for d in defs:
 		out[d.id] = d
-	for k in WasteBin.KINDS:  # (what the town's bins give is salvaged: the table of its raw sources says which)
-		out[WasteBin.KINDS[k].item].scavenged = true
 	out["old_skateboard"].speed = 0.6
 	out["old_bike"].speed = 0.5
 	for g in ["bicycle", "old_bike", "skateboard", "old_skateboard", "old_coat", "coat"]:

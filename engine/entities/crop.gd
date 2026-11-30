@@ -9,6 +9,7 @@ var time := 0.0     # seconds in this stage
 var work := 0.0     # seconds of this stage's work done
 var extra := 0      # units compost has added to the harvest to come
 var harvests := 0   # how many it has brought in
+var standing := 0   # units of the harvest cut but still out in the field, waiting for room on the shelf
 
 
 ## The row of Crops it is in, for the crop `m` grows.
@@ -46,23 +47,39 @@ func until_harvest(m: Machine) -> float:
 	return left
 
 
+## Is the crop ripe with nowhere for it to go? Then it stands as it is until the stand sells some.
+func held(m: Machine) -> bool:
+	return now(m).get("harvest", false) and (standing > 0 or time >= duration(m)) and m.stock() >= m.capacity()
+
+
+## Is there work to be done on it now? (None cutting a crop the stand has no room for.)
+func wants_work(m: Machine) -> bool:
+	return work_left(m) > 0.0 and not (now(m).get("harvest", false) and m.stock() >= m.capacity())
+
+
 ## A spell of `seconds` of the farmer's work.
 func do_work(m: Machine, seconds: float) -> void:
 	work = minf(work + seconds, work_needed(m))
 
 
-## Time passes on a working farm.
+## Time passes on a working farm. Nothing is grown to be thrown away: what the shelf has no room for stays in the field, and
+## the next sowing waits until it is all in.
 func step(m: Machine, dt: float) -> void:
 	time += dt
 	if time < duration(m) or work_left(m) > 0.0:
 		return
 	var done := now(m)
-	if done.get("compost", false):
+	if done.get("compost", false) and standing == 0:
 		_compost(m)
 	if done.get("harvest", false):
-		var in_all := yield_of(m) + extra
-		m.harvested(m.output.add(m.item, in_all))
-		extra = 0
+		if standing == 0:
+			standing = yield_of(m) + extra
+			extra = 0
+		var carried := m.output.add(m.item, standing)
+		standing -= carried
+		m.harvested(carried)
+		if standing > 0:
+			return
 		harvests += 1
 	stage = (stage + 1) % (Crops.of(m.item).stages as Array).size()
 	time = 0.0

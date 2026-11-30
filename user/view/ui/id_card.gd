@@ -55,6 +55,10 @@ func setup(d: Drone, w: World, number: int, status: String, open: bool) -> IdCar
 	var since := "here from the start" if d.arrived_at < 0.0 else "here since " + _when(d.arrived_at)
 	Ui.label(v, "%s  ·  from %s  ·  %s" % [w.profession_of(d), bio.hometown, since], 12)
 	if open:
+		var meant := Names.meaning(d.label)
+		if meant != "":
+			var origin := Ui.label(v, meant, 13)
+			origin.add_theme_color_override("font_color", _role_color(d, w).darkened(0.45))
 		var story := Ui.label(v, "Was %s. %s %s %s" % [bio.was, bio.fell, bio.here, bio.hope], 13)
 		story.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		story.custom_minimum_size.x = 300

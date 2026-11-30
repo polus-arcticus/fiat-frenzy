@@ -249,5 +249,5 @@ func _refresh_board() -> void:
 		line += "\n%s" % machine.crop.now(machine).name
 	var mine := machine.equity.share(world.ledger.local)
 	if mine > 0.0:
-		line += "\nyou own %d%%" % roundi(mine * 100.0)
+		line += "\nyou own %d%%" % Equity.percent(mine)
 	_board.text = line

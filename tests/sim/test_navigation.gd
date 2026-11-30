@@ -146,3 +146,35 @@ func test_zones_keep_their_own_grids() -> void:
 	w.build_zone = "far"
 	w.add_fire(Vector2(500, 0))
 	check(not w.nav.blocked("district", Vector2(500, 0)) and w.nav.blocked("far", Vector2(500, 0)), "a fire is solid in its own zone and not in another")
+
+
+func test_a_next_point_deep_in_a_building_does_not_stop_a_walker_dead() -> void:
+	var w := World.new()
+	w.add_fire(Vector2(0, 20))  # (something solid, so the zone has a grid)
+	w.nav.add_static("district", PackedVector2Array([Vector2(1, -9), Vector2(15, -9), Vector2(15, 9), Vector2(1, 9)]))
+	var d := w.add_runner(Vector2(-3, 0), 20.0)
+	var inside := Vector2(4.6, 0.1)  # (a street point under a building, as a passage through one is mapped)
+	var beside := w.nav.nearest_open("district", inside)  # (the open ground nearest it: where a walker ends up)
+	d.pos = beside
+	check(w.nav.blocked("district", inside) and beside.distance_to(inside) > 2.0 * Navigation.END_SLACK, "a point %.1f m into a building, and the walker on the open cell nearest it" % beside.distance_to(inside))
+	var way := w.nav.path("district", beside, inside)
+	check(not way.is_empty() and way[0].distance_to(beside) > 0.05, "the way to it does not begin where they already stand: %s" % [way])
+	for i in 60:
+		w.walking.step(d, inside, 0.1)
+	check(d.pos.distance_to(inside) < 0.1, "and they get there (%.2f m short)" % d.pos.distance_to(inside))
+
+
+func test_a_street_point_sealed_off_is_passed_over() -> void:
+	var w := World.new()
+	w.add_fire(Vector2(0, 30))  # (something solid, so the zone has a grid)
+	w.roads = RoadGraph.new()
+	w.roads.add_polyline(PackedVector2Array([Vector2(0, 0), Vector2(10, 0), Vector2(20, 0)]))
+	for wall in [Rect2(7, -3, 6, 1), Rect2(7, 2, 6, 1), Rect2(7, -3, 1, 6), Rect2(12, -3, 1, 6)]:  # (a closed yard round the middle point)
+		w.nav.add_static("district", PackedVector2Array([wall.position, Vector2(wall.end.x, wall.position.y), wall.end, Vector2(wall.position.x, wall.end.y)]))
+	var d := w.add_runner(Vector2(0.2, 0.3), 20.0)
+	check(w.nav.path("district", d.pos, Vector2(10, 0)).is_empty() and not w.nav.path("district", d.pos, Vector2(20, 0)).is_empty(), "no way to the point in the yard, but there is one round it")
+	var through := 0
+	for i in 600:  # (a stall in the street would hold them against its side for good: walls here, which nothing clips, they would cross)
+		w.walking.step(d, Vector2(20, 0), 0.1)
+		through += 1 if Rect2(8, -2, 4, 4).has_point(d.pos) else 0
+	check(d.pos.distance_to(Vector2(20, 0)) <= 0.6 and through == 0, "so they pass it over and get there, round the yard (%.2f m short, %d steps in it)" % [d.pos.distance_to(Vector2(20, 0)), through])

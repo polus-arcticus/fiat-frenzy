@@ -20,7 +20,7 @@ const NODES := [
 	{"id": "rolled", "branch": "ammo", "name": "Rolled bills", "effect": "Fly straighter and further.", "value": "rolled", "live": false},
 	{"id": "feather", "branch": "ammo", "name": "Feather bills", "effect": "Float, and drift onto crowds.", "value": "feather", "live": false},
 	{"id": "gift", "branch": "finance", "name": "Gift", "effect": "Money for nothing.", "value": "gift", "live": true},
-	{"id": "invest", "branch": "finance", "name": "Invest", "effect": "A charged contract: a share of a business.", "value": "invest", "live": true},
+	{"id": "invest", "branch": "finance", "name": "Invest", "effect": "A contract: all you can buy of a business, in a shot.", "value": "invest", "live": true},
 	{"id": "credit", "branch": "finance", "name": "Line of credit", "effect": "Lend, and be owed.", "value": "credit", "live": false},
 ]
 const START := ["bill_1", "rate_6", "paper", "gift", "invest"]

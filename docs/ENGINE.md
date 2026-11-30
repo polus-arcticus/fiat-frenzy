@@ -138,8 +138,14 @@ own zone can answer, and makes it its job:
 - **collect**: the nearest recycling bin with bottles, then the zone's depot (`Collecting.job`);
 - **repair**, **cash**: their own stand, the nearest loose bill.
 
-Nobody sets off on a haul or a bottle run longer than their bars will last (`Needs.would_last`: the walk, reckoned at `DETOUR`
-times the straight line, within `TRIP_MARGIN` of what is left of hunger and thirst). They stay near the market and eat first.
+**The haulers' order of supply** (`Hauling.rank`): among the trips they can get through, a business running low (under half
+its shelf) comes before any that isn't; then by what its product is: drink, then warmth (warmth, clothes, camping), then
+food, then other goods by their tier (the business's level, and what its next level waits on as the tier after). Among
+equals the fuller and nearer trip. Compost comes last. The delivery fee is the same for all.
+
+Nobody sets off on a haul or a bottle run their hunger and thirst won't cover (`Needs.can_make`: the walk the way they
+would go it, streets and all, with some to spare; a straight line rules out the hopeless ones first). They stay near the
+market and eat first.
 
 **3.4 Carrying out** (`Logistics.act`, `complete`). The agent walks to its stand point (`Walking`, `Navigation`), queues if the
 target serves one at a time (`Queueing`), and completes: pays the price (the owner gets it less the heroes' stakes,
@@ -287,9 +293,13 @@ whatever the load; the fee is the runner's income.
 
 **5.3 The invariant.** `World.total_money() == Ledger.printed`, on every tick, in every test that moves money.
 
-**5.4 Stakes** (`engine/core/equity.gd`, bought through `Gun.business_of`). A business is worth its rebuild cost plus its experience. The heroes together own at most
-49%. A sale pays each hero their share into their pocket. A runner is a business too: its book is `Runner.book_value`, and
-each delivery fee is split the same way (§4.4). After a merge, both are put back under the cap (`Merge._cap`).
+**5.4 Stakes** (`engine/core/equity.gd`, bought through `Gun.business_of`). A business is worth, to buy into, what its **level**
+says: $50 at level 1 and ten times that at each level after ($500, $5,000...). The heroes together can have the most whole dollars
+**under half** of it in it ($24, $249, $2,499: 48%, 49%, 49%). A contract buys all there is room for. A share is the dollars put in
+over the worth, so reaching a level (`Levels`) leaves each stake a tenth of what it was, to be bought back up (`Equity.revalue`).
+Gifts don't change the worth. A sale pays each hero their share into their pocket. A runner is a business too, worth the same
+by their rig's level, and each delivery fee is split the same way (§4.4). After a merge, both are put back under the most
+(`Merge._cap`).
 
 ## 6. Time and space
 
@@ -327,6 +337,44 @@ zoom-10 region (`engine/core/tile_key.gd`). Agents walk on half-metre grids per 
 (`Navigation`), along streets when there is a road graph (`Walking`); a short hop the streets would make much longer (across a
 square) goes straight (`Walking.way`).
 
+**6.3b A world of tiles** (`TileLanding`, `user/landing/`; being built: by launch option until the menu has it). A world is a
+list of tiles; a save keeps the list. Every tile starts the same way: a tent keeper's camp and a fire on the street nearest
+the point chosen, the hero beside it. The camp is a whole **atom**, with its own bins and fountain (`Atom.seed`): what one town
+lives on, with no collapses expected. Over the rest of the tile **bins are littered** (`MapLitter`: the map's own, and one in
+every square of a kind's spacing that has none), the supply that further towns and upgrades grow into. In **every block**
+(80 m square) garbage, recycling and organics stand together, at a mapped bin where the block has one; every other mapped
+bin is one of its own, and fountains fill every 130 m square. They spawn lightly (`WasteBin.KINDS.share`): scrap and
+leftovers a tenth of a town's rate each (fountains a quarter), a tile's of a kind four towns' worth at most. Bottles are where
+new money comes from, so a tile's littered ones give half a head's worth between them for each resident, on top of the
+camp's whole one. Littered bins alone could not feed a town (94
+collapses in 13 runs of 20 days). A runner fetches from those within their rig's reach of home (cart 200 m, bike 600 m), one
+source to one stall each trip. **Adding a tile** to a saved world builds the old tiles, lays the
+save over them, then seeds the new one (`TileLanding.settle`): nothing there is touched. A hero down where nobody will come
+(no ambulance, no medical tent) comes round by a fire after 20 s, robbed (`Rescue`).
+
+**Drawn** (`TileBake`, `engine/view/world/`). Each tile is baked from its own map and hills alone and cut at its edges, so it looks
+the same alone or beside others:
+- a building or paved square belongs whole to the tile its middle is in (`OsmImport`);
+- streets, kerbs, water, farm rows and rails are cut at the line (`Drape.clip`; `Kerbs.cut` and `Kerbs.join` for what
+  stands on them), worked out with the margin of neighbouring streets each tile's map carries;
+- each tile lays its own ground, and the empty squares round the world get bare ground, each once (`TileBake.grounds`);
+- how high it is anywhere is the tile's landform that holds the place (`Landform.joined`), with one height origin.
+
+**Joined up.** The tiles of one world share:
+- *streets*: map points shared across a line connect, and a tile's walkers know the walls within 60 m over its edge;
+- *how they run*: the hero's tile and the up to eight round it in full detail, the rest in summary (`Zones.focus`); a world of
+  one tile is as before;
+- *runners*: littered bins on the next tile are a runner's too, as far as their rig reaches from home; trade between tiles is
+  `Borders`';
+- *transit* (`TileLines`, `engine/map/`): each tile keeps its part of the map's tram, train and bus routes
+  (`OsmRoute.raw_in`); a world joins them (`OsmRoute.merged`) and runs four lines at most, trams first, a stretch broken where
+  it jumps over 150 m (a tile not owned). Without routes: a train on the railway and a bus between the stops. A line's car
+  keeps the stop it stood at as the line grows;
+- *the map screen*: the whole world (`Landing.map_district`).
+
+Not yet: a world is still held to one 25 km region, positions are not re-centred on the hero (tiles lie up to about 26 km from
+the origin, further than Godot advises for first person), and every tile is loaded and drawn at once.
+
 **6.3a Passersby** (`npc/agents/passersby.gd`). People passing through, from gate to gate (`Passersby.gates`, the landing's to
 say: none, and nobody passes). More set out at rush hours (`Passersby.rate`), in clumps from a stop; about 25 at most. Each has
 a level, the cash that goes with it, and hunger and thirst. On the way they pick up loose money first, then call at a stand
@@ -335,6 +383,10 @@ leaves still short of what they never had is a lost sale (counted by day, shown 
 own (`World.visitors`): no errands, no collapsing, no bed, nothing in the bins. Their money is new to the town
 (`Ledger.brought`), and what is left leaves with them (`Ledger.taken`). The town's balance is measured without them: they only
 add demand, and the bins' rates are what limit how much of it can be met.
+
+**6.3c How busy** (`MapBusy`). How many pass through a tile is read off its map: built floor area, stops and stations,
+pedestrian streets (0.15 to 3 times an ordinary street). Their ways run between its stops and where its streets leave it. In a
+world of tiles they walk only on the hero's tile (`Passersby.near_hero`).
 
 **6.4 Transport** (`engine/transport/`). What the hero rides is a `Vehicle` (`World.vehicles`, each by its `name`: a bus, the
 bank's golf cart, a train, a tram), driven by `Transit` along a smooth `DrivePath` (corners rounded, speed by the bend), as big
@@ -355,8 +407,8 @@ by the map (`Taxis.stands`); the service is shut until something opens it. `call
 the streets, `ride_to(point)` takes the hero, and `destinations` is every stand but the one it is at. Nothing in them says a
 point must be a stand, so a call from anywhere to anywhere is the same two calls. *(To come: the phone, which calls from where
 the hero stands and picks a point on the map; a fare; more taxis. For now there is one, free.)* The hero's side is
-`TaxiController` (`user/transit/`): E at the taxi or its stand rides to the other stand, and at a stand it is away from calls
-it over.
+`TaxiController` (`user/transit/`): at the taxi or its stand E rides to the other stand, or with more than one to go to, the
+number keys pick from the prompt's list; at a stand it is away from, E calls it over.
 A landing may keep a vehicle to itself: wholly (`Landing.own_rides`: the story's golf cart), or while it says so
 (`Landing.held`: the story's tram, until the letter quest has used it). `Transit.ride` takes it to its next stop, or straight
 through to a named one.
@@ -383,8 +435,9 @@ their takings and need their stand repaired. A stand grows its crop of nothing b
 **The crop** (`Crops`, data; `Crop`, `Machine.crop`, saved). A crop is a year in stages, squeezed into a few game days (winter
 wheat 3, cotton 2). Each stage lasts its share of that; a stage with **work** (sow, feed or tend, harvest) is not over until
 the work is done too, `work` seconds a plot. At the end of the harvest stage the whole crop comes onto the shelf: the farm's
-rate over the crop's days (15 grain or 10 cotton a plot); the shelf holds two harvests and the rest is lost. Nothing grows
-while the stand is wrecked.
+rate over the crop's days (15 grain or 10 cotton a plot); the shelf holds two harvests. While the shelf is full the ripe crop
+**stands uncut** (`Crop.held`); what a harvest has no room for waits too (`Crop.standing`), comes in as the shelf sells, and
+nothing is sown until it is all in. Nothing grows while the stand is wrecked.
 
 **The farmer's work** is the errand `field` (`Fieldwork`), after needs, repairs and bottles: a spell of `SPELL` seconds at one
 spot of the land, rows behind the stand, then they plan again. A town in summary does it too. **Level 2** (a tractor) does the

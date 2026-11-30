@@ -16,10 +16,12 @@ const MODELS := {
 	"keeper": preload("res://assets/models/builder.glb"),
 }
 const LAYER_NPC := 4
+const GAIT_OF := {"commuter": "Brisk", "walker": "Stroll", "tourist": "Wander"}  # how each kind of passerby walks
 
 var drone: Drone
 var world: World
 var _model: Node3D
+var _outfit := ""   # what they are dressed in (Outfits; "" as their model comes)
 var _pose: Node3D   # lies the whole body down; the model hangs under it, turned round to face -z
 var _anim: AnimationPlayer
 var _label: Label3D
@@ -45,10 +47,8 @@ func setup(d: Drone, w: World) -> DroneView:
 	drone = d
 	world = w
 	name = ("Drone_" + d.uid).validate_node_name()
-	if d.kind == "medic" and d.look == "":
-		_model = MedicLook.model()  # (the builder's rig, dressed as a paramedic)
-	else:
-		_model = Look.model(MODELS[d.look if MODELS.has(d.look) else (d.kind if MODELS.has(d.kind) else "drifter")])
+	_outfit = Outfits.of(d, w)
+	_model = Outfits.model(_outfit, d.uid) if _outfit != "" else Look.model(MODELS[d.look if MODELS.has(d.look) else (d.kind if MODELS.has(d.kind) else "drifter")])
 	# The models are made facing +z (the glTF way), but this view turns -z toward where the drone is going
 	# (and puts a runner's cart at -z), so the model is spun half a turn to face the way it walks.
 	_pose = Node3D.new()
@@ -63,6 +63,7 @@ func setup(d: Drone, w: World) -> DroneView:
 	if _anim:
 		for clip in ["Idle", "Walk", "Shamble", "Dazed", "Search", "Hammer"]:
 			_anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+		Gaits.add_to(_anim, _model.find_child("Skeleton3D", true, false))
 		_anim.seek(randf() * 2.0, true)
 	_label = Look.label3d(self, "", Vector3(0, 2.85, 0), 40, 14.0)
 	_bars = BarsRig.new()
@@ -77,10 +78,6 @@ func setup(d: Drone, w: World) -> DroneView:
 		var emblem := Emblem.new()
 		emblem.position = Vector3(-0.02, 1.34, -0.2)  # a pin on his left lapel: you only notice it close up
 		_pose.add_child(emblem)
-	if d.kind == "medic" and d.look == "":
-		var red_cross := MedicLook.cross()
-		red_cross.position = Vector3(0.0, 1.3, -0.19)  # on the chest of the vest
-		_pose.add_child(red_cross)
 	Look.pick_area(self, _capsule(), Vector3(0, 0.9, 0), LAYER_NPC, "drone", d)
 	position = Ground.at(d.pos)
 	_last = position
@@ -153,6 +150,8 @@ func _process(delta: float) -> void:
 	_aura.visible = drone.aura and _model.visible and drone.care == ""
 	_lie_down(delta)
 	_play(_pick_animation())
+	if _anim:
+		_anim.speed_scale = Gaits.rate(_playing, _speed)
 	_label_clock -= delta
 	if _label_clock <= 0.0:
 		_label_clock = 0.5
@@ -206,6 +205,8 @@ func _pick_animation() -> String:
 	if drone.unconscious():
 		return "Idle"
 	var walking := _speed > 0.3
+	if drone.kind == "passerby":  # (people with somewhere to be, or something to see)
+		return "gait/%s" % GAIT_OF.get(_outfit, "Stroll") if walking else "Idle"
 	if drone.kind == "runner" or drone.kind == "keeper":
 		return "Walk" if _speed > 0.3 else "Idle"
 	if drone.kind == "vendor":

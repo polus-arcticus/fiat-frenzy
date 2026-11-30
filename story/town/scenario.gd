@@ -59,7 +59,21 @@ const TOWN_MARGIN := 60.0       # the farm town's zone reaches this far round it
 ## by the bank's gate, and on the farm town's road just short of its tents. It waits at the first.
 const TAXI_BANK := {"name": "the bank's gate", "near": Vector2(2634.0, -300.0), "side": Vector2(2608.0, -274.0)}
 const TAXI_FARM := {"name": "Im Bärengarten", "near": Vector2(3312.0, 422.0), "side": Vector2(3312.0, 440.0)}
-const ROUTE_ZONE := "cast.road" # the story's fires along the way to the farms: nobody's town, but they warm whoever passes
+const ROUTE_ZONE := "cast.road" # the story's fires along the ways to the towns: nobody's town, but they warm whoever passes
+## The harbour town: on Lindleystraße by the city's recycling centre, among the recycling firms and steel traders at the east end of the harbour, where the
+## works will be. A works town needs more people than most, so its tent city holds HARBOUR_ROOM tents.
+const HARBOUR_ZONE := "harbour"
+const HARBOUR_SITE := {"point": Vector2(4107.9, -704.8), "along": Vector2(0.891301, -0.453412), "out": Vector2(0.453412, 0.891301),
+	"width": 6.0, "line": 12.0, "street": "Lindleystraße"}
+const HARBOUR_ROOM := 12
+const HARBOUR_STOP := "Riederhöfe" # the tram's stop nearest it, the line's last on this map
+## The harbour's streets run long and straight, with no point on them for hundreds of metres, and a way joins the streets at
+## its nearest point: east of HARBOUR_ROADS_FROM they get one every HARBOUR_ROAD_STEP metres (RoadGraph.add_polyline).
+const HARBOUR_ROADS_FROM := 3600.0
+const HARBOUR_ROAD_STEP := 20.0
+const HARBOUR_MARGIN := 180.0   # its zone reaches this far round its places: out to the yards round it
+const TAXI_HARBOUR := {"name": "the harbour", "near": Vector2(4075.0, -826.0), "side": Vector2(4090.0, -800.0)}
+const ROUTE_FIRE_APART := 14.0  # two ways share a stretch: no second fire where one already stands
 ## Metres between warm places along the way from the bank to the farms: the hero's walk in an old coat before the cold takes
 ## them (Cold), and less than a camp bike covers in a bare coat-less spell.
 const ROUTE_FIRE_GAP := 300.0
@@ -110,6 +124,8 @@ var market: Machine     # the tent city of the first market (the atom on the sta
 var ecb_market: Machine  # and of the town at the bank (null if there is none)
 var farm_market: Machine # and of the farm town (null if the map has no farm land)
 var farm_region := Rect2()  # the patch of map that is the farm town's zone
+var harbour_market: Machine # and of the harbour town (null if the map stops short of it)
+var harbour_region := Rect2()  # the patch of map that is the harbour town's zone
 var hospital: Hospital   # the medical tent, the story's own (its ambulance brings the hero in: Rescue)
 var _own := {}           # the story's own people, by role
 var _world: World
@@ -139,7 +155,9 @@ func _init(data: Dictionary) -> void:
 	district = data
 	roads = RoadGraph.new()
 	for r in district.roads:
-		roads.add_polyline(MapSites.pts(r.pts))
+		var pts := MapSites.pts(r.pts)
+		var east := Array(pts).any(func(p): return (p as Vector2).x > HARBOUR_ROADS_FROM)
+		roads.add_polyline(pts, HARBOUR_ROAD_STEP if east else 0.0)
 	bike_shop = MapSites.plan_door(district, BIKE_SHOP_BUILDING, STREET)
 	sage_house = MapSites.plan_door(district, SAGE_BUILDING, SAGE_STREET)
 	var next_door := MapSites.neighbour(district, bike_shop, STREET)
@@ -160,6 +178,12 @@ func _init(data: Dictionary) -> void:
 		for p in places + farms.filter(func(f): return tent.distance_to(f.post) <= Lodging.FARM_REACH).map(func(f): return f.post):
 			r = r.expand(p)
 		farm_region = r.grow(TOWN_MARGIN)
+	if district.has("bounds") and float(district.bounds[2]) > (HARBOUR_SITE.point as Vector2).x:
+		var places := _town_places(HARBOUR_SITE)
+		var r := Rect2(places[0], Vector2.ZERO)
+		for p in places + [TAXI_HARBOUR.near]:
+			r = r.expand(p)
+		harbour_region = r.grow(HARBOUR_MARGIN)
 	_clear_the_ground()
 
 
@@ -186,7 +210,8 @@ const STAND_CLEAR := 12.0                           # metres either way round a 
 
 func _clear_the_ground() -> void:
 	var cuts: Array = []
-	var sites: Array = ([BANK_SITE] if ecb_region.has_area() else []) + ([FARM_SITE] if farm_region.has_area() else [])
+	var sites: Array = ([BANK_SITE] if ecb_region.has_area() else []) + ([FARM_SITE] if farm_region.has_area() else []) \
+		+ ([HARBOUR_SITE] if harbour_region.has_area() else [])
 	for site in sites:
 		var places := _town_places(site)
 		var along: Vector2 = site.along
@@ -206,7 +231,7 @@ func _clear_the_ground() -> void:
 			Vector2(1, 1) * TOWN_CLEAR * 2.0, Vector2(-1, 1) * TOWN_CLEAR * 2.0]))
 		_cut_the_banks_way(cuts)
 	if not sites.is_empty():  # (and round the taxi's stands: nothing between the pavement and the car)
-		for stand in [TAXI_BANK, TAXI_FARM]:
+		for stand in _taxi_rows():
 			cuts.append(Transform2D(0.0, stand.near) * PackedVector2Array([Vector2(-1, -1) * STAND_CLEAR, Vector2(1, -1) * STAND_CLEAR,
 				Vector2(1, 1) * STAND_CLEAR, Vector2(-1, 1) * STAND_CLEAR]))
 	var street: Dictionary = district.get("street", {})
@@ -324,7 +349,7 @@ func build() -> World:
 	var regions := _town_regions()
 	for zone in regions:
 		w.zones.regions[zone] = regions[zone]
-	for city in [market, ecb_market, farm_market]:  # where a better rig can fetch from, further out than anyone walks
+	for city in [market, ecb_market, farm_market, harbour_market]:  # where a better rig can fetch from, further out than anyone walks
 		if city != null:
 			w.rounds.append_array(SiteFinder.rounds(district, city.zone, city.pos, WasteBin.far_kinds(), WasteBin.FAR_MOST))
 	for gate in STATION_GATES:  # the station's traffic: through its doors, across the square, to and from the tram's stops
@@ -351,6 +376,8 @@ func _town_regions() -> Dictionary:
 		out[ECB_ZONE] = ecb_region
 	if farm_region.has_area():
 		out[FARM_ZONE] = farm_region
+	if harbour_region.has_area():
+		out[HARBOUR_ZONE] = harbour_region
 	return out
 
 
@@ -374,7 +401,7 @@ func _cast_now() -> Dictionary:
 	var out := _own.duplicate()
 	if _world == null:
 		return out
-	for pair in [["", market], ["ecb_", ecb_market], ["farm_", farm_market]]:
+	for pair in [["", market], ["ecb_", ecb_market], ["farm_", farm_market], ["harbour_", harbour_market]]:
 		var city: Machine = pair[1]
 		if city == null:
 			continue
@@ -542,6 +569,9 @@ func _add_towns(w: World) -> void:
 		ecb_market.residence.slots["scrap_camp"] = {"at": BANK_CAMP, "front": BANK_CAMP_FRONT}
 	if farm_region.has_area():
 		farm_market = _add_town(w, FARM_ZONE, FARM_SITE)
+	if harbour_region.has_area():
+		harbour_market = _add_town(w, HARBOUR_ZONE, HARBOUR_SITE)
+		harbour_market.residence.tents_cap = HARBOUR_ROOM
 
 
 func _add_town(w: World, zone: String, site: Dictionary) -> Machine:
@@ -560,11 +590,48 @@ func farm_way() -> PackedVector2Array:
 	return way
 
 
-## The taxi between the bank's gate and the farm town (once the story opens the service).
+## The way from the bank's gate out to the harbour town, along the streets.
+func harbour_way() -> PackedVector2Array:
+	if ecb_gate.is_empty() or not harbour_region.has_area():
+		return PackedVector2Array()
+	var way := PackedVector2Array([ECB_GATE])
+	way.append_array(roads.route(ECB_GATE, _town_places(HARBOUR_SITE)[0]))
+	return way
+
+
+## The walk from the tram's stop above the harbour down to its town: from whichever of its two platforms is the shorter way.
+func harbour_stop_way() -> PackedVector2Array:
+	var best := PackedVector2Array()
+	if not harbour_region.has_area():
+		return best
+	for r in district.get("routes", []):
+		for s in r.stops:
+			if str(r.ref) == TRAM and str(s.name) == HARBOUR_STOP:
+				var at := Vector2(s.at[0], s.at[1])
+				var way := PackedVector2Array([at])
+				way.append_array(roads.route(at, _town_places(HARBOUR_SITE)[0]))
+				if best.is_empty() or _length(way) < _length(best):
+					best = way
+	return best
+
+
+func _length(way: PackedVector2Array) -> float:
+	var total := 0.0
+	for k in way.size() - 1:
+		total += way[k].distance_to(way[k + 1])
+	return total
+
+
+## The taxi's stands on this map, the bank's first (where the taxi waits to begin with).
+func _taxi_rows() -> Array:
+	return [TAXI_BANK, TAXI_FARM] + ([TAXI_HARBOUR] if harbour_region.has_area() else [])
+
+
+## The taxi between the bank's gate and the towns further out (once the story opens the service).
 func _add_taxi(w: World) -> void:
 	if not ecb_region.has_area() or not farm_region.has_area():
 		return
-	for row in [TAXI_BANK, TAXI_FARM]:
+	for row in _taxi_rows():
 		var stand := _kerbside(row.near, row.side)
 		w.taxis.add_stand(row.name, stand.at, stand.sign)
 		if w.taxis.cab() == null:
@@ -588,13 +655,23 @@ func _kerbside(near: Vector2, side: Vector2) -> Dictionary:
 	var out: Vector2 = (best.along as Vector2).orthogonal()
 	if out.dot(side - (best.on as Vector2)) < 0.0:
 		out = -out
-	return {"at": best.on + out * maxf(float(best.half) - 2.5, 0.0), "sign": best.on + out * (float(best.half) + 1.0), "along": best.along}
+	# (In its outer lane; on a narrow street out onto the verge, far enough from the middle that turning round from there ends on
+	# the road again: Transit.u_turn.)
+	var half := float(best.half)
+	var off := maxf(half - 2.5, float(Vehicle.SPECS.taxi.uturn) - half - 2.0)
+	return {"at": best.on + out * off, "sign": best.on + out * (maxf(half, off + 1.8) + 1.0), "along": best.along}
 
 
-## Barrel fires along the way to the farms, ROUTE_FIRE_GAP apart at most: it is a long way out in the cold.
+## Barrel fires along the ways to the farms and the harbour, and from the tram's stop down to the harbour town,
+## ROUTE_FIRE_GAP apart at most: it is a long way in the cold.
 func _add_route_fires(w: World) -> void:
-	var way := farm_way()
 	w.build_zone = ROUTE_ZONE
+	for way in [farm_way(), harbour_way(), harbour_stop_way()]:
+		_add_fires_along(w, way)
+	w.build_zone = Zones.HOME
+
+
+func _add_fires_along(w: World, way: PackedVector2Array) -> void:
 	var since := 0.0  # metres since the last warm place (the bank town's fire, near the gate)
 	for k in way.size() - 1:
 		var length := way[k].distance_to(way[k + 1])
@@ -604,20 +681,21 @@ func _add_route_fires(w: World) -> void:
 			from += ROUTE_FIRE_GAP * 0.9 - since
 			since = 0.0
 			var at := _beside_the_road(way[k] + along * from, along.orthogonal())
-			facing[w.add_fire(at)] = 0.0
+			if w.fires.all(func(f): return f.zone != ROUTE_ZONE or f.pos.distance_to(at) > ROUTE_FIRE_APART):
+				facing[w.add_fire(at)] = 0.0
 		since += length - from
-	w.build_zone = Zones.HOME
 
 
 ## The nearest dry ground off the carriageways and out of the buildings, to one side or the other of `p` on a street.
 func _beside_the_road(p: Vector2, across: Vector2) -> Vector2:
 	var walls: Array = district.buildings.map(func(b): return MapSites.pts(b.poly))
-	for by in [4.0, -4.0, 6.0, -6.0, 8.0, -8.0, 10.0, -10.0]:
-		var at: Vector2 = p + across * by
-		if OsmWater.wet(district.get("water", {}), at) or walls.any(func(poly): return Geometry2D.is_point_in_polygon(at, poly)):
-			continue
-		if district.roads.all(func(r): return _off_road(at, r)):
-			return at
+	for slide in [0.0, 12.0, -12.0, 24.0, -24.0]:  # (further along, where the way runs through a building)
+		for by in [4.0, -4.0, 6.0, -6.0, 8.0, -8.0, 10.0, -10.0]:
+			var at: Vector2 = p + across * by + across.orthogonal() * slide
+			if OsmWater.wet(district.get("water", {}), at) or walls.any(func(poly): return Geometry2D.is_point_in_polygon(at, poly)):
+				continue
+			if district.roads.all(func(r): return _off_road(at, r)):
+				return at
 	return p + across * 3.0
 
 
@@ -685,7 +763,7 @@ func landmarks(w: World) -> Array:
 		marks.append({"pos": bike_shop.door, "label": "bike shop", "color": Color(0.3, 0.5, 0.85)})
 	if not skate_shop.is_empty():
 		marks.append({"pos": skate_shop.door, "label": "skate shop", "color": Color(0.9, 0.5, 0.2)})
-	for pair in [[ecb_market, "bank town"], [farm_market, "farm town"]]:
+	for pair in [[ecb_market, "bank town"], [farm_market, "farm town"], [harbour_market, "harbour town"]]:
 		if pair[0] != null:
 			marks.append({"pos": pair[0].pos, "label": pair[1], "color": Color(0.45, 0.35, 0.6)})
 	for stand in w.taxis.stands:

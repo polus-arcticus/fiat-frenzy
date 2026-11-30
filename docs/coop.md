@@ -38,7 +38,7 @@ Where two loaded tiles touch:
 | (anything else) | the host's | positions, bars, the story |
 
 `Merge.settle` then:
-- scales down stakes over 49% and refunds what the excess was worth;
+- scales down stakes over the most that can be owned at its level (under half) and refunds what the excess was worth;
 - cuts stock back to shelf room;
 - clears half-done errands;
 - refits each stand to the higher level of the two saves;

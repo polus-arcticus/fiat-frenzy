@@ -88,7 +88,7 @@ func test_the_land_query_asks_for_farms_whole() -> void:
 	var whole := q.substr(cut).get_slice(";", 1)
 	var union := q.substr(cut + q.substr(cut).find(";") + 1)
 	check(union.begins_with("(way[\"waterway\"") and union.ends_with(");out geom;") and whole != "", "and the whole shapes are one union: rivers, rails and farms all in the answer")
-	check(TileSource.path("16/1/2", "x", "land").ends_with(".land5.json"), "and tiles cached before ask again")
+	check(TileSource.path("16/1/2", "x", "land").ends_with(".land7.json"), "and tiles cached before ask again")
 
 
 func test_a_farmer_works_land_by_the_plot() -> void:

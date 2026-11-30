@@ -22,8 +22,9 @@ const MITRE := 1.6            # most a bend widens a strip's corner: the sharpes
 
 ## {rails: Buf}: the beds, sleepers and steel of every track, as one set of triangles; and between the rails of each of
 ## `routes` (OsmRoute) that has a `colour`, a band of it all along its way.
-static func bake(rail: Dictionary, landform: Landform = null, datum := 0.0, routes: Array = []) -> Dictionary:
+static func bake(rail: Dictionary, landform: Landform = null, datum := 0.0, routes: Array = [], clip := Rect2()) -> Dictionary:
 	var drape := Drape.on(landform, datum)
+	drape.clip = clip
 	var buf := CityBuilder.Buf.new()
 	for r in routes:
 		if not r.has("colour"):

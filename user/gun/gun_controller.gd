@@ -4,8 +4,8 @@
 ## it). The bill's size, the rate of fire and the modes it has are the hero's gun tree's (GunTree). Two modes for now,
 ## changed with the scroll wheel:
 ##   GIFT    hold to spray bills: money for nothing, earns rep
-##   INVEST  hold to charge, release to spit an investment contract (the longer the charge, the bigger):
-##           it buys a share of the business it hits, and is void anywhere else. It is never left on the ground.
+##   INVEST  one contract a click: it buys all that can still be bought of the business it hits (Equity), and is void
+##           anywhere else. It is never left on the ground.
 ##
 ## Hits are reported in bursts, so a stream of bills on one person reads as one line, not dozens.
 class_name GunController
@@ -18,18 +18,11 @@ const LAYER_NPC := 4
 const LAYER_MACHINE := 8
 const RANGE := 30.0
 const MUZZLE_SPEED := 17.0
-## Invest mode: a full charge takes this long, and a contract is worth from CONTRACT_MIN (at MIN_CHARGE) up to
-## CONTRACT_MAX (a full charge), in whole $5. A trigger released before MIN_CHARGE just jams.
-const CHARGE_TIME := 1.4
-const MIN_CHARGE := 0.2
-const CONTRACT_MIN := 25.0
-const CONTRACT_MAX := 250.0
-
+const CONTRACT_COOL := 0.5  # seconds between one contract and the next
 var mode := "gift"
 var world: World
 var camera: Camera3D
-## How far the contract is charged, 0..1 (invest mode only).
-var charge := 0.0
+var _was_held := false  # (a contract goes with each pull of the trigger, not for as long as it is held)
 ## Off until the player has the gun in their hands (the intro drops it at their feet).
 var enabled := true
 ## Put away without being switched off (riding a bike): invisible, and it won't fire.
@@ -39,7 +32,7 @@ var fx_root: Node
 
 var rig: GunRig
 var _cool := 0.0
-var _report := {}  # Drone -> {gift, invest, voided, stake}: what hit them since the last report
+var _report := {}  # Drone -> {gift, invest, void, stake}: what hit them since the last report
 var _report_in := 0.0
 
 
@@ -54,11 +47,6 @@ func setup(w: World, cam: Camera3D) -> GunController:
 
 func toggle_mode() -> void:
 	cycle_mode(1)
-
-
-## What a contract is worth at charge `f` (0..1).
-func contract_value(f: float) -> float:
-	return snappedf(lerpf(CONTRACT_MIN, CONTRACT_MAX, clampf(f, 0.0, 1.0)), 5.0)
 
 
 func set_enabled(on: bool) -> void:
@@ -77,8 +65,6 @@ func cycle_mode(step: int) -> void:
 		return
 	var modes := world.gun_tree.modes()  # (the finance modes the hero has: see GunTree)
 	mode = modes[posmod(modes.find(mode) + step, modes.size())]
-	charge = 0.0
-	rig.charge = 0.0
 	rig.set_mode(mode)
 
 
@@ -108,34 +94,19 @@ func _process(delta: float) -> void:
 		flush()
 
 
-## Moves the gun on by `delta` with the trigger `held` or not. Gift mode sprays bills while held. Invest mode
-## charges while held and, on release, spits a contract (or jams if the charge was too short).
+## Moves the gun on by `delta` with the trigger `held` or not. Gift mode sprays bills while held. Invest mode spits one
+## contract at each pull.
 func step(held: bool, delta: float) -> void:
 	_cool = maxf(0.0, _cool - delta)
 	rig.set_mode(mode)  # keeps the rig in step if the mode was set directly
 	if mode == "invest":
-		if held:
-			charge = minf(1.0, charge + delta / CHARGE_TIME)
-		elif charge > 0.0:
-			release()
-		rig.charge = charge
-	else:
-		charge = 0.0
-		rig.charge = 0.0
-		if held and _cool <= 0.0:
-			_cool = 1.0 / world.gun_tree.shots_per_second()
-			shoot()
-
-
-## The trigger is let go: spit a contract of what has been charged, or jam. Returns the contract, or null.
-func release() -> Contract:
-	var f := charge
-	charge = 0.0
-	rig.charge = 0.0
-	if f < MIN_CHARGE:
-		rig.play_jam()
-		return null
-	return shoot_contract(contract_value(f))
+		if held and not _was_held and _cool <= 0.0:
+			_cool = CONTRACT_COOL
+			shoot_contract()
+	elif held and _cool <= 0.0:
+		_cool = 1.0 / world.gun_tree.shots_per_second()
+		shoot()
+	_was_held = held
 
 
 ## Prints one bill and sends it toward whatever the crosshair is on.
@@ -152,14 +123,14 @@ func shoot() -> Bill:
 	return bill
 
 
-## Spits a contract worth `value` toward whatever the crosshair is on.
-func shoot_contract(value: float) -> Contract:
+## Spits a contract toward whatever the crosshair is on.
+func shoot_contract() -> Contract:
 	var a := aim()
 	rig.play_fire()
 	var from := rig.muzzle.global_position
 	var dir: Vector3 = (a.point - from).normalized()
 	dir = dir.rotated(camera.global_basis.y, randf_range(-0.01, 0.01)).rotated(camera.global_basis.x, randf_range(-0.005, 0.015))
-	var c := world.gun.fire_contract(value)
+	var c := world.gun.fire_contract()
 	var p := ContractProjectile.new().launch(c, world, from + dir * 0.5, dir * MUZZLE_SPEED * 1.15, _on_hit)
 	_fx().add_child(p)
 	return c
@@ -167,16 +138,15 @@ func shoot_contract(value: float) -> Contract:
 
 ## A bill or contract reached someone: note it for the next report.
 func _on_hit(d: Drone, result: Dictionary) -> void:
-	var r: Dictionary = _report.get(d, {"gift": 0.0, "invest": 0.0, "voided": 0.0, "stake": 0.0})
+	var r: Dictionary = _report.get(d, {"gift": 0.0, "invest": 0.0, "void": false, "stake": 0.0})
 	match result.result:
 		"gift":
 			r.gift += result.amount
 		"invest":
 			r.invest += result.amount
 			r.stake = result.stake
-			r.voided += result.get("voided", 0.0)
 		"void":
-			r.voided += result.get("voided", 0.0)
+			r.void = true
 			r.stake = result.stake
 	_report[d] = r
 
@@ -189,21 +159,16 @@ func flush() -> void:
 		if r.gift > 0.0:
 			parts.append("gift $%d" % roundi(r.gift))
 		if r.invest > 0.0:
-			parts.append("invested $%d: you own %d%%" % [roundi(r.invest), roundi(r.stake * 100.0)])
-		if r.voided > 0.0:
-			if r.invest > 0.0:
-				parts.append("$%d over the 49%% cap was void" % roundi(r.voided))
-			elif r.stake < 0.0:
-				parts.append("nothing to invest in")
-			else:
-				parts.append("you already own the 49% maximum")
+			parts.append("invested $%d: you own %d%%" % [roundi(r.invest), Equity.percent(r.stake)])
+		if r.void and r.invest <= 0.0:
+			parts.append("nothing to invest in" if r.stake < 0.0 else _full(r.stake))
 		var text := ", ".join(parts)
-		_float_text(d, text, r.invest > 0.0 or r.voided > 0.0)
+		_float_text(d, text, r.invest > 0.0 or r.void)
 		applied.emit("%s: %s" % [d.label if d.label != "" else d.kind, text])
 	_report.clear()
 
 
-## Hands someone a gift or an investment of `amount` straight away, with no flying bills. For scripted
+## Hands someone a gift or an investment of up to `amount` straight away, with no flying bills. For scripted
 ## use (tests and the capture tool); returns a line describing what happened.
 func apply(d: Drone, amount: float) -> String:
 	var text := ""
@@ -215,12 +180,16 @@ func apply(d: Drone, amount: float) -> String:
 		if r.stake < 0.0:
 			text = "nothing to invest in"
 		elif r.accepted <= 0.0:
-			text = "you already own the 49% maximum"
+			text = _full(r.stake)
 		else:
-			text = "invested $%d: you own %d%%" % [roundi(r.accepted), roundi(r.stake * 100.0)]
+			text = "invested $%d: you own %d%%" % [roundi(r.accepted), Equity.percent(r.stake)]
 	_float_text(d, text, mode == "invest")
 	applied.emit("%s: %s" % [d.label if d.label != "" else d.kind, text])
 	return text
+
+
+func _full(stake: float) -> String:
+	return "you own the most you can for now (%d%%)" % Equity.percent(stake)
 
 
 func _fx() -> Node:

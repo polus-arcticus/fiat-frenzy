@@ -41,6 +41,7 @@ func step(dt: float) -> void:
 		_w.events.append("t=%d you're getting cold: get to a barrel fire, or find a coat (the thrift stall)" % _w.clock.time)
 	p.zone = _w.zones.zone_for(p.pos, p.zone)
 	_w.zones.wake(p.zone)
+	_w.zones.focus(p.zone)  # (a world of tiles: the ones round the hero in full, the rest in summary)
 
 
 ## Someone goes through the hero's pockets while they are out: the cash they carry goes to a drifter nearby (or simply away, if

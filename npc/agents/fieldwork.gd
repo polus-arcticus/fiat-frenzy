@@ -20,7 +20,7 @@ func _init(world: World) -> void:
 ## The errand: a spell's work on the next spot of `d`'s land, or {} if there is none to do.
 func job(d: Drone) -> Dictionary:
 	var m := _w.machine_of(d)
-	if m == null or m.crop == null or not m.working or m.crop.work_left(m) <= 0.0:
+	if m == null or m.crop == null or not m.working or not m.crop.wants_work(m):
 		return {}
 	return {"for": "field", "target": m, "item": "", "left": SPELL}
 

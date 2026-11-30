@@ -41,7 +41,9 @@ func pages(m: Machine) -> Array:
 	var out: Array = [stage.says, stage.fact]
 	if not m.working:
 		out.append("None of it happens while my stand is in pieces.")
-	elif crop.work_left(m) > 0.0:
+	elif crop.held(m) or crop.standing > 0:
+		out.append("It's fully grown, but my stall is full. It can stand out there until something sells.")
+	elif crop.wants_work(m):
 		out.append("It's waiting on me to %s. I get to it between eating and drinking." % stage.job)
 	else:
 		out.append("Nothing to do but let it grow. Harvest in about %d minutes of yours. %s" % [ceili(crop.until_harvest(m) / 60.0), Crops.of(m.item).note])

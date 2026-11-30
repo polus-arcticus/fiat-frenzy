@@ -215,14 +215,14 @@ func _opening_price(product: String) -> float:
 	return maxf(Catalog.base_price(product), cost)
 
 
-## What the business is worth: its rebuild cost plus all the money the player has given it.
+## What the business is worth to buy into: by its level (Equity).
 func value() -> float:
-	return equity.value(repair_cost, growth.xp)
+	return Equity.value(level)
 
 
-## How many more dollars can be invested before the player owns the most they can (49%).
+## How many more dollars can be invested before the player owns the most they can: just under half (Equity).
 func investable() -> float:
-	return equity.room(repair_cost, growth.xp)
+	return equity.room(level)
 
 
 ## Puts its numbers to what its level and product say: more output a minute and one more slot of shelf per level above the first

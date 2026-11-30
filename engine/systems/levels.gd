@@ -158,6 +158,12 @@ func _climb(d: Drone) -> void:
 	for item in next.materials:
 		(m.input if m != null else d.runner.parts).take(item, int(next.materials[item]))
 	rank.level += 1
+	var equity: Equity = m.equity if m != null else d.runner.equity
+	equity.revalue(rank.level - 1, rank.level)
+	if equity.share(_w.ledger.local) > 0.0:
+		_w.events.append("t=%d the %s is worth $%d now: your share is %d%%, and $%d more buys it back up" % [_w.clock.time,
+			m.display_name() if m != null else d.label + "'s " + str(d.runner.rig().name), Equity.value(rank.level),
+			Equity.percent(equity.share(_w.ledger.local)), equity.room(rank.level)])
 	if m != null:
 		m.refit()
 		_w.zones.invalidate()

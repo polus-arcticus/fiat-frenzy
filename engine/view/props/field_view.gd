@@ -92,6 +92,8 @@ func _done() -> float:
 func refresh() -> void:
 	var stage := machine.crop.now(machine)
 	var done := int(_done() * ACROSS * ROWS)
+	if machine.crop.held(machine) or machine.crop.standing > 0:
+		done = 0  # (no room on the stand: it all stands here, fully grown)
 	var key := "%s|%d" % [stage.id, done if stage.has("work") else 0]
 	if key == _shown:
 		return

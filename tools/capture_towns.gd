@@ -1,6 +1,6 @@
 ## Windowed screenshots of the story's towns away from the station (Scenario): the bank's from the tram's stop, from the shuttle's
 ## pad (its camp beside it) and from above; the farm town from its road and from above, with a farmer; a fire on the way; and
-## the map.
+## the harbour town from its road and above, its taxi stand, and the taxi's list of places; and the map.
 ##   godot --path . --script tools/capture_towns.gd -- <output dir>
 extends CaptureTool
 
@@ -19,7 +19,7 @@ func _run() -> void:
 		waited += 1
 	_stand(sc.ecb_stop.at, sc.ecb_market.pos, 1.6)  # (the hero's coming wakes the zone)
 	game.advance(1.0)
-	for pair in [[sc.ecb_market, ["scrap_camp", "runner", "bakery"]], [sc.farm_market, ["farmer", "runner", "lemonade_stand"]]]:
+	for pair in [[sc.ecb_market, ["scrap_camp", "runner", "bakery"]], [sc.farm_market, ["farmer", "runner", "lemonade_stand"]], [sc.harbour_market, ["scrap_camp", "runner", "bakery"]]]:
 		var city: Machine = pair[0]
 		for role in pair[1]:
 			w.lodging.add_tent(city, role)
@@ -48,6 +48,21 @@ func _run() -> void:
 	var way := sc.farm_way()
 	await _above((sc.ecb_gate.pad + farm.pos) * 0.5, 850.0, "8_the_way_from_above")
 	print("the way: %.0f m, %d fires" % [range(way.size() - 1).reduce(func(t, k): return t + way[k].distance_to(way[k + 1]), 0.0), w.fires.filter(func(f): return f.zone == Scenario.ROUTE_ZONE).size()])
+	var harbour := sc.harbour_market
+	_stand(harbour.pos + harbour.front * 14.0 - Vector2(-harbour.front.y, harbour.front.x) * 14.0, harbour.pos, 2.0)
+	game.advance(1.0)
+	await _shot("10_harbour_town_from_the_road", 90)
+	await _above(harbour.pos, 60.0, "11_harbour_town_from_above")
+	await _above(harbour.pos, 420.0, "12_the_harbour_from_high_up")
+	var stop: Dictionary = w.taxis.stands[2]
+	_stand(stop.sign + (stop.sign - stop.at).normalized() * 7.0 + Vector2(5, 0), stop.at, 1.0)
+	game.advance(1.0)
+	await _shot("13_harbour_taxi_stand", 90)
+	w.taxis.open = true
+	var bank: Dictionary = w.taxis.stands[0]
+	_stand(bank.sign + (bank.sign - bank.at).normalized() * 2.0, bank.at, 1.0)
+	game.advance(1.0)
+	await _shot("14_taxi_list", 60)
 	_stand(sc.ecb_gate.pad, farm.pos, 1.6)
 	game.map_screen.open()
 	await _shot("9_map", 20)

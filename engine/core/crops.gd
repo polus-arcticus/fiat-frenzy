@@ -40,7 +40,7 @@ static var TABLE := {
 				"fact": "The grains fill with a milky juice that thickens to dough and then turns hard.",
 				"says": "Squeeze a grain. Milk first, then dough, then you can't dent it with your thumbnail. That's when."},
 			{"id": "harvest", "name": "Harvest", "when": "late July to early August", "share": 0.08, "work": 60.0, "job": "bring in the harvest", "tool": "head", "harvest": true, "look": "gold",
-				"fact": "To keep in store, wheat has to be dry: about 14% water or less, 12% for over a year. Wetter grain is dried first.",
+				"fact": "The grain has to be dry to keep in store.",
 				"says": "Dry and hard: cut it now. A good German field gives seven or eight tonnes a hectare."},
 		]},
 	"cotton": {"name": "Cotton (glasshouse trial)", "days": 2.0,

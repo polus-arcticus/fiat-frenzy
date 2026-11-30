@@ -54,7 +54,9 @@ static func read(slot: String, dir := DIR) -> Dictionary:
 			continue
 		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(candidate))
 		if parsed is Dictionary and parsed.has("world") and int(parsed.get("format", 0)) == FORMAT \
-				and int(parsed.world.get("version", 0)) == Snapshot.VERSION:
+				and int(parsed.world.get("version", 0)) == Snapshot.VERSION \
+				and (parsed.get("landing", {}) as Dictionary).get("kind", "story") != "tile":  # (a tile saved before worlds of tiles:
+				# its town was seeded differently, so this build can't be laid under it)
 			return parsed
 	return {}
 

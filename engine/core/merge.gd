@@ -90,7 +90,7 @@ static func settle(w: World) -> void:
 			d.sheltered_in.release(d)
 		_relevel(d.growth)
 		if d.runner != null:
-			_cap(w, d.runner.equity, d, d.runner.equity.value(d.runner.book_value(), d.growth.xp), d.label + "'s cart")
+			_cap(w, d.runner.equity, d.runner.rank.level, d, d.label + "'s cart")
 	for m in w.machines:
 		m.line.clear()
 		m.service_left = -1.0
@@ -110,19 +110,21 @@ static func settle(w: World) -> void:
 	w.reindex()
 
 
-# Together the heroes may own at most Equity.MAX_STAKE of a business. Over it (each save bought up to the cap on its own),
+# Together the heroes may own less than half of a business (Equity.most). Over it (each save bought up to the cap on its own),
 # every stake is scaled down to fit, and what the excess was worth goes back from the owner to each hero, as far as the
 # owner's wallet goes: money moves, nothing is made.
 static func _cap_stakes(w: World, m: Machine) -> void:
-	_cap(w, m.equity, w.drone(m.owner), m.value(), "the " + m.display_name())
+	_cap(w, m.equity, m.level, w.drone(m.owner), "the " + m.display_name())
 
 
-# The same for any business: `e` its stakes, `owner` who refunds, `worth` what it is worth.
-static func _cap(w: World, e: Equity, owner: Drone, worth: float, what: String) -> void:
+# The same for any business: `e` its stakes at `level`, `owner` who refunds.
+static func _cap(w: World, e: Equity, level: int, owner: Drone, what: String) -> void:
 	var total := e.stake
-	if total <= Equity.MAX_STAKE + 1e-9:
+	var most := Equity.most_share(level)
+	var worth := Equity.value(level)
+	if total <= most + 1e-9:
 		return
-	var keep := Equity.MAX_STAKE / total
+	var keep := most / total
 	var owed := {}
 	var owed_total := 0.0
 	for h in e.stakes:

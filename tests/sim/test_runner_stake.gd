@@ -24,10 +24,10 @@ func test_the_hero_can_invest_in_a_runner() -> void:
 	var runner: Drone = rw[4]
 	w.add_player(Vector2(50, 50))
 	var wallet := runner.wallet
-	var stake := w.gun.invest(runner, 10.0)
-	check(stake > 0.3 and stake < Equity.MAX_STAKE, "$10 into a $%.0f cart buys a third of it (%d%%)" % [Runner.CART_VALUE, roundi(stake * 100.0)])
-	check(is_equal_approx(runner.wallet, wallet + 10.0) and runner.growth.xp >= 10.0, "the runner has the money, and it counts as their experience")
-	check(w.gun.invest(rw[5], 10.0) < 0.0, "a depot's attendant has no business to buy into: the contract is void")
+	var stake := w.gun.invest(runner)
+	check(is_equal_approx(stake, 0.48), "one contract buys $24 of the $50 cart: 48%")
+	check(is_equal_approx(runner.wallet, wallet + 24.0) and runner.growth.xp >= 24.0, "the runner has the money, and it counts as their experience")
+	check(w.gun.invest(rw[5]) < 0.0, "a depot's attendant has no business to buy into: the contract is void")
 
 
 func test_the_hero_takes_a_share_of_every_fee() -> void:
@@ -35,7 +35,7 @@ func test_the_hero_takes_a_share_of_every_fee() -> void:
 	var w: World = rw[0]
 	var runner: Drone = rw[4]
 	w.add_player(Vector2(50, 50))
-	var stake := w.gun.invest(runner, 10.0)
+	var stake := w.gun.invest(runner)
 	var pocket := w.ledger.player_cash
 	var wallet := runner.wallet
 	Fixtures.until(w, func(): return runner.runner.deliveries >= 1, 200)
@@ -45,13 +45,20 @@ func test_the_hero_takes_a_share_of_every_fee() -> void:
 	check(is_equal_approx(w.total_money(), w.ledger.printed), "no money went missing")
 
 
-func test_a_runner_is_capped_at_49_percent() -> void:
+func test_a_runner_s_stake_is_bought_back_up_after_a_new_rig() -> void:
 	var rw := Fixtures.runner_world()
 	var w: World = rw[0]
 	var runner: Drone = rw[4]
 	w.add_player(Vector2(50, 50))
 	var r := w.gun.invest_ex(runner, 1000.0)
-	check(is_equal_approx(r.stake, Equity.MAX_STAKE) and r.accepted < 1000.0, "never a majority: $%.0f of the $1000 went in" % r.accepted)
+	check(is_equal_approx(r.stake, 0.48) and r.accepted == 24.0, "never a majority: $%.0f of the $1000 went in" % r.accepted)
+	runner.runner.rank.paid = 2
+	for item in Runner.LADDER.rows[1].materials:
+		runner.runner.parts.add(item, int(Runner.LADDER.rows[1].materials[item]))
+	w.levels.step(1.0)
+	check(runner.runner.rank.level == 2 and is_equal_approx(runner.runner.equity.share(w.ledger.local), 0.048), "on a bike the cart is worth $500: the $24 is 4.8%")
+	r = w.gun.invest_ex(runner)
+	check(r.accepted == 225.0 and is_equal_approx(r.stake, 249.0 / 500.0), "and one shot makes it $249 of $500")
 
 
 func test_the_stake_is_saved() -> void:
@@ -59,7 +66,7 @@ func test_the_stake_is_saved() -> void:
 	var w: World = rw[0]
 	var runner: Drone = rw[4]
 	w.add_player(Vector2(50, 50))
-	var stake := w.gun.invest(runner, 10.0)
+	var stake := w.gun.invest(runner)
 	var data = JSON.parse_string(JSON.stringify(Snapshot.new(w).capture()))
 	var w2: World = Fixtures.runner_world()[0]
 	w2.add_player(Vector2(50, 50))

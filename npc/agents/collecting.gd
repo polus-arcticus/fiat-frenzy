@@ -74,17 +74,17 @@ func job(d: Drone) -> Dictionary:
 	if n > 0:
 		return {"for": "collect", "stage": "redeem", "target": depot, "item": ITEM, "qty": n}
 	var best: WasteBin = null
-	var near := INF
 	var claimed := _claimed(d)
+	var near_first: Array = []  # [straight distance, bin]
 	for bin in _w.zones.bins_in(d.zone):
 		if bin.item != ITEM or bin.output.count(ITEM) - int(claimed.get(bin, 0)) < MIN_PICK:
 			continue
-		var gap := d.pos.distance_to(bin.pos)
-		if not _w.needs.would_last(d, _w.walking.effort([d.pos, bin.pos, depot.pos])):  # (metres on the flat: hills count)
-			continue  # (they'd go down on the way)
-		if gap < near:
-			near = gap
-			best = bin
+		near_first.append([d.pos.distance_to(bin.pos), bin])
+	near_first.sort_custom(func(a, b): return a[0] < b[0])
+	for pair in near_first:
+		if _w.needs.can_make(d, [pair[1].pos, depot.pos]):  # (else they'd go down on the way)
+			best = pair[1]
+			break
 	if best == null:
 		return {}
 	var qty := mini(best.output.count(ITEM) - int(claimed.get(best, 0)), mini(capacity(d), needed(d)))

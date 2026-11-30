@@ -33,13 +33,20 @@ const LONGEST_LINE := 5          # nobody joins a longer queue
 const WAIT := 45.0               # seconds they will give a stand
 const STAY := 300.0              # and the longest anyone is about
 const ARRIVED := 1.5
-const LOOKS := ["commuter", "walker", ""]
+const LOOKS := ["commuter", "walker", "tourist"]
 
 const MERGE := {"served": "sum", "lost": "sum", "sales": "sum"}
 
-## Where they come and go: [{zone, at: Vector2, kind: "station" | "stop" | "street"}]. A way runs between two kinds. From the
-## map, not saved.
+## Where they come and go: [{zone, at: Vector2, kind: "station" | "stop" | "street"}]. A way runs between two kinds (or
+## between two streets far apart). From the map, not saved.
 var gates: Array = []
+## How busy each zone's streets are, against an ordinary one's 1 (MapBusy; missing: 1): how many set out, and how many are
+## about at once. From the map, not saved.
+var busy := {}
+## Only where the hero is: the crowd is something to see and sell to, so a world of many tiles keeps it round them (the
+## tiles beyond are the sim's to reckon, with nobody walking through).
+var near_hero := false
+const FAR_APART := 80.0   # two street gates this far apart make a way
 var served := {"food": 0, "drink": 0}     # sales to them today...
 var lost := {"food": 0, "drink": 0}       # ...and those who left today still wanting, never having had it
 var yesterday := {}                       # {served, lost}
@@ -68,10 +75,12 @@ func step(dt: float) -> void:
 	if _w.clock.day() != _day:
 		_new_day()
 	var running := _w.zones.running()
-	var open := gates.filter(func(g): return g.zone in running)
+	var here: String = _w.player.zone if near_hero and _w.player != null else ""
+	var open := gates.filter(func(g): return g.zone in running and (here == "" or g.zone == here))
 	if not open.is_empty():
-		_due += rate(_w.clock.hour()) * dt / (Clock.DAY_SECONDS / 24.0)
-		while _due >= 1.0 and _w.visitors.size() < MOST:
+		var factor: float = open.reduce(func(most, g): return maxf(most, float(busy.get(g.zone, 1.0))), 0.0)
+		_due += rate(_w.clock.hour()) * factor * dt / (Clock.DAY_SECONDS / 24.0)
+		while _due >= 1.0 and _w.visitors.size() < most(factor):
 			_due -= _set_out(open)
 		_due = minf(_due, 1.0)  # (a full street does not save them up)
 	for d in _w.visitors.duplicate():
@@ -105,15 +114,21 @@ func arrive(zone: String, from: Vector2, to: Vector2) -> Drone:
 	return d
 
 
+## How many are about at once, at most, where it is `factor` as busy as an ordinary street.
+static func most(factor: float) -> int:
+	return clampi(roundi(MOST * factor), 4, 60)
+
+
 ## One or a clump of them, from a gate to one of another kind. Returns how many.
 func _set_out(open: Array) -> int:
 	var dice := _w.rng
 	var from: Dictionary = open[dice.randi_range(0, open.size() - 1)]
-	var ends := open.filter(func(g): return g.zone == from.zone and g.kind != from.kind)
+	var ends := open.filter(func(g): return g.zone == from.zone and (g.kind != from.kind \
+		or (g.kind == "street" and (g.at as Vector2).distance_to(from.at) >= FAR_APART)))
 	if ends.is_empty():
 		return 1
 	var count := dice.randi_range(CLUMP[0], CLUMP[1]) if from.kind == "stop" else 1
-	count = mini(count, MOST - _w.visitors.size())
+	count = mini(count, most(float(busy.get(from.zone, 1.0))) - _w.visitors.size())
 	for k in count:
 		var to: Dictionary = ends[dice.randi_range(0, ends.size() - 1)]
 		var spread := Vector2(dice.randf_range(-1.2, 1.2), dice.randf_range(-1.2, 1.2))

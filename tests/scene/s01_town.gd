@@ -18,10 +18,10 @@ func run() -> void:
 	var home_kinds := w.zones.machines_in(Zones.HOME).map(func(m): return m.kind)
 	check(market.working and w.lodging.housed(market).size() == 1 and market.residence.tents == 1, "the first market is an atom as found: its tent city standing, its keeper in its one tent")
 	check(home_kinds.size() == 3 and home_kinds.has("bike_shop") and home_kinds.has("skate_shop"), "and beside it only the story's two shops (%s)" % [home_kinds])
-	check(w.lodging.housed(sc.ecb_market).size() == 1 and w.lodging.housed(sc.farm_market).size() == 1, "the bank's town and the farm town too are only their tent keepers")
+	check([sc.ecb_market, sc.farm_market, sc.harbour_market].all(func(c): return w.lodging.housed(c).size() == 1), "the bank's town, the farm town and the harbour town too are only their tent keepers")
 	check(w.hospitals.size() == 1 and w.ambulances.size() == 1 and w.relief_trucks.is_empty(), "the story's medical tent with its ambulance; no van")
 	var towns := w.fires.filter(func(f): return f.zone != Scenario.ROUTE_ZONE)
-	check(towns.size() == 4 and w.fires.size() > towns.size() and w.bottle_depots.is_empty(), "a barrel fire for each town and one on the bank's plaza, and %d along the way to the farms" % (w.fires.size() - towns.size()))
+	check(towns.size() == 5 and w.fires.size() > towns.size() and w.bottle_depots.is_empty(), "a barrel fire for each town and one on the bank's plaza, and %d along the ways out to the towns" % (w.fires.size() - towns.size()))
 	check(w.vehicles.size() == 4 and w.transit.vehicle("tram_east").line != null and w.transit.vehicle("tram_west").line != null and w.transit.vehicle("shuttle").line != null and w.taxis.cab().line == null, "tram 11 both ways, the golf cart on its own line, and the taxi on none; no bus")
 	check(_views() == _things(w), "a view for each thing in the model (%d of %d)" % [_views(), _things(w)])
 	var tent_view: MachineView = game.get_children().filter(func(c): return c is MachineView and c.machine == market)[0]

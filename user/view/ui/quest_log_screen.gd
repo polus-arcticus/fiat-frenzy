@@ -1,6 +1,6 @@
-## VIEW. The quest log (J, or from the pause menu): the quests the hero knows of with what is done and what is next (Quests.journal),
-## the tutorial's goals beneath them (Tutorial.journal), and down the side the ways about the story: back to a chapter's
-## checkpoint, and, in a debug build, forward to a stage (DevStageController). It shows and asks; whoever built it acts.
+## VIEW. The quest log (J, or from the pause menu): the quests the hero knows of with what is done and what is next
+## (as the story's quests list them), the goals beneath them (Goals.journal), and down the side, in the story, the ways about it: back to a
+## chapter's checkpoint, and, in a debug build, forward to a stage. It shows and asks; whoever built it acts.
 class_name QuestLogScreen
 extends CanvasLayer
 
@@ -18,8 +18,9 @@ const STATUS := {"active": "in hand", "offered": "waiting for you", "done": "don
 const WIDTH := 620.0
 const HEIGHT := 560.0
 
-var world: World
-var tutorial: Tutorial
+var quests: Callable  # () -> the quests' entries, [{title, status, steps}] (the story's: none elsewhere)
+var tutorial: Goals
+var chapters := {}  # save slot -> what its checkpoint is called (the story's: none elsewhere)
 var stages: Array = []  # the developer's jumps ahead, as [id, label] pairs
 var _entries: VBoxContainer
 var _side: VBoxContainer
@@ -27,9 +28,10 @@ var _chapters: VBoxContainer
 var _stages: VBoxContainer
 
 
-func setup(w: World, t: Tutorial, jumps: Array = []) -> QuestLogScreen:
-	world = w
+func setup(entries: Callable, t: Goals, jumps: Array = [], checkpoints := {}) -> QuestLogScreen:
+	quests = entries
 	tutorial = t
+	chapters = checkpoints
 	stages = jumps if OS.is_debug_build() else []
 	name = "QuestLogScreen"
 	return self
@@ -93,19 +95,18 @@ func close() -> void:
 
 func refresh() -> void:
 	_clear(_entries)
-	var quests := world.quests.journal()
-	if quests.is_empty():
-		_label(_entries, "No quests yet.", 17).modulate.a = 0.7
-	for entry in quests:
+	var open: Array = quests.call()
+	for entry in open:
 		_entry(entry)
-	_entries.add_child(HSeparator.new())
+	if not open.is_empty():
+		_entries.add_child(HSeparator.new())
 	_entry(tutorial.journal())
 	_clear(_chapters)
-	var reached: Array = SaveStore.CHAPTERS.keys().filter(func(slot): return FileAccess.file_exists(SaveStore.path(slot)))
+	var reached: Array = chapters.keys().filter(func(slot): return FileAccess.file_exists(SaveStore.path(slot)))
 	if not reached.is_empty():
 		_label(_chapters, "Go back to a chapter", 17)
 		for slot in reached:
-			_button(_chapters, "Restart  ·  " + SaveStore.CHAPTERS[slot], func(): chapter_requested.emit(slot))
+			_button(_chapters, "Restart  ·  " + chapters[slot], func(): chapter_requested.emit(slot))
 	_clear(_stages)
 	if not stages.is_empty():
 		_label(_stages, "Dev: jump forward to", 17)

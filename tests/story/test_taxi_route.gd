@@ -7,7 +7,7 @@ func test_delivering_the_letter_opens_the_taxi() -> void:
 	var sc := Fixtures.scenario()
 	var w := sc.build()
 	w.add_player(sc.start, 25.0)
-	check(not w.taxis.open and w.taxis.stands.map(func(s): return s.name) == [Scenario.TAXI_BANK.name, Scenario.TAXI_FARM.name], "two stands, and no taxi running yet")
+	check(not w.taxis.open and w.taxis.stands.map(func(s): return s.name) == [Scenario.TAXI_BANK.name, Scenario.TAXI_FARM.name, Scenario.TAXI_HARBOUR.name], "three stands, and no taxi running yet")
 	check(w.taxis.here(w.taxis.stands[0].at) and sc.ecb_region.has_point(w.taxis.cab().pos), "it waits at the bank's gate")
 	w.quests.state[QuestBook.LETTER] = "active"
 	for flag in ["rode_tram", "repaired", "rode_on", "cleared_gate", "rode_shuttle"]:
@@ -23,7 +23,7 @@ func test_the_taxi_drives_the_streets_to_the_farms_and_back() -> void:
 	var w := sc.build()
 	w.taxis.open = true
 	var cars: Array = sc.district.roads.filter(func(r): return str(r.get("class", "")) != "pedestrian")
-	for to in [1, 0]:
+	for to in [1, 2, 0]:
 		var stand: Dictionary = w.taxis.stands[to]
 		check(w.taxis.call_to(stand.at) == "", "called to %s, it sets off" % stand.name)
 		var path := w.taxis.cab().path
@@ -44,7 +44,7 @@ func test_the_taxi_drives_the_streets_to_the_farms_and_back() -> void:
 			off += 0 if on else 1
 			if not on:
 				note("    off the streets at %s, %d m along of %.0f, going to %s" % [p, i, path.length, stand.name])
-		check(path.length > 600.0 and path.length < 2000.0 and wet == 0 and off == 0, "%.0f m on the streets, dry (%d places off them, %d wet)" % [path.length, off, wet])
+		check(path.length > 600.0 and path.length < 2800.0 and wet == 0 and off == 0, "%.0f m on the streets, dry (%d places off them, %d wet)" % [path.length, off, wet])
 		var t := Fixtures.until(w, func(): return w.taxis.cab().state != Vehicle.State.DRIVING, 600)
 		check(t >= 0 and w.taxis.here(stand.at), "and is there in %d s" % t)
 

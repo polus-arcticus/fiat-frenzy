@@ -141,7 +141,32 @@ func would_last(d: Drone, metres: float) -> bool:
 	return metres * DETOUR / maxf(d.speed, 0.1) <= lasts(d) * TRIP_MARGIN
 
 
+## Can `d` make a trip from where they stand through `stops` (the supply, and where it goes) on what their hunger and thirst
+## have left, going the way they would walk it (the streets, round the water: Walking.walk), with some to spare? Asked before
+## taking on an errand to a source; the straight line (`would_last`) rules out the hopeless ones cheaply first, since no walk
+## is shorter. (Judged by the straight line with a share added, runners on a tile of littered bins set out for one across a
+## river, five times as far on foot, and went down on the way.)
+func can_make(d: Drone, stops: Array) -> bool:
+	if d.needless:
+		return true
+	var spare := lasts(d) * TRIP_MARGIN
+	var from: Vector2 = d.pos
+	var straight := 0.0
+	for at: Vector2 in stops:
+		straight += from.distance_to(at)
+		from = at
+	if straight / maxf(d.speed, 0.1) > spare:
+		return false
+	var metres := 0.0
+	from = d.pos
+	for at: Vector2 in stops:
+		metres += _w.walking.walk(from, at)
+		from = at
+	return metres * ROUTE_SLACK / maxf(d.speed, 0.1) <= spare
+
+
 const TRIP_MARGIN := 0.6  # of what their bars have left, a trip may take
+const ROUTE_SLACK := 1.1  # the turns round stalls and corners, over the length of the way
 const DETOUR := 1.8       # the walk through the streets, against the straight line a trip is reckoned in (round the blocks)
 
 
@@ -168,7 +193,7 @@ func demands(d: Drone) -> Array:
 		out.append("haul")  # whether there is anything to deliver is for the planner to find out
 	if _w.logistics.collecting.wants(d):
 		out.append("collect")  # short of cash: bottles to the depot (Collecting)
-	if m != null and m.crop != null and m.working and m.crop.work_left(m) > 0.0:
+	if m != null and m.crop != null and m.working and m.crop.wants_work(m):
 		out.append("field")  # the crop is waiting on them (Fieldwork)
 	if _w.cash.nearest_loose(d.pos, Cash.SCAN, d.zone) != null:
 		out.append("cash")  # last: loose money is only worth a detour when there is nothing better to do

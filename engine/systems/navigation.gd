@@ -15,6 +15,7 @@ const PAD := 0.45      # solids are grown by this: a body's radius, and a little
 const MARGIN := 60.0   # the grid reaches this far beyond the solids it holds: streets, and room to go round
 const END_SLACK := 0.8 # the room round a solid is not held against the first and last stretch of a walk: goals (the front of a
                        # stand, where customers queue) are placed only a step clear of it, inside that room
+const HERE := 0.05     # a point of a way this near where the walker stands is where they stand
 const MAX_CELLS := 1200
 
 ## One zone's grid.
@@ -178,6 +179,10 @@ func path(zone: String, a: Vector2, b: Vector2) -> PackedVector2Array:
 			j -= 1
 		out.append(pts[j])
 		i = j
+	# (Where `b` is in something and the open cell nearest it is the one they stand in, the way would begin with where they
+	# already are, for ever: they go on to `b` itself.)
+	while out.size() > 1 and out[0].distance_to(a) < HERE:
+		out.remove_at(0)
 	return out
 
 

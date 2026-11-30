@@ -7,7 +7,7 @@ User space: the hero's controls, screens and vehicles. The engine's rules are in
 | key | does |
 |---|---|
 | WASD, Shift, Space | move, run, jump |
-| hold left mouse | spray $1 bills (gift), or charge a contract (invest) |
+| left mouse | hold to spray $1 bills (gift); click to spit a contract (invest) |
 | scroll | switch gift / invest |
 | E | open a stand (trading), the tent city (its tents), a tram, bus or shuttle door, the taxi or its stand |
 | Tab | your bag |
@@ -17,7 +17,7 @@ User space: the hero's controls, screens and vehicles. The engine's rules are in
 | U | the money gun's upgrade tree |
 | V | first or third person |
 | M | the map |
-| J | the quest log (the story's) |
+| J | the quest log |
 | T | time speed |
 | F3 | the inspector |
 | Esc | close a screen, or free the mouse |
@@ -34,8 +34,18 @@ User space: the hero's controls, screens and vehicles. The engine's rules are in
   but do nothing yet.
 - **Gift** sprays $1 bills, six a second. A bill that hits someone is theirs. One that misses lands in the street as loose cash:
   the hero picks it up by walking over it, and NPCs fetch it within 14 m. That is also how the hero prints money for themselves.
-- **Invest**: hold to charge ($25 up to $250 a shot) and release a contract. One that reaches a business buys a share; anywhere
-  else it is void. A runner (the cart pushers) is a business too: a share of one is a share of its $0.40 delivery fees, paid as it
+- **Invest**: click, and one contract goes. On a business it buys **all you can for now**: just under half of what the
+  business is worth at its level. Over the crosshair it says what that is before you shoot ("invest $24: 48%"). Anywhere else
+  it is void.
+
+  | level | worth | the most you can have in it |
+  |---|---|---|
+  | 1 | $50 | $24 (48%) |
+  | 2 | $500 | $249 (49%) |
+  | 3 | $5,000 | $2,499 (49%) |
+
+  Gifts don't change what it is worth; they pay for its next level. When it gets there it is worth ten times as much, so the
+  same dollars are a tenth of the share (48% of a stand becomes 4%): invest again to buy it back up. A runner (the cart pushers) is a business too: a share of one is a share of its $0.40 delivery fees, paid as it
   delivers. Its card (aim at it) says what they haul with, what the business is worth and how much of it you own.
 - **Levelling a business** (`engine/systems/levels.gd`; the table is in `docs/upgrade_trees.md`). Level 2 costs $50, each level
   after ten times more.
@@ -51,7 +61,7 @@ User space: the hero's controls, screens and vehicles. The engine's rules are in
      instead of 16, and out to bins up to 350 m off, which is new supply for the stands.
 - Every dollar given is also **experience**, for the person receiving it and for the hero: $50 to level 2, then 1.5× each level
   (`engine/core/growth.gd`). That is your own level, and passersby's; a business owner shows their business's level.
-- The heroes together own at most **49%** of any business (`engine/core/equity.gd`).
+- The heroes together own **under half** of any business (`engine/core/equity.gd`).
 - Bills never end up where nobody can reach them: one that lands in a building is put on the nearest open ground
   (`Navigation.nearest_open`).
 
@@ -120,15 +130,17 @@ New Game opens the landing picker, as in Planet Crafter.
   - **For sale:** its keeper's tents ($15) and barrel fires ($5), made from scrap; right-click to buy one into the bag. Sold out,
     they show greyed.
   - **Wants:** scrap, for the wares and, once its keeper has paid for level 2, for the hostel.
-  - **A third panel, "Who lives here":**
-    - an ID card for each resident (`user/view/ui/id_card.gd`): name, ID number, tent number, level, role, hometown, since when,
-      and whether they're home, out or in care;
-    - click a card to open out their story (`npc/agents/biography.gd`, the same every time for the same person);
-    - what the town is missing ("Nobody brings: drink, care") and who is on the way;
-    - **Put up a tent for** one of eight workers ($15 of your cash, to its keeper): depot attendant, medic, cart runner,
-      lemonade seller, baker, thrift seller, camp keeper or farmer. Each button says what they bring, or why they can't come
-      (already here, no room, no farm land within walking reach). The tent city holds you to seven besides its keeper until it
-      is a hostel, so choose;
+  - **A third panel, "Who lives here"** (`user/view/ui/tent_panel.gd`): a slot for every tent it may have at its level, all
+    in sight at once (eight; sixteen as a hostel):
+    - **lived in:** their picture (their own 3D model's head), their trade's badge, name, trade, and home, out or in care.
+      Click for their ID card and story (`id_card.gd`, `npc/agents/biography.gd`);
+    - **waiting for arrival:** greyed, with the trade that is on its way, and how long for the next;
+    - **open slot:** click for **the table of workers** (`worker_picker.gd`): depot attendant, medic, cart runner, lemonade
+      seller, baker, thrift seller, camp keeper and farmer, each with picture, badge and what they bring. Click one to put up
+      a tent for them ($15 of your cash, to its keeper). The depot attendant and the medic are **one per town**, and say so;
+      the others can be had more than once. One who can't come is greyed and says why (already here, no room, no farm land
+      within walking reach). The tent city holds seven besides its keeper until it is a hostel, so choose;
+    - what the town is missing ("Nobody brings: drink, care");
     - **Sit by the barrels** to warm up.
 - **Right-click in the bag** does what the item is for (`ItemDef.use`, one rule): gear is equipped, food and drink are had, a tent
   or a barrel fire is put down. Anything else is only carried.
@@ -141,14 +153,42 @@ New Game opens the landing picker, as in Planet Crafter.
     in it. Put up more tents there (E at it) and choose who comes, as at any tent city.
 - **The map** (M): the whole district, places known, the goal, and the hero. It works from a seat.
 - **The pause menu** (Esc): resume, the quest log, save, quit. The sim waits.
-- **The quest log** (J, or from the pause menu; the story only): the quests you know of, each with the steps done and the one in
-  hand, and the tutorial's goals; beside them, going back to a chapter and, in a debug build, the developer jumps. The sim waits.
+- **The quest log** (J, or from the pause menu): the goals, each done one ticked and the one in hand in full; in the story the
+  quests you know of too, and beside them going back to a chapter and, in a debug build, the developer jumps. The sim waits.
 - Screens never switch the controls or the mouse themselves: they register with `ScreenStack`, which does.
+
+## The people
+
+- **Dress** (`npc/view/parts/outfits.gd`): each trade has its own colours and gear (a baker's toque and apron, a runner's cap and
+  satchel, a farmer's straw hat); skin and hair go by the person. Passersby are commuters in suits, walkers, or tourists in
+  shorts with a backpack and camera.
+- **Walks** (`npc/view/parts/gaits.gd`): the town's workers tread as they always did; commuters walk briskly, walkers stroll
+  with a bounce, tourists wander and look about.
+- **Names** (`engine/core/names.gd`, sources in `docs/names.md`): about half of a trade carry a surname that once meant it,
+  from the languages written in Latin letters, and their ID card says what it meant.
+
+## A new tile's goals (`user/landing/landing_objectives.gd`)
+
+One at a time, a line in the corner, with the beacon on where to go:
+
+| # | goal |
+|---|---|
+| 1 | meet the tent keeper |
+| 2-4 | a tent each for a depot attendant, a medic, a cart runner |
+| 5-8 | a tent for a lemonade seller, mend their stand; the same for a baker |
+| 9 | get someone fed (three sales to the town) |
+| 10 | invest in the bakery |
+| 11 | give the baker what it takes to grow |
+| 12 | invest again |
+| 13 | grow the town (stays) |
+
+They are read off the world, so a loaded save is where it was left. The story's tutorial is built on the same list
+(`user/control/goals.gd`).
 
 ## Farms
 
 - A farm grows **in harvests**. Winter wheat takes 3 game days (30 minutes), cotton under glass 2. Between harvests the shelf
-  only empties.
+  only empties. While the stall is full, the ripe plants stand in the field until some of it sells.
 - **The farmer does the work**: sowing, feeding or tending, and harvest. They walk the rows between eating and drinking. No
   farmer on their feet, no harvest.
 - **Watch the field:** the bed behind the stand shows the plants at each stage, and an open field changes colour (bare soil,
@@ -169,9 +209,9 @@ cash (`user/hero/collapse_controller.gd`).
 
 ## Vehicles
 
-**The taxi** (the story's, once the letter is delivered): an ivory car that waits on the road by the bank's gate, for now
-running to the farm town at Im Bärengarten and back.
-- **E** at the car or its stand takes you to the other stand. Free for now.
+**The taxi** (the story's, once the letter is delivered): an ivory car that waits on the road by the bank's gate and runs
+between the bank, the farm town at Im Bärengarten and the harbour town.
+- At the car or its stand the prompt lists the places: **1** or **2** takes you there. Free for now.
 - At a stand it is away from, **E** calls it: it drives over empty, and the prompt counts it down.
 - The ride is about two minutes, warm, and the town carries on: that is about five hours of game time (**T** speeds it up).
   Set off in the afternoon and you arrive after dark.

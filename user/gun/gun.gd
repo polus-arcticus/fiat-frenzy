@@ -1,8 +1,8 @@
 ## The money gun, as the player uses it. Two modes for now (lines of credit come later):
 ##   gift    money for nothing, sprayed as bills; whoever it reaches keeps it, and thinks better of the player
-##   invest  a charged shot that spits an investment contract: a share of a vendor's business, or of a runner's cart. The
-##           money goes to them and the player gets that share of the machine's takings on every sale (of the runner's
-##           delivery fees), forever. At most 49% of any business.
+##   invest  one shot spits an investment contract: it buys all that can still be bought of a vendor's business, or of a
+##           runner's cart (just under half, of what its level is worth: Equity). The money goes to them and the player gets
+##           that share of the machine's takings on every sale (of the runner's delivery fees), forever.
 ## All the money the player hands over, either way, is experience for whoever gets it (see Growth).
 ##
 ## Firing a bill prints it: it exists in the world straight away. If it hits someone it is delivered (hit);
@@ -86,23 +86,18 @@ func land_aboard(b: Bill, v: Vehicle, local: Vector2) -> Bill:
 	return b
 
 
-## Spits a contract for `value`. Nothing is printed yet.
-func fire_contract(value: float) -> Contract:
-	return Contract.new(value)
+## Spits a contract. Nothing is printed yet.
+func fire_contract() -> Contract:
+	return Contract.new()
 
 
-## The contract reached `d`. Returns {result, amount, stake, voided}:
-##   "invest"  a stake in their business, `amount` of it, which is printed now; if the 49% cap meant only
-##             part fitted, the rest, `voided`, is void
-##   "void"    nothing to buy into (no business, or already at the cap): all of it is void
+## The contract reached `d`. Returns {result, amount, stake}:
+##   "invest"  a stake in their business: everything that was left to buy, `amount` of it, which is printed now
+##   "void"    nothing to buy into (no business, or already the most that can be owned)
 ## `stake` is the player's share afterwards, or -1 if they have no business.
-func hit_contract(c: Contract, d: Drone) -> Dictionary:
-	var b := business_of(d)
-	if b.is_empty():
-		return {"result": "void", "amount": 0.0, "stake": -1.0, "voided": c.value}
-	var accepted := _invest_core(d, b, c.value)
-	_w.ledger.printed += accepted
-	return {"result": "invest" if accepted > 0.0 else "void", "amount": accepted, "stake": b.equity.share(_hero()), "voided": c.value - accepted}
+func hit_contract(_c: Contract, d: Drone) -> Dictionary:
+	var r := invest_ex(d)
+	return {"result": "invest" if r.accepted > 0.0 else "void", "amount": r.accepted, "stake": r.stake}
 
 
 ## The contract missed: it is void. Nothing was printed, so there is nothing to account for.
@@ -125,10 +120,9 @@ func credit_hero(amount: float) -> void:
 		_w.events.append("t=%d you reached level %d" % [_w.clock.time, _w.player.growth.level])
 
 
-## Spends `amount` buying into `d`'s business, as much as fits under the 49% cap, printing only what is
-## spent. Returns {accepted, stake}: the dollars that went in, and the player's stake afterwards; stake is -1
-## if there is no business to buy into.
-func invest_ex(d: Drone, amount: float) -> Dictionary:
+## Buys into `d`'s business: all there is room for, or up to `amount`, printing only what is spent. Returns {accepted,
+## stake}: the dollars that went in, and the player's stake afterwards; stake is -1 if there is no business to buy into.
+func invest_ex(d: Drone, amount := INF) -> Dictionary:
 	var b := business_of(d)
 	if b.is_empty():
 		return {"accepted": 0.0, "stake": -1.0}
@@ -137,19 +131,30 @@ func invest_ex(d: Drone, amount: float) -> Dictionary:
 	return {"accepted": accepted, "stake": b.equity.share(_hero())}
 
 
+## What a contract would do on `d` now: {room (dollars it would put in), after (the share the player would have), share (the
+## one they have), level}, or {} if they have no business.
+func offer(d: Drone) -> Dictionary:
+	var b := business_of(d)
+	if b.is_empty():
+		return {}
+	var room: float = b.equity.room(b.level)
+	var share: float = b.equity.share(_hero())
+	return {"room": room, "after": share + room / Equity.value(b.level), "share": share, "level": b.level}
+
+
 ## What a contract can buy into of `d`'s: their machine (a share of its takings), or a runner's cart (a share of its delivery
-## fees: see Hauling). {equity, book, xp}: its stakes, what it is worth before any money, and the experience it has had; or {}.
+## fees: see Hauling). {equity, level}: its stakes and its level, which says what it is worth; or {}.
 func business_of(d: Drone) -> Dictionary:
 	var m = _w.machine_of(d)
 	if m != null:
-		return {"equity": m.equity, "book": m.repair_cost, "xp": m.growth.xp}
+		return {"equity": m.equity, "level": m.level}
 	if d.runner != null:
-		return {"equity": d.runner.equity, "book": d.runner.book_value(),"xp": d.growth.xp}
+		return {"equity": d.runner.equity, "level": d.runner.rank.level}
 	return {}
 
 
 ## The player's stake afterwards, or -1 if the target has no business to buy into.
-func invest(d: Drone, amount: float) -> float:
+func invest(d: Drone, amount := INF) -> float:
 	return invest_ex(d, amount).stake
 
 
@@ -159,10 +164,9 @@ func _deliver_gift(d: Drone, amount: float) -> void:
 	_w.chatter.say(d, Lines.GIFT)
 
 
-## Buys the stake (priced before this money counts as experience, so the valuation is "pre-money"), hands
-## the vendor what was accepted, and counts it as experience for them. Returns the dollars accepted.
+## Buys the stake, hands the vendor what was accepted, and counts it as experience for them. Returns the dollars accepted.
 func _invest_core(d: Drone, b: Dictionary, amount: float) -> float:
-	var accepted: float = (b.equity as Equity).buy(amount, b.book, b.xp, _hero())
+	var accepted: float = (b.equity as Equity).buy(amount, b.level, _hero())
 	if accepted > 0.0:
 		d.wallet += accepted
 		_w.levels.award(d, accepted)

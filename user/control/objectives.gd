@@ -1,5 +1,5 @@
 ## What the hero is being asked to do, as the HUD shows it: a line of text, a point for the beacon, and news of what they have
-## just done. The user space only knows this shape; the story fills it in (the tutorial is one: see Tutorial). With nothing
+## just done. The user space only knows this shape; the story fills it in (and a tile fills in its own: see Goals). With nothing
 ## to say, it says nothing.
 class_name Objectives
 extends RefCounted

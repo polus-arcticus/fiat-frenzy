@@ -36,13 +36,14 @@ func _clearance(sc: Scenario, p: Vector2) -> float:
 func test_the_towns_are_found_with_only_their_keepers() -> void:
 	var sc := _scenario()
 	var w := sc.build()
-	for pair in [[Scenario.ECB_ZONE, sc.ecb_market], [Scenario.FARM_ZONE, sc.farm_market]]:
+	for pair in [[Scenario.ECB_ZONE, sc.ecb_market], [Scenario.FARM_ZONE, sc.farm_market], [Scenario.HARBOUR_ZONE, sc.harbour_market]]:
 		var zone: String = pair[0]
 		var city: Machine = pair[1]
 		check(city != null and w.zones.drones_in(zone).size() == 1 and w.zones.machines_in(zone) == [city] and city.working, "the %s town: a standing tent city and its keeper, nobody else" % zone)
 		check(w.zones.bins_in(zone).size() == 4 and w.zones.fires_in(zone).size() >= 1, "with its bins, fountain and fire")
 		check(w.zones.regions[zone].has_point(city.pos) and w.zones.asleep.has(zone), "a zone of its own, asleep")
-	check(not sc.ecb_region.intersects(sc.farm_region), "and they are apart")
+	check(not sc.ecb_region.intersects(sc.farm_region) and not sc.ecb_region.intersects(sc.harbour_region) and not sc.farm_region.intersects(sc.harbour_region), "and they are apart")
+	check(w.lodging.room_for(sc.harbour_market) == Scenario.HARBOUR_ROOM - 1 and w.lodging.room_for(sc.farm_market) < Scenario.HARBOUR_ROOM - 1, "the harbour's has room for a works town")
 
 
 func test_the_bank_town_is_by_the_cart_and_the_tram_stop() -> void:
@@ -64,7 +65,7 @@ func test_the_towns_stand_clear_of_the_buildings_and_the_water() -> void:
 	var sc := _scenario()
 	var w := sc.build()
 	var way := PackedVector2Array([sc.ecb_gate.pad]) + (sc.ecb_gate.route as PackedVector2Array)
-	for city in [sc.ecb_market, sc.farm_market]:
+	for city in [sc.ecb_market, sc.farm_market, sc.harbour_market]:
 		Atom.grow(w, city)
 		var things: Array = w.zones.machines_in(city.zone) + w.zones.bins_in(city.zone) + w.zones.hospitals_in(city.zone) + w.zones.fires_in(city.zone) \
 			+ w.bottle_depots.filter(func(o): return o.zone == city.zone)
@@ -101,9 +102,20 @@ func test_the_farm_town_has_farm_land_in_reach() -> void:
 
 
 func test_the_way_to_the_farms_has_fires_along_it() -> void:
+	_check_the_way("farm town", _scenario().farm_way(), 600.0, 2000.0)
+
+
+func test_the_way_to_the_harbour_has_fires_along_it() -> void:
+	_check_the_way("harbour town", _scenario().harbour_way(), 1200.0, 2500.0)
+
+
+func test_the_walk_from_the_tram_down_to_the_harbour_has_a_fire() -> void:
+	_check_the_way("harbour town from the tram", _scenario().harbour_stop_way(), 300.0, 700.0)
+
+
+func _check_the_way(to: String, way: PackedVector2Array, shortest: float, longest: float) -> void:
 	var sc := _scenario()
 	var w := sc.build()
-	var way := sc.farm_way()
 	var fires: Array = w.fires.map(func(f): return f.pos)
 	var since := 0.0
 	var worst := 0.0
@@ -119,7 +131,7 @@ func test_the_way_to_the_farms_has_fires_along_it() -> void:
 			if fires.any(func(f): return f.distance_to(p) < 14.0):
 				since = 0.0
 			worst = maxf(worst, since)
-	check(length > 600.0 and length < 2000.0 and dry, "the way from the bank's gate to the farm town: %.0f m, over a bridge" % length)
+	check(length > shortest and length < longest and dry, "the way from the bank's gate to the %s: %.0f m, dry" % [to, length])
 	check(worst <= Scenario.ROUTE_FIRE_GAP + 40.0, "never more than %.0f m from the last fire" % worst)
 	var cold := Cold.spans().x / (1.0 - Catalog.item("old_coat").insulation)
 	check(Scenario.ROUTE_FIRE_GAP <= cold * Cold.WALK + 20.0, "which is a walk in an old coat by day (%.0f m)" % (cold * Cold.WALK))
@@ -175,9 +187,9 @@ func test_money_put_into_the_banks_stands_starts_the_economy_there() -> void:
 	for i in 20:
 		w.tick(1.0)
 	check(not stand.working, "left alone, the stand stays wrecked")
-	var stake := w.gun.invest(lemonade, 60.0)  # (the most a stranger may own is 49% of what it is worth: the rest is a gift)
-	check(stake > 0.0 and stake <= 0.49 + 0.001, "the hero can buy into it (a %.0f%% stake)" % (stake * 100.0))
-	w.gun.gift(lemonade, 30.0)
+	var stake := w.gun.invest(lemonade)  # (a new stand is worth $50, and a stranger may have $24 of it: the rest is a gift)
+	check(is_equal_approx(stake, 0.48), "the hero can buy into it (a %.0f%% stake)" % (stake * 100.0))
+	w.gun.gift(lemonade, 60.0)
 	var waited := 0
 	while not stand.working and waited < 900:
 		w.tick(1.0)

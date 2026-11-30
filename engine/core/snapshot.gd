@@ -28,7 +28,7 @@ const VERSION := 19  # (19: farms grow a crop in stages, Machine.crop; 18: taxis
 const SYSTEMS := World.SAVED
 ## Variables that are derived, or computed, and so are never written or read.
 const DERIVED := {"Vehicle": ["line"], "Taxis": ["stands"], "Zones": ["_index", "_dirty", "version", "regions"], "Rescue": ["on_admitted"], "Chatter": ["_said"], "Machine": ["shelter", "level"], "Skating": ["mounted"], "Portals": ["all"],
-	"Ledger": ["player_cash", "stake_income"], "Passersby": ["gates"],"Equity": ["stake"]}
+	"Ledger": ["player_cash", "stake_income"], "Passersby": ["gates", "busy", "near_hero"],"Equity": ["stake"]}
 ## The world's lists of things, and the class each holds (a thing the save has and the fresh world lacks is made from it).
 const LISTS := {"drones": "Drone", "visitors": "Drone","machines": "Machine", "bins": "WasteBin", "fires": "BarrelFire",
 	"relief_trucks": "ReliefTruck", "hospitals": "Hospital", "ambulances": "Ambulance", "bills": "Bill", "heroes": "Drone",

@@ -40,8 +40,8 @@ func _describe(d: Drone, w: World) -> String:
 		var load_text := ", ".join(r.cart.counts.keys().filter(func(k): return r.cart.count(k) > 0).map(func(k): return "%d %s" % [r.cart.count(k), k.replace("_", " ")]))
 		text += "\n%s (holds %d): %s" % [r.rig().name, r.rig().load, load_text if load_text != "" else "empty"]
 		text += "\n%d trips, %d units, $%.2f in fees" % [r.deliveries, r.delivered_total, r.fees_earned]
-		var worth := r.equity.value(r.book_value(), d.growth.xp)
-		text += "\nbusiness worth $%.0f  ·  you own %d%% of its fees" % [worth, roundi(r.equity.share(w.ledger.local) * 100.0)]
+		text += "\nbusiness worth $%.0f  ·  you own %d%% of its fees" % [Equity.value(r.rank.level), Equity.percent(r.equity.share(w.ledger.local))]
+		text += "\n" + _room(r.equity.room(r.rank.level), r.rank.level)
 		var step := LevelText.next_step(w, d)
 		if step != "":
 			text += "\n" + step
@@ -49,20 +49,24 @@ func _describe(d: Drone, w: World) -> String:
 	if m != null:
 		if m.working and m.residence != null:
 			text += "\n%s: %d tents, %d lived in" % [m.display_name(), m.residence.tents, w.lodging.housed(m).size()]
-			text += "\nworth $%.0f  ·  you own %d%%" % [m.value(), roundi(m.equity.share(w.ledger.local) * 100.0)]
+			text += "\nworth $%.0f  ·  you own %d%%" % [m.value(), Equity.percent(m.equity.share(w.ledger.local))]
 		elif m.working:
 			if m.for_sale().size() <= 1:
 				text += "\n%s: $%.2f, %d in stock" % [m.display_name(), m.price, m.stock()]
 			else:
 				text += "\n%s: %s" % [m.display_name(), ", ".join(m.for_sale().map(func(thing): return "%s $%.2f (%d)" % [thing.replace("_", " "), m.price_of(thing), m.output.count(thing)]))]
-			text += "\nworth $%.0f  ·  you own %d%%" % [m.value(), roundi(m.equity.share(w.ledger.local) * 100.0)]
-			if m.investable() > 0.0:
-				text += "\n$%.0f more can be invested (the most you can own is 49%%)" % m.investable()
-			else:
-				text += "\nyou own the 49% maximum"
+			text += "\nworth $%.0f  ·  you own %d%%" % [m.value(), Equity.percent(m.equity.share(w.ledger.local))]
+			text += "\n" + _room(m.investable(), m.level)
 			var step := LevelText.next_step(w, d)
 			if step != "":
 				text += "\n" + step
 		else:
 			text += "\n%s is wrecked: needs $%d" % [m.display_name(), int(m.repair_cost + Needs.RESERVE)]
 	return text
+
+
+# What can still be bought of a business of `level` with `room` dollars left in it.
+func _room(room: float, level: int) -> String:
+	if room > 0.0:
+		return "$%.0f more can be invested (the most at this level is $%.0f)" % [room, Equity.most(level)]
+	return "you own the most you can at this level"

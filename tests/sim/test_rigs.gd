@@ -68,7 +68,7 @@ func test_a_runner_saves_up_pays_and_fetches_a_bike_from_a_camp_making_them() ->
 	check(d.runner.rank.level == 2 and camp.sold_total == sold + 1 and d.runner.parts.count("old_bike") == 0, "they walk over, buy it, and are at level 2")
 	check(is_equal_approx(w.total_money(), w.ledger.printed), "and the books balance")
 	check(d.speed > 4.0 and int(d.runner.rig().load) == 40 and w.profession_of(d) == "Bike courier", "faster, a bigger load, and a new name for what they do")
-	check(is_equal_approx(d.runner.book_value(), Runner.CART_VALUE + Ladder.price(2) + 60.0) and w.events.any(func(e): return e.contains("has a pedal bike")), "their business is worth what went into it, and the feed says so")
+	check(Equity.value(d.runner.rank.level) == 500.0 and w.events.any(func(e): return e.contains("has a pedal bike")), "their business is worth ten times what it was, and the feed says so")
 	var out: Array = w.bins.slice(bins)
 	check(out.size() >= 5 and out.all(func(b): return b.far > 0.0 and b.far <= 350.0 and b.rate > 0.0), "the places within its reach have bins now (%d), none past it" % out.size())
 	check(w.open_round("atom", 350.0).is_empty(), "and once opened, a round is not opened again")

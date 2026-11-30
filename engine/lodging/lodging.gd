@@ -292,10 +292,11 @@ func _settle(city: Machine, role: String) -> Drone:
 	return keeper
 
 
-## The bins of `kind` in `zone` share one bin's rate (WasteBin.KINDS): a stall's pile beside it shows where the scrap lies, but
-## the street throws away no more for it. (Three piles at a full rate each had the hostel built of scrap by day 14.)
+## The town's own bins of `kind` in `zone` share one bin's rate (WasteBin.KINDS): a stall's pile beside it shows where the
+## scrap lies, but the street throws away no more for it. (Three piles at a full rate each had the hostel built of scrap by
+## day 14.) A round's bins and a tile's littered ones are supply of their own.
 func _share(zone: String, kind: String) -> void:
-	var same := _w.zones.bins_in(zone).filter(func(b): return b.kind == kind and b.far <= 0.0)  # (a round's are extra)
+	var same := _w.zones.bins_in(zone).filter(func(b): return b.kind == kind and b.far <= 0.0 and b.source != "litter")
 	for b in same:
 		b.rate = float(WasteBin.KINDS[kind].rate) / same.size()
 

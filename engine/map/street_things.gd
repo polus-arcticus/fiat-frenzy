@@ -23,6 +23,9 @@ const SIGN_IN := 0.4
 const MARKED := ["zebra", "marked", "uncontrolled", "traffic_signals"]  # crossings painted on the road
 ## The story's map says nothing of lamps: its streets of these kinds are lit.
 const LIT_KINDS := ["primary", "secondary", "tertiary", "residential", "pedestrian", "living_street"]
+## How near a road is looked for (further than any is wide): the cells the roads and lamps are sorted into, so that placing
+## a thing looks only at what is round it, however big the map.
+const ROAD_NEAR := 32.0
 
 
 ## The points and lines of a raw answer, by kind, in region metres: {points: [{kind, at, tags}], lines: [{kind, pts}]}. (What
@@ -90,14 +93,15 @@ static func of(district: Dictionary, kerbs: Kerbs, tile_key := "") -> Dictionary
 	var street: Dictionary = district.get("street", {"points": [], "lines": []})
 	var owned := TileKey.rect(tile_key) if tile_key != "" else Rect2(-1e7, -1e7, 2e7, 2e7)
 	var things: Array = []
-	var lamps: Array[Vector2] = []
+	var lamps := {}  # cell (LAMP_NEAR a side) -> the lamps standing in it
+	var roads := _roads_by_cell(district)
 	for p in street.points:
 		var at: Vector2 = p.at
 		if not owned.has_point(at):
 			continue
 		match p.kind:
 			"crossing":
-				var road := _nearest_road(district, at)
+				var road := _nearest_road(roads, at)
 				if not road.is_empty() and road.d < float(road.w):
 					things.append({"kind": "crossing", "at": road.c, "yaw": _yaw(road.dir), "width": float(road.w)})
 			"stop_sign", "give_way", "traffic_light":
@@ -114,11 +118,11 @@ static func of(district: Dictionary, kerbs: Kerbs, tile_key := "") -> Dictionary
 				var yaw := 0.0
 				if not e.is_empty():
 					yaw = _yaw(-(e.side as Vector2))
-					if kerbs.height_at(at) == 0.0 and _in_road(district, at):
+					if kerbs.height_at(at) == 0.0 and _in_road(roads, at):
 						spot = e.c + (e.side as Vector2) * LAMP_IN
 				things.append({"kind": p.kind, "at": spot, "yaw": yaw})
 				if p.kind == "lamp":
-					lamps.append(spot)
+					_add_lamp(lamps, spot)
 	# lamps along the lit streets, where the map hasn't put its own
 	var story := tile_key == ""
 	for r in district.get("roads", []):
@@ -142,9 +146,9 @@ static func of(district: Dictionary, kerbs: Kerbs, tile_key := "") -> Dictionary
 				t += LAMP_EVERY
 				if not owned.has_point(at) or (kerbs != null and kerbs.height_at(at) == 0.0 and str(r.get("class", "")) != "pedestrian"):
 					continue  # (only on a pavement: not over a junction, not in a building)
-				if lamps.any(func(l): return l.distance_to(at) < LAMP_NEAR):
+				if _lamp_near(lamps, at):
 					continue
-				lamps.append(at)
+				_add_lamp(lamps, at)
 				things.append({"kind": "lamp", "at": at, "yaw": _yaw(-n * signf(-side)), "made": true})
 	var lines: Array = []
 	var square := PackedVector2Array([owned.position, Vector2(owned.end.x, owned.position.y), owned.end, Vector2(owned.position.x, owned.end.y)])
@@ -173,19 +177,59 @@ static func _nearest_kerb(kerbs: Kerbs, at: Vector2, radius: float) -> Dictionar
 	return best
 
 
-static func _nearest_road(district: Dictionary, at: Vector2) -> Dictionary:
-	var best := {}
-	var best_d := INF
+# The road segments of the district, sorted into ROAD_NEAR cells: cell -> [[a, b, width]], in the map's order, each in every
+# cell it comes within ROAD_NEAR of.
+static func _roads_by_cell(district: Dictionary) -> Dictionary:
+	var cells := {}
 	for r in district.get("roads", []):
 		var pts := MapSites.pts(r.pts)
 		for k in pts.size() - 1:
-			var c := Geometry2D.get_closest_point_to_segment(at, pts[k], pts[k + 1])
-			if c.distance_to(at) < best_d and pts[k].distance_to(pts[k + 1]) > 0.1:
-				best_d = c.distance_to(at)
-				best = {"c": c, "d": best_d, "dir": (pts[k + 1] - pts[k]).normalized(), "w": float(r.w)}
+			if pts[k].distance_to(pts[k + 1]) <= 0.1:
+				continue
+			var seg := [pts[k], pts[k + 1], float(r.w)]
+			var box := Rect2(pts[k], Vector2.ZERO).expand(pts[k + 1]).grow(ROAD_NEAR)
+			var lo := Vector2i((box.position / ROAD_NEAR).floor())
+			var hi := Vector2i((box.end / ROAD_NEAR).floor())
+			for x in range(lo.x, hi.x + 1):
+				for y in range(lo.y, hi.y + 1):
+					var c := Vector2i(x, y)
+					if not cells.has(c):
+						cells[c] = []
+					cells[c].append(seg)
+	return cells
+
+
+# The nearest road within ROAD_NEAR of `at` ({c, d, dir, w}), or {}.
+static func _nearest_road(roads: Dictionary, at: Vector2) -> Dictionary:
+	var best := {}
+	var best_d := ROAD_NEAR
+	for seg in roads.get(Vector2i((at / ROAD_NEAR).floor()), []):
+		var a: Vector2 = seg[0]
+		var b: Vector2 = seg[1]
+		var c := Geometry2D.get_closest_point_to_segment(at, a, b)
+		if c.distance_to(at) < best_d:
+			best_d = c.distance_to(at)
+			best = {"c": c, "d": best_d, "dir": (b - a).normalized(), "w": seg[2]}
 	return best
 
 
-static func _in_road(district: Dictionary, at: Vector2) -> bool:
-	var r := _nearest_road(district, at)
+static func _in_road(roads: Dictionary, at: Vector2) -> bool:
+	var r := _nearest_road(roads, at)
 	return not r.is_empty() and r.d < float(r.w) * 0.5
+
+
+static func _add_lamp(lamps: Dictionary, at: Vector2) -> void:
+	var c := Vector2i((at / LAMP_NEAR).floor())
+	if not lamps.has(c):
+		lamps[c] = []
+	lamps[c].append(at)
+
+
+# Is a lamp standing within LAMP_NEAR of `at`?
+static func _lamp_near(lamps: Dictionary, at: Vector2) -> bool:
+	var c := Vector2i((at / LAMP_NEAR).floor())
+	for x in range(c.x - 1, c.x + 2):
+		for y in range(c.y - 1, c.y + 2):
+			if lamps.get(Vector2i(x, y), []).any(func(l): return (l as Vector2).distance_to(at) < LAMP_NEAR):
+				return true
+	return false

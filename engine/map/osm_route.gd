@@ -6,11 +6,23 @@ class_name OsmRoute
 extends RefCounted
 
 const JOIN := 1.0   # metres: ways whose ends are this near meet
+## The Overpass filter for the routes a tile asks for (TileSource).
+const FILTER := "[\"type\"=\"route\"][\"route\"~\"^(tram|light_rail|subway|train|bus)$\"]"
+
+
+## What a raw answer has of routes, for `merged` and the stops' names: its route relations, and its named nodes.
+static func raw_in(overpass: Dictionary) -> Dictionary:
+	var out: Array = []
+	for e in overpass.get("elements", []):
+		var tags: Dictionary = e.get("tags", {})
+		if (e.get("type", "") == "relation" and tags.get("type", "") == "route") or (e.get("type", "") == "node" and tags.has("name")):
+			out.append(e)
+	return {"elements": out}
 
 
 ## The routes of a raw answer (`out geom`) in any frame (`local`: lat, lon -> metres), the part of each inside `rect` (its
 ## longest run there). A stop's name comes from the node of the same id in `names` (a raw answer with tagged nodes: the land's).
-static func of(overpass: Dictionary, names: Dictionary, local: Callable, rect: Rect2) -> Array:
+static func of(overpass: Dictionary, names: Dictionary, local: Callable, rect: Rect2, widest_gap := INF) -> Array:
 	var called := {}
 	for e in names.get("elements", []):
 		var name := str((e.get("tags", {}) as Dictionary).get("name", ""))
@@ -21,7 +33,7 @@ static func of(overpass: Dictionary, names: Dictionary, local: Callable, rect: R
 		if e.get("type", "") != "relation":
 			continue
 		var tags: Dictionary = e.get("tags", {})
-		var way := _longest_inside(_joined(e.get("members", []), local), rect)
+		var way := _longest_inside(_joined(e.get("members", []), local), rect, widest_gap)
 		if way.size() < 2:
 			continue
 		var stops: Array = []
@@ -34,8 +46,45 @@ static func of(overpass: Dictionary, names: Dictionary, local: Callable, rect: R
 		for p in way:
 			flat.append(snappedf(p.x, 0.1))
 			flat.append(snappedf(p.y, 0.1))
-		out.append({"ref": str(tags.get("ref", "")), "from": str(tags.get("from", "")), "to": str(tags.get("to", "")), "pts": flat, "stops": stops})
+		out.append({"ref": str(tags.get("ref", "")), "from": str(tags.get("from", "")), "to": str(tags.get("to", "")), "pts": flat, "stops": stops,
+			"mode": str(tags.get("route", "")), "colour": str(tags.get("colour", ""))})
 	return out
+
+
+## The route relations of several raw answers as one: each relation once, each of its ways and stops once, a way's line
+## filled in from whichever answers have each of its points (an answer cut to a box has only the points inside it, the rest
+## empty). So a tile's part of a route and its neighbour's make one line.
+static func merged(answers: Array) -> Dictionary:
+	var by_id := {}
+	for raw in answers:
+		for e in raw.get("elements", []):
+			if e.get("type", "") != "relation":
+				continue
+			var id := int(e.get("id", 0))
+			if not by_id.has(id):
+				by_id[id] = {"type": "relation", "id": id, "tags": e.get("tags", {}), "members": [], "at": {}}
+			var into: Dictionary = by_id[id]
+			for k in e.get("members", []).size():
+				var m: Dictionary = e.members[k]
+				var slot := "%d %s %d" % [k, m.get("type", ""), int(m.get("ref", 0))]
+				if not into.at.has(slot):
+					into.at[slot] = into.members.size()
+					into.members.append(m.duplicate(true))
+					continue
+				var have: Dictionary = into.members[into.at[slot]]
+				if not have.has("lat") and m.has("lat"):
+					have["lat"] = m.lat
+					have["lon"] = m.lon
+				var line: Array = m.get("geometry", [])
+				if not have.has("geometry"):
+					if not line.is_empty():
+						have["geometry"] = line.duplicate()
+					continue
+				var held: Array = have.geometry
+				for i in mini(held.size(), line.size()):
+					if not held[i] is Dictionary and line[i] is Dictionary:
+						held[i] = line[i]
+	return {"elements": by_id.values()}
 
 
 ## The route's own ways (not its platforms) end to end, each turned the way that carries on from the one before.
@@ -69,13 +118,13 @@ static func _joined(members: Array, local: Callable) -> PackedVector2Array:
 	return out
 
 
-static func _longest_inside(pts: PackedVector2Array, rect: Rect2) -> PackedVector2Array:
+static func _longest_inside(pts: PackedVector2Array, rect: Rect2, widest_gap := INF) -> PackedVector2Array:
 	var best := PackedVector2Array()
 	var best_length := 0.0
 	var run := PackedVector2Array()
 	var length := 0.0
 	for k in pts.size() + 1:
-		if k < pts.size() and rect.has_point(pts[k]):
+		if k < pts.size() and rect.has_point(pts[k]) and (run.is_empty() or run[run.size() - 1].distance_to(pts[k]) <= widest_gap):
 			if not run.is_empty():
 				length += run[run.size() - 1].distance_to(pts[k])
 			run.append(pts[k])
@@ -85,4 +134,6 @@ static func _longest_inside(pts: PackedVector2Array, rect: Rect2) -> PackedVecto
 			best_length = length
 		run = PackedVector2Array()
 		length = 0.0
+		if k < pts.size() and rect.has_point(pts[k]):  # (past a gap: the next run starts here)
+			run.append(pts[k])
 	return best

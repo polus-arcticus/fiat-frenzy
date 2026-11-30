@@ -21,13 +21,17 @@ const CAMP_GRADE := 0.12     # and a camp's
 
 
 ## The site for `tile_key`'s atom in `district`: {point, along, out, width, line} (see Cluster.spot), plus "street" (its name,
-## or "" for the open site). `land` is the tile's Landform (none: flat).
-static func pick(district: Dictionary, tile_key: String, land: Landform = null) -> Dictionary:
-	var best := _pick(district, tile_key, land, MAX_GRADE)
+## or "" for the open site). `land` is the tile's Landform (none: flat). With a `near` (where the player chose to land) it is
+## the site nearest there, a quieter street counting for NEAR_RANK metres a rank; without, the quietest nearest the middle.
+const NEAR_RANK := 8.0
+
+
+static func pick(district: Dictionary, tile_key: String, land: Landform = null, near := Vector2.INF) -> Dictionary:
+	var best := _pick(district, tile_key, land, MAX_GRADE, near)
 	if best.is_empty() and land != null and not land.flat:
-		best = _pick(district, tile_key, land, INF)  # (nowhere level enough: the best street all the same)
+		best = _pick(district, tile_key, land, INF, near)  # (nowhere level enough: the best street all the same)
 	if best.is_empty():
-		best = _open(district, tile_key, land)
+		best = _open(district, tile_key, land, near)
 		best["street"] = ""
 	return best
 
@@ -37,10 +41,10 @@ static func pick(district: Dictionary, tile_key: String, land: Landform = null) 
 const OPEN_STEP := 16.0  # metres between the open spots tried on a hill
 
 
-static func _open(district: Dictionary, tile_key: String, land: Landform) -> Dictionary:
+static func _open(district: Dictionary, tile_key: String, land: Landform, near := Vector2.INF) -> Dictionary:
 	var rect := TileKey.rect(tile_key)
-	var middle := rect.get_center()
-	if land == null or land.flat:
+	var middle := near if near.is_finite() else rect.get_center()
+	if (land == null or land.flat) and not near.is_finite():
 		return Cluster.open_site(middle)
 	var inner := rect.grow(-EDGE)
 	var polys: Array[PackedVector2Array] = []
@@ -55,7 +59,7 @@ static func _open(district: Dictionary, tile_key: String, land: Landform) -> Dic
 		while x <= inner.end.x:
 			var site := Cluster.open_site(Vector2(x, y))
 			if _fits(site, inner, polys, water):
-				var steep := steepest(site, land)
+				var steep := steepest(site, land) if land != null else 0.0
 				# (level enough: the nearest the middle; else the least steep, which no level one ever loses to)
 				var key: float = (site.point as Vector2).distance_to(middle) if steep <= MAX_GRADE else 1.0e6 + steep * 1000.0
 				if key < best_key:
@@ -66,7 +70,7 @@ static func _open(district: Dictionary, tile_key: String, land: Landform) -> Dic
 	return best if not best.is_empty() else Cluster.open_site(middle)
 
 
-static func _pick(district: Dictionary, tile_key: String, land: Landform, max_grade: float) -> Dictionary:
+static func _pick(district: Dictionary, tile_key: String, land: Landform, max_grade: float, near := Vector2.INF) -> Dictionary:
 	var rect := TileKey.rect(tile_key)
 	var inner := rect.grow(-EDGE)
 	var middle := rect.get_center()
@@ -91,6 +95,8 @@ static func _pick(district: Dictionary, tile_key: String, land: Landform, max_gr
 			if land != null and max_grade < INF and steepest(site, land) > max_grade:
 				continue
 			var score := float(RANK[r["class"]]) * 1000.0 - (site.point as Vector2).distance_to(middle)
+			if near.is_finite():
+				score = float(RANK[r["class"]]) * NEAR_RANK - (site.point as Vector2).distance_to(near)
 			if score > best_score or (is_equal_approx(score, best_score) and _before(site.point, best.point)):
 				best_score = score
 				best = site

@@ -29,7 +29,7 @@ var player: PlayerController
 var gun: GunController
 var hud: Hud
 var marker: MarkerView
-var tutorial: Objectives  # (the story's Tutorial, or a tile's LandingObjectives)
+var tutorial: Objectives  # (Goals: the story's Tutorial, or a tile's LandingObjectives)
 var inventory: InventoryScreen
 var interaction: InteractionController
 var story_verbs: StoryVerbs
@@ -38,7 +38,7 @@ var intro: IntroController
 var collapse: CollapseController
 var map_screen: MapScreen
 var gun_tree_screen: GunTreeScreen  # U: the money gun's upgrades
-var quest_log: QuestLogScreen = null  # J: the story's quests (null off the story)
+var quest_log: QuestLogScreen = null  # J: the quests and the goals
 var dialogue: DialogueScreen
 var sage_controller: SageController
 var bike_controller: BikeController
@@ -50,6 +50,7 @@ var quest_controller: QuestController
 var rides: RideController  # every ride the hero takes, on anything (the door, the walk, the seat)
 var line_views: Array[VehicleView] = []  # the vehicles that run on a line (a tile's train, a tram), drawn
 var line_riders: Array[LineRideController] = []  # and the hero's way on and off each
+var _line_nodes: Array[Node] = []  # everything drawn or made for the lines (made again when they change)
 var taxi: TaxiController   # the hero's way with the taxi (null if the map has none)
 var farmer_talk: FarmerTalk  # asking a farmer about their crop (the story's)
 var shuttle: ShuttleView   # the golf cart at the European Central Bank's gate (null if the map has no gate)
@@ -89,11 +90,26 @@ func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	var load_slot := Launch.take_slot()
 	skip_intro = skip_intro or "--skip-intro" in args or load_slot != "" or Launch.skip_intro
+	var adding := ""
+	for a in args:  # (until the menu has them: a saved game by name, a tile to add to it, or a new world of several tiles,
+		if a.begins_with("--load="):  # all from the cache: tools/make_tile.gd)
+			load_slot = a.trim_prefix("--load=")
+			skip_intro = true
+		elif a.begins_with("--add="):
+			adding = a.trim_prefix("--add=")
+		elif a.begins_with("--tiles=") and landing == null:
+			landing = TileLanding.of_keys(Array(a.trim_prefix("--tiles=").split(",")))
+			if landing == null:
+				push_warning("not every one of those tiles is in the cache: landing in the story's town")
 	if landing == null:
 		var spec: Dictionary = Launch.take_landing()
 		if load_slot != "":
 			spec = SaveStore.read(load_slot).get("landing", {"kind": "story"})  # (a save is built again on its own landing)
 		landing = _landing_of(spec)
+	if adding != "" and load_slot != "" and landing is TileLanding:
+		var at: Array = TileKey.middle(adding)
+		if not (landing as TileLanding).add_cached(adding, at[0], at[1], true):
+			push_warning("tile %s can't be added: it isn't in the cache, is outside this world's grid square, or is in it already" % adding)
 	scenario = landing as Scenario
 	if scenario == null:
 		skip_intro = true  # (no opening crash off the story: the gun is in hand)
@@ -119,6 +135,12 @@ func _ready() -> void:
 	if load_slot != "":
 		if not load_game(load_slot):
 			hud.notify("That save could not be read: starting fresh.")
+		elif landing is TileLanding and (landing as TileLanding).settle(world):  # (a tile added to it: seeded now, and the hero there)
+			_views_for_arrivals()
+			_rebuild_lines()  # (longer lines, and maybe new ones)
+			player.teleport(Ground.at(landing.start, 0.1), landing.start_yaw)
+			world.player.pos = landing.start
+			hud.notify("A new tile has joined your world.")
 	_last_day = world.clock.day()
 	if scenario != null and load_slot == "" and (grown_at_start or "--grown" in args):
 		grow_town()
@@ -128,10 +150,13 @@ func _ready() -> void:
 		for a in args:
 			if a.begins_with("--stage="):
 				_jump_when_free(a.trim_prefix("--stage="))
-	if not landing.district.get("green", {}).is_empty():  # (a tile's, or the story's: Scenario.load_district)
-		var dice: String = (landing as TileLanding).key if landing is TileLanding else Scenario.LAND_KEY
-		dressing = DressingController.new().setup(dice, landing.district, city)
-		add_child(dressing)
+	var greens: Array = (landing as TileLanding).tiles() if landing is TileLanding else [{"key": Scenario.LAND_KEY, "district": landing.district}]
+	for t in greens:  # (a tile's greenery, each tile's own, or the story's: Scenario.load_district)
+		if not t.district.get("green", {}).is_empty():
+			var dresser := DressingController.new().setup(t.key, t.district, city)
+			add_child(dresser)
+			if dressing == null:
+				dressing = dresser
 	await _step()
 	if _stepwise:  # (the first frames compile the shaders: let them happen behind the picture)
 		for i in 3:
@@ -155,33 +180,57 @@ func _step() -> void:
 ## nodes here.
 func _build_city() -> void:
 	Landmarks.use(LandmarkStyles.all(), LandmarkStyles.PROPS)  # (the story's landmarks: Frankfurt's, by building, on any map of it)
+	if landing is TileLanding:
+		await _build_tiles(landing as TileLanding)
+		return
 	var district := landing.district
 	var openings := landing.openings()
-	var tile_key: String = landing.key if landing is TileLanding else ""
-	# The shape of the land (the landing's Landform: flat for the story's Frankfurt), drawn with its floating origin at the
-	# tile's market: the views' 0 is the land there, not the sea (Ground.datum).
-	var land: Landform = (landing as TileLanding).landform if landing is TileLanding else Landform.new()
-	var datum := 0.0 if land.flat else land.height_at((landing as TileLanding).market)
+	var land := Landform.new()  # (the story's Frankfurt is flat)
 	var make := func():
 		var kerbs := Kerbs.of(district, openings)
 		Ground.landform = land
-		Ground.datum = datum
+		Ground.datum = 0.0
 		Ground.kerbs = kerbs  # (the street things stand on the pavements: set before they're baked)
-		var things := StreetThingsBuilder.bake(StreetThings.of(district, kerbs, tile_key))
-		var rails := RailBuilder.bake(district.get("rail", {}), land, datum, district.get("routes", []))
-		return {"kerbs": kerbs, "city": CityBuilder.bake(district, openings, kerbs, land, datum), "things": things, "rails": rails}
-	var baked: Dictionary
-	if _stepwise:
-		baked = await OffThread.run(self, make)
-	else:
-		baked = make.call()
+		var things := StreetThingsBuilder.bake(StreetThings.of(district, kerbs))
+		var rails := RailBuilder.bake(district.get("rail", {}), land, 0.0, district.get("routes", []))
+		return {"kerbs": kerbs, "city": CityBuilder.bake(district, openings, kerbs, land), "things": things, "rails": rails}
+	var baked: Dictionary = await _baked(make)
 	kerbs = baked.kerbs
 	Ground.landform = land  # (the views stand things on the land...)
-	Ground.datum = datum
+	Ground.datum = 0.0
 	Ground.kerbs = kerbs  # (...and on the pavements)
 	city = CityBuilder.assemble(baked.city)
 	city.add_child(StreetThingsBuilder.assemble(baked.things))  # (lamps, stops, signs, benches, hedges: StreetThings)
 	city.add_child(RailBuilder.assemble(baked.rails))           # (the tracks: OsmRail)
+
+
+## A world of tiles: each baked on its own and cut at its edges (TileBake), with its floating origin at the first tile's
+## market.
+func _build_tiles(tiled: TileLanding) -> void:
+	var baked: Dictionary = await _baked(func(): return TileBake.bake(tiled.tiles(), tiled.datum()))
+	kerbs = baked.kerbs
+	Ground.landform = baked.land
+	Ground.datum = tiled.datum()
+	Ground.kerbs = kerbs
+	city = TileBake.assemble(baked)
+
+
+# What `make` makes: on a worker thread while the picture keeps moving, or at once.
+func _baked(make: Callable) -> Dictionary:
+	if _stepwise:
+		return await OffThread.run(self, make)
+	return make.call()
+
+
+# The lines' views made again, for a world whose lines have changed.
+func _rebuild_lines() -> void:
+	for n in _line_nodes:
+		remove_child(n)
+		n.queue_free()
+	_line_nodes.clear()
+	line_views.clear()
+	line_riders.clear()
+	_build_lines()
 
 
 ## Every vehicle that runs on a line (Transit.add_on: a tile's train, the story's trams): its car, signed with its line's name,
@@ -196,13 +245,17 @@ func _build_lines() -> void:
 		view.call("setup", model.pos, VehicleView._yaw_of(model.heading), livery)
 		if model.kind == "tram":
 			for k in model.line.stops.size():
-				add_child(TramStopView.new().setup(model.line, k))
+				var sign := TramStopView.new().setup(model.line, k)
+				add_child(sign)
+				_line_nodes.append(sign)
 		view.follow(model, sim)
 		add_child(view)
+		_line_nodes.append(view)
 		line_views.append(view)
 		var rider := LineRideController.new().setup(world, player, rides, view, model)
 		rider.held = landing.held.bind(world, model.name)
 		add_child(rider)
+		_line_nodes.append(rider)
 		line_riders.append(rider)
 
 
@@ -257,11 +310,11 @@ func _board() -> void:
 ## The landing a spec names ({kind: "story"}, or {kind: "tile", key, lat, lon}: its map must be in the tile cache, see
 ## TileSource).
 func _landing_of(spec: Dictionary) -> Landing:
-	if spec.get("kind", "story") == "tile":
-		var map := TileSource.district(spec.key)
-		if not map.is_empty():
-			return TileLanding.new(spec.key, map, float(spec.lat), float(spec.lon), TileSource.landform(spec.key, map))
-		push_warning("tile %s is not in the cache: landing in the story's town" % spec.key)
+	if spec.get("kind", "story") in ["tile", "world"]:
+		var tiled := TileLanding.of_spec(spec)
+		if tiled != null:
+			return tiled
+		push_warning("not every tile of %s is in the cache: landing in the story's town" % [spec])
 	return Scenario.new(_load_district())
 
 
@@ -310,7 +363,7 @@ func _build_player() -> void:
 	if scenario != null:
 		tutorial = Tutorial.new(world, func() -> Dictionary: return scenario.cast, not skip_intro)
 	else:
-		tutorial = LandingObjectives.new(landing)
+		tutorial = LandingObjectives.new(world, landing)
 		for item in TileLanding.KIT:
 			world.player.carry.add(item, TileLanding.KIT[item])
 	inventory = InventoryScreen.new()  # added last, so it sees input first
@@ -341,7 +394,7 @@ func _build_screens() -> void:
 	dialogue = DialogueScreen.new()  # after the inventory, so it sees input first
 	add_child(dialogue)
 	screens.register(dialogue)
-	map_screen = MapScreen.new().setup(landing.district, world, player, func(): return presenter.current_marker(), landing.landmarks(world), landing.title())
+	map_screen = MapScreen.new().setup(landing.map_district(), world, player, func(): return presenter.current_marker(), landing.landmarks(world), landing.title())
 	add_child(map_screen)
 	screens.register(map_screen)
 	map_screen.opened.connect(func(): hud.show_prompt(""))
@@ -358,10 +411,9 @@ func _build_screens() -> void:
 	screens.register(gun_tree_screen)
 	fade = FadeScreen.new()
 	add_child(fade)
-	if scenario != null:
-		_build_quest_log()
+	_build_quest_log()
 	pause = PauseScreen.new()
-	pause.has_log = scenario != null
+	pause.has_log = true
 	add_child(pause)
 	screens.register(pause)
 	pause.save_requested.connect(func(): pause.say("Saved." if save_game("manual") else "Could not save."))
@@ -374,9 +426,10 @@ func _build_screens() -> void:
 	screens.mouse_freed.connect(func(): if not _intro_running(): pause.open())
 
 
-## The story's quest log (J): the sim waits while it is read, and it is where the chapters and the developer's jumps are.
+## The quest log (J): the sim waits while it is read. In the story it is also where the chapters and the developer's jumps are.
 func _build_quest_log() -> void:
-	quest_log = QuestLogScreen.new().setup(world, tutorial as Tutorial, DevStageController.STAGES)
+	var story := scenario != null
+	quest_log = QuestLogScreen.new().setup(func() -> Array: return world.quests.journal() if story else [], tutorial as Goals, DevStageController.STAGES if story else [], SaveStore.CHAPTERS if story else {})
 	add_child(quest_log)
 	screens.register(quest_log)
 	quest_log.opened.connect(func():

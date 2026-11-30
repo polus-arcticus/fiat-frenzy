@@ -4,6 +4,27 @@ About 41,100 lines: the four spaces 26,400 (engine 11,400, npc 2,600, user 9,100
 up, how the code is split, what is still owed. How it got here is in the git history (the reviews of 11-18 and 11-23, and the
 refoundation of 11-25: tests, the economy as data, the atom's founders, the transport, the story on the atom).
 
+## Slice assessment (2026-11-30, before the clean-up)
+
+Three read-only audits of the working tree, after the changes to levels, investing, the atom, tiles and transport. About 47,000
+lines: the four spaces 30,000, tests 11,500, tools 5,300. Where this section and the older ones below disagree, this one is
+right.
+
+| concern | state |
+|---|---|
+| Space order engine < npc < user < story | Holds by class name. The guard test is blind to duck typing, to `world.hero`, `.gun` and `.player`, and to `_controller` and `_model` files |
+| Map rendering and the sim | Mostly clean. Grinding reads kerbs that only the view's bake sets; `SiteFinder` uses `Cluster` and `Atom`; the story and the tiles bake their cities by two paths |
+| The sim and the hero | Leaky: coming round after a collapse is in `npc/medical/rescue.gd`; transit, chatter, passersby, zones and levels check for the hero |
+| The sim and the story | Leaky: the bankers are spawned by the intro cutscene's controller; chapter slots, voices, the sage's view and a lamp rule are below `story/` |
+| The sim and the UI | Panels and goals work out economy rules again (whether a repair is affordable, the restock threshold, a tent's price) |
+| The drone and autocrafter economy | The core is sound (a data catalog, ladders, runners, the money invariant). Left over: the Red Cross van, the old Cluster town, owners walking to restock, drifters crossing tiles |
+| Duplication | Building a town (`Scenario` and `TileLanding`), setting up a stall, facts about a role, quest goals, business and stake sums, geometry helpers, the UI's paper and ink, vehicle and shop views |
+| Dead and stale | About 550 lines no one calls, at least 8 broken or misleading tools (`probe_camp` runs an atom it never grows), 104 MB of tracked screenshots, doc drift. Tests, fixtures and `.uid` files are consistent |
+
+**Baseline before any change:** `tools/test.sh` passes (460 sim tests with 1,910 checks, 292 scene checks, 20 intro) in 52 s;
+the slow tier passes (10 tests). The atom grown on each of 11 cached tiles, funded once, run 10 days in full detail at 0.1 s:
+0 collapses on every one.
+
 ## What holds up
 
 - **The model is headless and deterministic.** It never touches a node and rolls only the world's dice (`test_architecture`).

@@ -1,5 +1,5 @@
-## Sim tests: landing on a tile with no story (see TileLanding, SiteFinder): its atom on the street the rule picks, the same
-## for everyone, the hero on the street nearest where they chose, and a town that keeps itself going.
+## Sim tests: landing on a tile with no story (see TileLanding, SiteFinder): the camp on a street where the player chose,
+## the hero beside it, and a town grown there that keeps itself going.
 extends TestCase
 
 
@@ -30,10 +30,10 @@ func test_the_hero_lands_where_they_chose() -> void:
 	var landing := Fixtures.tile_landing()
 	landing.build()
 	var chosen := TileKey.local(Fixtures.TILE_LAT, Fixtures.TILE_LON, TileKey.region_of(Fixtures.tile_key()))
-	check(landing.start.distance_to(chosen) < 40.0, "on the street nearest the point they chose (%.0f m from it)" % landing.start.distance_to(chosen))
+	check(landing.start.distance_to(chosen) < 80.0, "by a street near the point they chose (%.0f m from it)" % landing.start.distance_to(chosen))
 	var other := TileLanding.new(Fixtures.tile_key(), Fixtures.tile_district(), Fixtures.TILE_LAT + 0.002, Fixtures.TILE_LON)
 	other.build()
-	check(other.market == landing.market and other.start != landing.start, "landing elsewhere on the tile: another spot, the same market")
+	check(other.start.distance_to(landing.start) > 50.0 and other.market != landing.market, "landing elsewhere on the tile: the camp is there instead")
 
 
 func test_it_keeps_itself_going() -> void:
@@ -50,7 +50,7 @@ func test_it_keeps_itself_going() -> void:
 
 func test_a_save_builds_the_same_tile_again() -> void:
 	var landing := Fixtures.tile_landing()
-	check(landing.spec() == {"kind": "tile", "key": Fixtures.tile_key(), "lat": Fixtures.TILE_LAT, "lon": Fixtures.TILE_LON}, "it says what it is: %s" % [landing.spec()])
+	check(landing.spec() == {"kind": "world", "tiles": [{"key": Fixtures.tile_key(), "lat": Fixtures.TILE_LAT, "lon": Fixtures.TILE_LON}]}, "it says what it is: %s" % [landing.spec()])
 	var w := Fixtures.grown_tile(landing)  # (grown in play: a fresh build of the tile is only its seed, and the save brings the rest)
 	w.add_player(landing.start)
 	w.begin_play()
@@ -64,11 +64,61 @@ func test_a_save_builds_the_same_tile_again() -> void:
 	check(w2.machines.size() == w.machines.size() and w2.drones.size() == w.drones.size() and is_equal_approx(w2.total_money(), w.total_money()), "built again and the save laid over it: the same town")
 
 
-func test_the_objective_is_the_market_until_you_are_there() -> void:
+func test_the_goals_lead_from_the_keeper_to_investing_again() -> void:
 	var landing := Fixtures.tile_landing()
-	var o := LandingObjectives.new(landing)
-	o.update(landing.start)
-	check(o.marker() == landing.market and o.text().contains("market") and o.take_news().is_empty(), "far off: the beacon is on the market, and the line says how far")
-	o.update(landing.market + Vector2(LandingObjectives.THERE - 1.0, 0.0))
-	check(o.marker() == null and o.take_news() == ["You found the market."] and o.text().contains("tents"), "there: the news says so once, the beacon goes, and the line moves on to putting up tents for its people")
-	check(o.take_news().is_empty(), "(the news is taken once)")
+	var w := landing.build()
+	w.add_player(landing.start)
+	w.begin_play()
+	var o := LandingObjectives.new(w, landing)
+	var city := Fixtures.tent_city(w, landing.key)
+	var at := w.drone(city.owner).pos
+	var now := func() -> String: return o.open_goals()[0].id
+	var step := func() -> void: o.update(w.player.pos)
+	var until := func(id: String, seconds: int) -> bool:
+		for i in seconds:
+			w.tick(1.0)
+			step.call()
+			if now.call() != id:
+				return true
+		return false
+	o.update(at + Vector2(40, 0))
+	check(now.call() == "meet" and o.marker() == at and o.text().begins_with("1/13  This town is a tent city"), "first: meet the keeper, with the beacon on them")
+	o.update(at + Vector2(LandingObjectives.NEAR - 0.5, 0))
+	check(now.call() == "tent_bottle_depot" and o.take_news() == ["Done: Meet the keeper. Press E at the tent city to see it."], "met: the news says so, and the first tent is asked for")
+	check(o.take_news().is_empty() and o.text().contains("put up a tent ($15) for a depot attendant"), "which says how, and for whom: %s" % o.text())
+	w.player.pos = landing.start
+	for role in LandingObjectives.TENTS:
+		check(now.call() == "tent_" + role and o.marker() == w.drone(city.owner).pos, "a tent for the %s" % role)
+		w.lodging.add_tent(city, role)
+		step.call()
+		var d := w.lodging.arrive(city)
+		step.call()
+		if role in ["lemonade_stand", "bakery"]:
+			check(d != null and now.call() == "fund_" + role and o.marker() == d.pos, "their stand is to be mended, the beacon on them")
+			w.gun.gift(d, w.machine_of(d).repair_cost + 20.0)
+			check(until.call("fund_" + role, 600), "given the money, they mend it")
+	check(now.call() == "fed", "then someone is to be fed (%s)" % now.call())
+	for i in 3000:
+		if now.call() != "fed":
+			break
+		if i % 200 == 0:
+			Cluster.fund(w, landing.key)
+		w.tick(1.0)
+		step.call()
+	var baker := w.lodging.resident(city, "bakery")
+	var shop := w.machine_of(baker)
+	check(now.call() == "invest" and o.text().contains("$24 buys 48%"), "fed: now invest in the bakery: %s" % o.text())
+	w.gun.invest(baker)
+	step.call()
+	check(now.call() == "level" and o.text().contains("Level 2"), "bought in: now grow it, with what it takes: %s" % o.text())
+	w.gun.gift(baker, w.levels.savings_needed(baker))
+	shop.input.add("scrap", 40)
+	check(until.call("level", 600) and shop.level == 2, "given the price and the scrap, it grows")
+	check(now.call() == "again" and o.text().contains("$225 buys your share back"), "and the share is to be bought back: %s" % o.text())
+	w.gun.invest(baker)
+	step.call()
+	check(now.call() == "loop" and o.marker() == null and o.journal().status == "done", "done: only growing the town is left")
+	check(o.journal().steps.size() == 12 and o.journal().steps.all(func(s): return s.done), "the log has the twelve, each ticked")
+	var again := LandingObjectives.new(w, landing)
+	again.update(at + Vector2(200, 0))
+	check(again.open_goals()[0].id == "loop", "read off the world, so a loaded save is where it was left (%s)" % again.open_goals()[0].id)

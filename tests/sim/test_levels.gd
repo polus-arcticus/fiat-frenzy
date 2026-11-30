@@ -149,7 +149,7 @@ func test_a_person_s_level_is_the_money_they_are_given() -> void:
 	w.gun.gift(v, 55.0)
 	check(w.levels.shown(v) == 1 and not w.events.any(func(e): return "grew to level" in e), "a baker's level is the bakery's, not the money's")
 	w.logistics.pay_supplier(s[2], 3.0)
-	check(is_equal_approx(v.growth.xp, 55.0) and is_equal_approx(s[2].value(), 40.0 + 55.0), "takings are not experience; the business is worth its rebuild cost plus what it was given")
+	check(is_equal_approx(v.growth.xp, 55.0) and s[2].value() == Equity.value(s[2].level), "takings are not experience, and neither changes what the business is worth: that goes by its level")
 	var pw := World.new()
 	var pickup := pw.add_drifter(Vector2.ZERO)
 	var loose := pw.gun.fire(30.0, "gift")
@@ -158,18 +158,14 @@ func test_a_person_s_level_is_the_money_they_are_given() -> void:
 	check(is_equal_approx(pickup.growth.xp, 30.0), "a bill an NPC picks up is experience for them: it is the player's money")
 
 
-func test_a_well_funded_business_costs_more() -> void:
-	note("invest: a business that has been given a lot is worth more, so the same money buys less of it")
+func test_gifts_do_not_change_what_a_business_is_worth() -> void:
+	note("invest: a business is worth what its level says, however much it has been given")
 	var w := World.new()
 	var fresh := w.add_vendor("bakery", Vector2(0, 0))
 	var funded := w.add_vendor("bakery", Vector2(20, 0))
 	w.gun.gift(funded, 200.0)
-	check(is_equal_approx(w.machine_of(fresh).value(), 40.0) and is_equal_approx(w.machine_of(funded).value(), 240.0), "the funded bakery is worth $240, a fresh one $40")
-	var a := w.gun.invest(fresh, 20.0)
-	var b := w.gun.invest(funded, 20.0)
-	note("    $20 buys %.0f%% of the fresh bakery and %.1f%% of the funded one" % [a * 100.0, b * 100.0])
-	check(b < a / 3.0, "$20 buys far less of it (%.1f%% against %.0f%%)" % [b * 100.0, a * 100.0])
-	check(w.machine_of(funded).investable() > 100.0, "and far more can be invested in it before the cap ($%.0f)" % w.machine_of(funded).investable())
+	check(w.machine_of(fresh).value() == 50.0 and w.machine_of(funded).value() == 50.0, "both are worth $50")
+	check(is_equal_approx(w.gun.invest(fresh), w.gun.invest(funded)) and w.machine_of(funded).investable() == 0.0, "and the same $24 buys 48% of either")
 
 
 # ---------------------------------------------------------------- the whole town
@@ -187,7 +183,7 @@ func test_giving_money_levels_the_hero_up() -> void:
 	w.gun.gift(drifter, 30.0)
 	check(w.player.growth.level == 2 and is_equal_approx(w.player.growth.xp, 60.0) and is_equal_approx(w.player.growth.progress(), 10.0 / 75.0), "$60 in all takes them past the $50 for level 2, with $10 of the next $75 done")
 	check(w.events.any(func(e): return "you reached level 2" in e), "and the town is told")
-	var r := w.gun.hit_contract(w.gun.fire_contract(30.0), vendor)
+	var r := w.gun.hit_contract(w.gun.fire_contract(), vendor)
 	check(is_equal_approx(w.player.growth.xp, 60.0 + r.amount), "an accepted contract counts, but only the accepted $%.0f" % r.amount)
 	var xp := w.player.growth.xp
 	var b := w.gun.fire(5.0, "gift")

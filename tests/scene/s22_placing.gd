@@ -20,6 +20,41 @@ func _bag_slot(item: String) -> SlotView:
 	return null
 
 
+# The slots and the table of workers, by the clicks a player makes (on a copy of the town's count: nothing is bought).
+func _tents(screen: InventoryScreen, w: World, city: Machine) -> void:
+	var panel: TentPanel = screen._residents
+	var someone: Drone = w.lodging.housed(city)[0]
+	(panel.grid.find_child(TentPanel.slot_name(someone.uid), false, false) as Button).pressed.emit()
+	await tree.process_frame
+	check(panel.selected == someone.uid and panel.find_children("*", "IdCard", true, false).size() == 1, "a click on someone's slot shows their card")
+	var tents := city.residence.tents
+	var room := w.lodging.room_for(city)
+	var cap := city.residence.tents_cap
+	city.residence.tents_cap = tents + 2  # (room for two more, whatever the town has grown to)
+	screen.refresh()
+	(panel.grid.find_child("Slot_open_0", false, false) as Button).pressed.emit()
+	await tree.process_frame
+	var depot := panel.picker.find_child("Worker_bottle_depot", true, false) as Button
+	var runner := panel.picker.find_child("Worker_runner", true, false) as Button
+	check(panel.picker.visible and panel.picker.find_children("Worker_*", "Button", true, false).size() == Workers.TABLE.size(), "an open slot opens the table: every kind of worker")
+	check(depot.disabled and depot.tooltip_text == "Already here." and not runner.disabled, "one a town is greyed once here, and says so; a runner can be had again")
+	var queued := city.residence.queue.duplicate()
+	var cash := w.ledger.player_cash
+	var working := city.working
+	runner.pressed.emit()
+	await tree.process_frame
+	var waiting := panel.grid.find_child("Slot_waiting_%d" % queued.size(), false, false) as Button
+	check(not panel.picker.visible and city.residence.queue.size() == queued.size() + 1 and waiting != null and waiting.disabled, "chosen: the table goes, and their slot is greyed, waiting for arrival")
+	check(waiting != null and waiting.get_children().any(func(c): return c is Label and c.text == "waiting for arrival"), "and says so")
+	# (put back as it was)
+	city.residence.queue.assign(queued)
+	w.lodging.set_tents(city, tents)
+	city.residence.tents_cap = cap
+	w.ledger.player_cash = cash
+	screen.refresh()
+	check(w.lodging.room_for(city) == room and city.working == working, "(the town as it was)")
+
+
 func run() -> void:
 	var w: World = game.world
 	var city: Machine = w.machine_of(game.scenario.cast.tent)
@@ -36,7 +71,8 @@ func run() -> void:
 	game.interaction.open(city)
 	await tree.process_frame
 	var screen: InventoryScreen = game.inventory
-	check(screen.visible and screen._residents.visible and screen._cards.get_child_count() >= city.residence.tents, "E at the tent city opens the trading screen, with who lives there")
+	check(screen.visible and screen._residents.visible and screen._residents.grid.get_child_count() == city.residence.tents + w.lodging.room_for(city), "E at the tent city opens the trading screen, with a slot for every tent it may have")
+	await _tents(screen, w, city)
 	for item in ["barrel_fire", "tent"]:
 		for c in screen._sale.get_children():
 			if c is SlotView and c.item == item and c.tooltip_text.begins_with("Right-click to buy"):

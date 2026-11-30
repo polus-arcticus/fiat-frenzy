@@ -22,6 +22,11 @@ const MIN_LOAD := 6
 ## full, so the stalls that need it are not left short, and only when no other trip is worth taking.
 const SPARE_SHARE := 0.5
 const BOOST_LAST := 1000.0
+## **The haulers' order of supply.** A business running low (under LOW of its shelf) comes before any that isn't; among those,
+## what its product is: the classes of ORDER first, in turn, then goods by their tier (the business's level; the materials a
+## level waits on count as the next tier). Among equals, the fuller and nearer trip. Compost, which nothing needs, comes last.
+const ORDER := [["drink"], ["warmth", "clothes", "camping"], ["food"]]
+const LOW := 0.5
 
 var _w: World
 
@@ -71,8 +76,7 @@ func haul_job(d: Drone, from_zone := "", to_zone := "") -> Dictionary:
 		if dest != null:
 			return {"for": "haul", "stage": "drop", "target": dest, "item": item, "qty": carried}
 		return {}  # holding a load nobody wants just now
-	var best := {}
-	var best_value := -INF
+	var trips: Array = []  # [value, job, stops]
 	var board := FreightBoard.read(_w, d, from_zone if from_zone != "" else d.zone, to_zone if to_zone != "" else d.zone)
 	for offer in board.offers:
 		var source = offer[0]
@@ -92,10 +96,41 @@ func haul_job(d: Drone, from_zone := "", to_zone := "") -> Dictionary:
 			if to_zone == "" and not _w.needs.would_last(d, trip):
 				continue  # (not half empty, that far: eat and drink first. A load over the border is Borders' to judge.)
 			var value := need * 10.0 - Logistics.DISTANCE_COST * trip - (BOOST_LAST if spare else 0.0)
-			if value > best_value:
-				best_value = value
-				best = {"for": "haul", "stage": "pickup", "target": source, "dest": dest, "item": item, "qty": qty}
-	return best
+			trips.append([rank(dest, item, spare) + [-value], {"for": "haul", "stage": "pickup", "target": source, "dest": dest, "item": item, "qty": qty}, [source.pos, dest.pos]])
+	trips.sort_custom(func(a, b): return a[0] < b[0])
+	for t in trips:  # (the best of those they can get through on what they have eaten and drunk)
+		if to_zone != "" or _w.needs.can_make(d, t[2]):
+			return t[1]
+	return {}
+
+
+## Where taking `item` to `dest` comes in the haulers' order: [0 if it is running low, 1 if not, 2 for what nothing needs;
+## its class's place]. Lower first.
+static func rank(dest: Machine, item: String, spare := false) -> Array:
+	if spare:
+		return [2, 0]
+	var tiers := ORDER.size()
+	if dest.materials_wanted().has(item) and dest.per_craft(item) <= 0:  # (only its next level wants it)
+		return [1, tiers + dest.level]
+	var low := 0 if running_low(dest) else 1
+	var cls := Catalog.class_of(dest.item)
+	for k in ORDER.size():
+		if cls in ORDER[k]:
+			return [low, k]
+	return [low, tiers + dest.level - 1]
+
+
+## Is `dest` short of what it sells: its shelf (and its wares') under LOW full?
+static func running_low(dest: Machine) -> bool:
+	var held := 0
+	var room := 0
+	if dest.residence == null:  # (a tent city's own item is its beds, not something on a shelf)
+		held = dest.stock()
+		room = dest.capacity()
+	for ware in dest.wares:
+		held += dest.output.count(ware)
+		room += int(dest.output.caps.get(ware, 0))
+	return held < room * LOW
 
 
 ## The business that has paid for the `item` in `d`'s cart, if it is in their zone.

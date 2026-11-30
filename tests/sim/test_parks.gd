@@ -1,43 +1,6 @@
-## Sim tests: a tile's parks (OsmDressing's green, World.parks) and the homeless camps in them: the one a tile's nearest park
-## gets at landing (SiteFinder.camp, by one rule, the same for everyone, near enough on foot), the ones the hero founds with a
+## Sim tests: a tile's parks (OsmDressing's green, World.parks) and the homeless camps in them, which the hero founds with a
 ## camp kit (Placing, Camp.found), each with its own fire; and the night wind in a park (Cold.PARK_NIGHT, the hero only).
 extends TestCase
-
-
-# The fixture tile with a park over all of it (where the camp goes is then the rule's to say).
-func _parked() -> Dictionary:
-	var d := Fixtures.tile_district()
-	var r := TileKey.rect(Fixtures.tile_key())
-	d["green"] = {"areas": [{"kind": "green", "poly": PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])}],
-		"trees": PackedVector2Array()}
-	return d
-
-
-func test_a_tile_s_park_gets_a_camp_near_its_market() -> void:
-	var d := _parked()
-	var landing := TileLanding.new(Fixtures.tile_key(), d, Fixtures.TILE_LAT, Fixtures.TILE_LON)
-	var w := landing.build()
-	var camps: Array = w.machines.filter(func(m): return m.kind == "scrap_camp")
-	check(camps.size() == 1 and w.parks.size() == 1, "one camp, in the park")
-	var camp: Machine = camps[0]
-	var walk := TileLanding.walked(w, landing.market, camp.pos)
-	check(walk <= SiteFinder.CAMP_WALK, "a short walk from the market (%.0f m)" % walk)
-	var near_fire: bool = w.fires.any(func(f): return f.pos.distance_to(camp.pos) < 4.0)
-	check(near_fire and w.drone(camp.owner).bed == "", "with a fire of its own, which its keeper lives by")
-	var things: Array = w.machines + w.hospitals + w.bottle_depots
-	check(things.all(func(o): return o == camp or o.pos.distance_to(camp.pos) >= SiteFinder.CAMP_APART), "clear of the market's stalls")
-	check(landing.landmarks(w).any(func(m): return m.label == "camp"), "and on the map")
-	var again := TileLanding.new(Fixtures.tile_key(), _parked(), Fixtures.TILE_LAT, Fixtures.TILE_LON)
-	again.build()
-	check(again.camp.at == landing.camp.at, "the same spot every time, for everyone")
-
-
-func test_no_camp_without_a_park_near_enough() -> void:
-	var bare := TileLanding.new(Fixtures.tile_key(), Fixtures.tile_district(), Fixtures.TILE_LAT, Fixtures.TILE_LON)
-	var w := bare.build()
-	check(bare.camp.is_empty() and not w.machines.any(func(m): return m.kind == "scrap_camp"), "no park: no camp")
-	var far := SiteFinder.camp(_parked(), Fixtures.tile_key(), bare.market, func(_at: Vector2) -> float: return 500.0)
-	check(far.is_empty(), "a park that's a long walk round: no camp (its people would spend their day on the road)")
 
 
 func test_the_hero_pitches_a_camp_in_a_park() -> void:

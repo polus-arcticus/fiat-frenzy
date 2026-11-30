@@ -78,9 +78,11 @@ func test_tram_11_waits_at_both_ends_of_the_story() -> void:
 	for called in ["tram_east", "tram_west"]:
 		var tram := w.transit.vehicle(called)
 		var way := tram.line.stops.map(func(s): return s.name)
-		check(tram.kind == "tram" and tram.line.number == "11" and way.size() == 15 and way[tram.stop] == Scenario.TRAM_WAITS[called], "%s waits at %s (%d stops)" % [called, way[tram.stop], way.size()])
+		check(tram.kind == "tram" and tram.line.number == "11" and way.size() == 17 and way[tram.stop] == Scenario.TRAM_WAITS[called], "%s waits at %s (%d stops)" % [called, way[tram.stop], way.size()])
 	var east := w.transit.vehicle("tram_east")
 	var names: Array = east.line.stops.map(func(s): return s.name)
+	var last: Dictionary = east.line.stops[names.find("Riederhöfe")]
+	check(names[-1] == "Riederhöfe" and (last.at as Vector2).distance_to(Fixtures.scenario().build().zones.regions[Scenario.HARBOUR_ZONE].get_center()) < 400.0, "and out east to Riederhöfe, by the harbour town")
 	check(names.find("Römer/Paulskirche") > east.stop and names.find("Börneplatz") > names.find("Römer/Paulskirche") and names.find("Ostbahnhof/Sonnemannstraße") > names.find("Börneplatz"),
 		"from the station past the Paulskirche and Börneplatz to the bank's stop")
 	w.add_player(east.pos, 0.0)

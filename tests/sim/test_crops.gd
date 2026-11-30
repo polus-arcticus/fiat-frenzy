@@ -87,9 +87,41 @@ func test_the_harvest_comes_in_whole_and_compost_adds_to_it() -> void:
 		m.input.add("leftovers", 3)
 		_grow(m)
 		check(m.stock() == per_harvest + 6 and m.input.count("leftovers") == 0 and m.crop.extra == 0, "%s: three loads of compost get six more (%d)" % [item, m.stock()])
-	var full: Machine = _farm()[2]
-	_grow(full, 4)
-	check(full.stock() == full.capacity(), "what the shelf won't hold is lost")
+
+
+
+func test_what_the_shelf_cannot_hold_waits_in_the_field() -> void:
+	var m: Machine = _farm()[2]
+	for i in int(Crops.seconds("grain") * 3):
+		m.crop.do_work(m, 1000.0)
+		m.step(1.0)
+	check(m.stock() == m.capacity() and m.crop.harvests == 1, "the shelf fills (%d, %d harvests)" % [m.stock(), m.crop.harvests])
+	check(m.crop.standing == m.crop.yield_of(m) and m.crop.now(m).get("harvest", false), "the next crop stands in the field, and nothing is sown over it (%d)" % m.crop.standing)
+	check(m.crafted_total == m.crop.yield_of(m), "only what is in is counted (%d)" % m.crafted_total)
+	m.output.take("grain", 5)
+	m.step(1.0)
+	check(m.stock() == m.capacity() and m.crop.standing == m.crop.yield_of(m) - 5, "as some is sold, as much comes in")
+	m.output.take("grain", m.stock())
+	m.step(1.0)
+	check(m.crop.standing == 0 and m.stock() == m.crop.yield_of(m) - 5 and m.crop.harvests == 2 and m.crop.stage == 0, "the rest comes in, and it is sown again")
+
+
+func test_a_ripe_crop_is_left_standing_while_the_stall_is_full() -> void:
+	var s := _farm()
+	var w: World = s[0]
+	var farmer: Drone = s[1]
+	var m: Machine = s[2]
+	farmer.needless = false
+	farmer.bars = Fixtures.bars(1.0, 1.0, 1.0)
+	m.output.add("grain", m.capacity())
+	m.crop.stage = Crops.of("grain").stages.size() - 1
+	m.crop.time = m.crop.duration(m)
+	for i in 100:
+		m.step(1.0)
+	check(m.crop.held(m) and not m.crop.wants_work(m) and not w.needs.demands(farmer).has("field"), "nobody cuts it")
+	check(m.crop.work == 0.0 and m.crop.standing == 0 and m.crop.now(m).get("harvest", false), "it stands ripe")
+	m.output.take("grain", 1)
+	check(not m.crop.held(m) and w.needs.demands(farmer).has("field"), "once something sells, the farmer goes out to cut it")
 
 
 ## `w` runs in full for `seconds`.
