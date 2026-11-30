@@ -12,7 +12,7 @@ func _physics(n: int) -> void:
 
 func run() -> void:
 	var w: World = game.world
-	var k: Kerbs = game.kerbs
+	var k: Kerbs = w.kerbs
 	check(k != null and k.pieces.size() > 1000 and k.edges.size() > 1000, "Frankfurt has its kerbs (%d pavement pieces, %d kerb lines)" % [k.pieces.size(), k.edges.size()])
 	check(game.city.get_node_or_null("Pavements") != null, "drawn, as a layer of the city")
 	check(Ground.kerbs == k, "and the views stand things on them")

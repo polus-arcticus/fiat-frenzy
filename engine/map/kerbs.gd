@@ -119,6 +119,17 @@ func _reindex() -> void:
 	_rough_cells = _index(_rough.map(func(q): return Geo.bounds(q)))
 
 
+## The kerbs of a world of tiles ([{key, district}]): each tile's own, made from its map with the margin round its square (what
+## its drawing is cut from), is kept on it as `kerbs`; returned are all of them cut to their squares and joined.
+static func of_tiles(tiles: Array) -> Kerbs:
+	var parts: Array = []
+	for t in tiles:
+		if not t.has("kerbs"):
+			t.kerbs = Kerbs.of(t.district)
+		parts.append((t.kerbs as Kerbs).cut(TileKey.rect(t.key)))
+	return Kerbs.join(parts)
+
+
 ## These kerbs cut to `rect` (a tile's square), to be joined with its neighbours' (`join`). (Drawing cuts for itself: Drape.)
 func cut(rect: Rect2) -> Kerbs:
 	var k := Kerbs.new()

@@ -12,6 +12,9 @@ const NEAR_COOLDOWN := 25.0  # seconds before the same person says another "clos
 const EVENT_THROTTLE := 2.5  # seconds before the same person says another money line
 const LINE_TIME := 3.2       # how long a line stays up
 
+## Voices besides the town's (Lines.VOICES), by a look or a kind: a story's people add theirs (Snapshot.DERIVED: not saved).
+var voices := {}
+
 var _w: World
 var _rng := RandomNumberGenerator.new()
 var _since_check := 0.0
@@ -62,7 +65,7 @@ func say(d: Drone, event: String) -> bool:
 	var s := of(d)
 	if event != Lines.NEAR and s.event_cooldown > 0.0:
 		return false
-	var options := Lines.for_event(d, event)
+	var options := Lines.for_event(d, event, voices)
 	var line: String = options[_rng.randi() % options.size()]
 	if event == Lines.NEAR and line == s.line:
 		line = options[(options.find(line) + 1) % options.size()]  # never the same line twice running

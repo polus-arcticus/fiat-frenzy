@@ -7,17 +7,14 @@ var key := ""
 
 
 func _configure() -> void:
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with("key="):
-			key = a.trim_prefix("key=")
+	key = _arg("key", key)
 	if key != "":
-		var m: Array = TileKey.middle(key)
-		game.landing = TileLanding.new(key, TileSource.district(key), m[0], m[1])
+		_land_on(key)
 
 
 func _run() -> void:
 	await _frames(20)
-	var k: Kerbs = game.kerbs
+	var k: Kerbs = game.world.kerbs
 	var near: Vector2 = game.landing.start
 	var e := _longest(k, near, 120.0)
 	var along: Vector2 = (e.b - e.a).normalized()
@@ -60,11 +57,6 @@ func _run() -> void:
 	print("trail: %d bills, $%d picked up so far" % [trail.size(), int(game.world.ledger.player_cash)])
 	await _shot("4_trail", 6)
 	quit()
-
-
-func _physics(n: int) -> void:
-	for i in n:
-		await physics_frame
 
 
 func _longest(k: Kerbs, near: Vector2, within: float) -> Dictionary:

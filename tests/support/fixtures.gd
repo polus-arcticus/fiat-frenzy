@@ -43,6 +43,41 @@ static func tile_landing() -> TileLanding:
 	return TileLanding.new(tile_key(), tile_district(), TILE_LAT, TILE_LON)
 
 
+## The point a fraction (`fx`, `fy`) of the way across the fixture tile's square.
+static func tile_point(fx: float, fy: float) -> Vector2:
+	var r := TileKey.rect(tile_key())
+	return r.position + r.size * Vector2(fx, fy)
+
+
+## The keys of `n` tiles in a row going east, the fixture tile first.
+static func tile_keys(n := 2) -> Array:
+	var at := TileKey.parse(tile_key())
+	return range(n).map(func(i): return TileKey.key(at.x + i, at.y))
+
+
+## `thing` (a district, or anything in one) with every point of it `by` metres over: a neighbouring tile's map, made of the
+## fixture tile's.
+static func moved(thing: Variant, by: Vector2, key := "") -> Variant:
+	if thing is Vector2:
+		return thing + by
+	if thing is PackedVector2Array:
+		return Transform2D(0.0, by) * (thing as PackedVector2Array)
+	if thing is Dictionary:
+		var out := {}
+		for k in thing:
+			out[k] = moved(thing[k], by, str(k))
+		return out
+	if thing is Array:
+		if key in ["poly", "pts", "bounds"] and not thing.is_empty() and (thing[0] is float or thing[0] is int):
+			var flat: Array = thing.duplicate()
+			for i in range(0, flat.size() - 1, 2):
+				flat[i] += by.x
+				flat[i + 1] += by.y
+			return flat
+		return thing.map(func(v): return moved(v, by, key))
+	return thing
+
+
 ## An atom in `zone` grown through all its founders (as the hero would, a tent at a time: Atom.grow). Returns its tent city.
 static func grown_atom(w: World, zone := "atom", at := Vector2.ZERO) -> Machine:
 	var city := Atom.seed(w, zone, at)
@@ -110,6 +145,36 @@ static func until(w: World, done: Callable, max_seconds: int) -> int:
 
 static func bars(h: float, t: float, wm: float) -> Dictionary:
 	return {"hunger": h, "thirst": t, "warmth": wm}
+
+
+## Every dollar in the world is one that was printed: none made or lost on the way.
+static func accounted(w: World) -> bool:
+	return is_equal_approx(w.total_money(), w.ledger.printed)
+
+
+## Puts the zones made so far out of the hero's sight, so they go on in summary: someone with no needs far off at `at`, in a
+## zone of their own that is the only active one. (What is built after this belongs to that zone.)
+static func hero_elsewhere(w: World, at := Vector2(9000, 0)) -> void:
+	w.build_zone = "elsewhere"
+	w.add_person(at).make_needless()
+	w.zones.active = ["elsewhere"] as Array[String]
+
+
+## A skater at `at` on the board, rolling at 8 m/s in the air over `kerbs`, about to come down.
+static func skater(kerbs: Kerbs, at: Vector2, cash := 0.0) -> World:
+	var w := World.new()
+	w.add_player(at, cash)
+	w.player.gear.add("skateboard", 1)
+	w.kerbs = kerbs
+	w.skating.mount()
+	w.skating.speed = 8.0
+	w.skating.in_air = true
+	return w
+
+
+## The skating input of a board coming down `height` up, going `heading`.
+static func coming_down(height := 0.4, heading := Vector2.RIGHT) -> Dictionary:
+	return {"height": height, "heading": heading, "falling": true}
 
 
 # ---------------------------------------------------------------- the foundation

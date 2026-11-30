@@ -2,8 +2,9 @@
 ## cache (once: see TileSource), imports it with the shape of its land (Landform),
 ## puts its atom on the street SiteFinder picks, grows and funds the atom, and runs it to see that it keeps itself going.
 ## Prints what it made. This is the command the MCP server (step 2 of the agentic plan) will wrap.
-##   godot --headless --path . --script tools/make_tile.gd -- lat=50.11 lon=8.67 [days=30] [offline]
-##   (or key=16/x/y; `offline` uses only the cache)
+##   godot --headless --path . --script tools/make_tile.gd -- lat=50.11 lon=8.67 [days=30] [offline] [png=/path/out.png]
+##   (or key=16/x/y; `offline` uses only the cache; `png=` also writes the terrain as a picture, dark low and light high,
+##   stretched to its own span)
 extends SceneTree
 
 
@@ -16,6 +17,33 @@ func _arg(name: String, fallback: String) -> String:
 
 func _initialize() -> void:
 	_run()
+
+
+# How hilly it is: the ground at the middle, how far it runs below and above it over the tile and its margin, and the steepest
+# slope; and with `png`, the terrain as a picture there.
+func _relief(key: String, land: Landform, png: String) -> void:
+	if land.flat:
+		return
+	var height := land.land_at(TileKey.rect(key).get_center())
+	var lo := INF
+	var hi := -INF
+	for h in land.land:
+		lo = minf(lo, h)
+		hi = maxf(hi, h)
+	var steepest := 0.0
+	for j in range(0, land.rows, 2):
+		for i in range(0, land.cols, 2):
+			steepest = maxf(steepest, land.slope_at(land.point(i, j)))
+	print("relief: %.0f m above the sea at the middle; over %.0f m square it runs %.1f m down to %.1f m up; steepest slope %.2f (%.0f degrees)" % [
+		height, land.rect.size.x, lo - height, hi - height, steepest, rad_to_deg(atan(steepest))])
+	if png != "":
+		var img := Image.create(land.cols, land.rows, false, Image.FORMAT_RGB8)
+		for j in land.rows:
+			for i in land.cols:
+				var v := inverse_lerp(lo, maxf(hi, lo + 0.1), land.land[j * land.cols + i])
+				img.set_pixel(i, j, Color(v, v, v))
+		img.save_png(png)
+		print("wrote %s" % png)
 
 
 func _run() -> void:
@@ -69,6 +97,7 @@ func _run() -> void:
 	var span := landform.span()
 	print("land: %s, %.0f to %.0f m above the sea; the market's ground at most %.0f%% steep" % ["flat" if landform.flat else "relief",
 		span.x, span.y, 100.0 * SiteFinder.steepest(landing.site, Atom.LAYOUT, landform)])
+	_relief(key, landform, _arg("png", ""))
 	print("map: %d buildings, %d streets (%d bridges), water in %d pieces with %d m of bank" % [district.buildings.size(), district.roads.size(),
 		district.roads.filter(func(r): return r.get("bridge", false)).size(), district.get("water", {}).get("pieces", []).size(),
 		roundi(district.get("water", {}).get("edges", []).reduce(func(s, e): return s + e.a.distance_to(e.b), 0.0))])

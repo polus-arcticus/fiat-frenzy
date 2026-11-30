@@ -8,7 +8,7 @@ var cam: Camera3D
 
 func _run() -> void:
 	await _frames(20)
-	var k: Kerbs = game.kerbs
+	var k: Kerbs = game.world.kerbs
 	var e := {}
 	for i in k.edges_near(game.landing.start, 60.0):
 		var c: Dictionary = k.edges[i]
@@ -71,12 +71,3 @@ func _side_view(across: Vector2) -> void:
 	print("  body's head points %s (travel is %s)" % [head.snapped(Vector3.ONE * 0.01), -game.player.transform.basis.z.snapped(Vector3.ONE * 0.01)])
 
 
-func _press(action: String) -> void:
-	Input.action_press(action)
-	await physics_frame
-	Input.action_release(action)
-
-
-func _physics(n: int) -> void:
-	for i in n:
-		await physics_frame

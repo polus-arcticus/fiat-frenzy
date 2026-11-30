@@ -16,7 +16,6 @@ const ENOUGH := 25.0
 const CARRY := 20    # bottles one carries by hand, a bag's worth (a runner's takes what their rig holds: Runner.LADDER)
 const MIN_PICK := 2  # a bin with fewer isn't worth the walk ($2: at 4 a broke medic lost every race to the trickle)
 const ITEM := "recyclables"
-const NEVER := ["player"]  # (the hero. Whoever stands behind a counter, the depot's attendant or the story's clerks, is aloof)
 
 var _w: World
 
@@ -27,7 +26,7 @@ func _init(world: World) -> void:
 
 ## Should `d` go collecting (or take in what they hold)? Needs.demands asks.
 func wants(d: Drone) -> bool:
-	if d.needless or d.aloof or d.kind in NEVER or _w.deposit.depot_in(d.zone) == null:
+	if d.needless or d.aloof or _w.deposit.depot_in(d.zone) == null:  # (aloof: the hero, whoever stands behind a counter)
 		return false
 	if held(d) > 0:
 		return true

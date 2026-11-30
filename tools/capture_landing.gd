@@ -40,7 +40,7 @@ func _run() -> void:
 	await _shot("2b_grown", 60)
 	_stand(landing.market - (site.out as Vector2) * 14.0 - (site.along as Vector2) * 22.0, landing.market - (site.along as Vector2) * 20.0, 1.2)
 	await _shot("2c_grown_down_the_street", 60)
-	for car in game.line_views:  # (each vehicle on a line: a train, the map's bus route. Signed with where it goes)
+	for car in game.hub.line_views:  # (each vehicle on a line: a train, the map's bus route. Signed with where it goes)
 		var m: Vehicle = car._model
 		print("%s on its line to %s: %d stops" % [m.name, m.line.name, m.line.stops.size()])
 		var fwd := Vector2.from_angle(m.heading)

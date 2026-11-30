@@ -1,13 +1,13 @@
-## Headless probe: do the cart runners (and everyone else) keep making progress? Runs the real town for a while
-## with the stands open and reports anyone who has a job and has not moved for a long time.
+## Headless probe: do the cart runners (and everyone else) keep making progress? Runs the story's town, its first market grown,
+## for a while with the stands open, and reports anyone who has a job and has not moved for a long time.
 ##   godot --headless --path . --script tools/probe_runners.gd
 extends SceneTree
 
 
 func _initialize() -> void:
-	var f := FileAccess.open("res://data/bahnhofsviertel.json", FileAccess.READ)
-	var sc := Scenario.new(JSON.parse_string(f.get_as_text()))
+	var sc := Scenario.new(StoryGround.load_district())
 	var w := sc.build()
+	Atom.grow(w, sc.market)
 	for m in w.machines:
 		m.working = true
 	for d in w.drones:
@@ -16,10 +16,7 @@ func _initialize() -> void:
 	var still := {}
 	var reported := {}
 	var started := {}  # drone id -> [job target, sim time it began]
-	var banker_spots := IntroController.BANKER_SPOTS
-	for k in banker_spots.size():  # the helicopter's bankers, hungry, east of the medical tent
-		var b := w.add_person(sc.offset_on_street(sc.wreck_pos, banker_spots[k].x, banker_spots[k].y), 12.0)
-		b.look = "banker"
+	for b in Crash.bankers(w, sc):  # the helicopter's bankers, hungry, east of the medical tent
 		b.bars.hunger = 0.3
 	for t in 12000:
 		w.tick(0.1)

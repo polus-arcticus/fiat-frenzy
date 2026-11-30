@@ -9,8 +9,8 @@ func run() -> void:
 	var sc: SkateController = game.skate_controller
 	# on the road by the start, heading along the street (a board rolled at a kerb stops dead: see s23_kerbs)
 	var e: Dictionary = {}
-	for i in game.kerbs.edges_near(game.scenario.start, 40.0):
-		var c: Dictionary = game.kerbs.edges[i]
+	for i in w.kerbs.edges_near(game.scenario.start, 40.0):
+		var c: Dictionary = w.kerbs.edges[i]
 		if e.is_empty() or c.a.distance_to(c.b) > e.a.distance_to(e.b):
 			e = c
 	var along: Vector2 = (e.b - e.a).normalized()

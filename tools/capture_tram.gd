@@ -40,9 +40,9 @@ func _run() -> void:
 	var kerb := view.kerb_point()
 	game.player.teleport(Vector3(kerb.x, 0.2, kerb.z), 0.0)
 	await _frames(10)
-	print("prompt: ", game._board_prompt())
+	print("prompt: ", game.hub.prompt())
 	game.sim_paused = false
-	game._board()
+	game.hub.board()
 	await create_timer(8.0).timeout
 	await _shot("5_aboard", 1)
 	game.rides.fast = true
@@ -90,7 +90,7 @@ func _run() -> void:
 
 
 func _view_of(model: Vehicle) -> TramView:
-	for v in game.line_views:
+	for v in game.hub.line_views:
 		if v.model() == model:
 			return v
 	return null

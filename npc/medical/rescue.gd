@@ -12,12 +12,6 @@ var on_admitted := Callable()
 const LOAD_RANGE := 3.0  # how close the ambulance gets to someone lying in the street
 const LOAD_TIME := 2.0   # seconds to lift them in, and to lift them out
 const HURRY_TRIP := 25.0
-## The hero, down where nobody would ever come for them (no ambulance in the world, no medical tent in their zone), comes
-## round by the nearest fire after this long, with this much in each bar.
-const COME_ROUND_AFTER := 20.0
-const COME_ROUND_WITH := 0.5
-
-var waiting := 0.0   # seconds the hero has lain with nobody to come
 
 var _w: World
 
@@ -28,7 +22,6 @@ func _init(world: World) -> void:
 
 func step(dt: float) -> void:
 	_collapse()
-	_come_round(dt)
 	for a in _w.ambulances:
 		if _w.is_active(a.hospital.zone):
 			_drive(a, dt)
@@ -39,31 +32,6 @@ func step(dt: float) -> void:
 			_tend(h)
 		for d in h.step(dt):
 			_w.events.append("t=%d %s up again" % [_w.clock.time, _who(d, "are", "is")])
-
-
-# Nobody to come: the hero comes round by a fire (robbed, like anyone found lying: on_admitted).
-func _come_round(dt: float) -> void:
-	var p := _w.player
-	if p == null or p.care != "down" or not _w.ambulances.is_empty() or not _w.zones.hospitals_in(p.zone).is_empty():
-		waiting = 0.0
-		return
-	waiting += dt
-	if waiting < COME_ROUND_AFTER:
-		return
-	waiting = 0.0
-	var near: BarrelFire = null
-	for f in _w.fires:
-		if near == null or (f.zone == p.zone and near.zone != p.zone) or (f.zone == near.zone and p.pos.distance_squared_to(f.pos) < p.pos.distance_squared_to(near.pos)):
-			near = f
-	if near != null:
-		p.pos = near.pos + Vector2(1.6, 0.0)
-		p.zone = near.zone
-	for bar in p.bars:
-		p.bars[bar] = maxf(float(p.bars[bar]), COME_ROUND_WITH)
-	p.care = ""
-	if on_admitted.is_valid():
-		on_admitted.call(p)
-	_w.events.append("t=%d you came round by a fire" % _w.clock.time)
 
 
 ## Everyone whose bar has run out goes down.
@@ -79,12 +47,12 @@ func go_down(d: Drone) -> void:
 	d.care = "down"
 	d.job = {}
 	d.route = PackedVector2Array()
-	_w.events.append("t=%d %s collapsed" % [_w.clock.time, "you" if d == _w.player else (d.label if d.label != "" else d.kind)])
+	_w.events.append("t=%d %s collapsed" % [_w.clock.time, "you" if d == _w.player else d.shown_name()])
 
 
 ## "you are" or "Edda is": how the town's news names someone.
 func _who(d: Drone, you_verb: String, verb: String) -> String:
-	return "you %s" % you_verb if d == _w.player else "%s %s" % [d.label if d.label != "" else d.kind, verb]
+	return "you %s" % you_verb if d == _w.player else "%s %s" % [d.shown_name(), verb]
 
 
 func _everyone() -> Array:

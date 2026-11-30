@@ -1,40 +1,12 @@
 ## Windowed screenshots of Mr. Nobody: his shield up close, his house from the street and inside, the first
 ## page of the conversation and the list of stories, and the ride's far marker. Needs a real window and GPU.
 ##   godot --path . --script tools/capture_sage.gd -- <output dir>
-extends SceneTree
-
-var out_dir := "/tmp/ff3d_sage"
-var game: Node
+extends CaptureTool
 
 
-func _initialize() -> void:
-	var args := OS.get_cmdline_user_args()
-	if args.size() > 0:
-		out_dir = args[0]
-	DirAccess.make_dir_recursive_absolute(out_dir)
-	root.size = Vector2i(1200, 700)
-	game = load("res://main.tscn").instantiate()
-	game.skip_intro = true
-	root.add_child(game)
-	_run()
-
-
-func _frames(n: int) -> void:
-	for i in n:
-		await process_frame
-
-
-func _shot(name: String) -> void:
-	await _frames(3)
-	await RenderingServer.frame_post_draw
-	root.get_texture().get_image().save_png("%s/%s.png" % [out_dir, name])
-	print("saved ", name)
-
-
-func _stand(at: Vector2, look_at: Vector2, eye := 1.3) -> void:
-	var to := look_at - at
-	game.player.teleport(Vector3(at.x, 0.1, at.y), atan2(-to.x, -to.y))
-	game.player.look_toward(Vector3(look_at.x, eye, look_at.y))
+func _configure() -> void:
+	window = Vector2i(1200, 700)
+	grown = false
 
 
 func _run() -> void:

@@ -3,10 +3,6 @@
 extends TestCase
 
 
-func _accounted(w: World) -> bool:
-	return is_equal_approx(w.total_money(), w.ledger.printed)
-
-
 func _stall(cash := 100.0) -> Array:
 	var w := World.new()
 	var stall := Camp.pitch(w, Vector2.ZERO, Vector2(0, 1), 50.0, "thrift_stall", "Thrift seller")
@@ -29,7 +25,7 @@ func test_runners_bring_scrap_and_the_stall_stitches_coats() -> void:
 	Fixtures.run(w, 1800, true)
 	var made := stall.crafted_total
 	check(made * stall.recipe.scrap > scrap_before, "the runner gathers scrap from the street and the stall stitches coats of it: %d made, more than the %d scrap it began with could make" % [made, scrap_before])
-	check(_accounted(w), "the money is accounted for")
+	check(Fixtures.accounted(w), "the money is accounted for")
 
 
 func test_the_hero_buys_an_old_coat_and_wears_it() -> void:
@@ -40,7 +36,7 @@ func test_the_hero_buys_an_old_coat_and_wears_it() -> void:
 	var r := w.commerce.buy(stall, "old_coat")
 	check(r.ok and w.player.gear.count("old_coat") == 1 and is_equal_approx(w.ledger.player_cash, 100.0 - Catalog.item("old_coat").price), "an old coat for $%.0f, straight into the loadout: %s" % [Catalog.item("old_coat").price, r.text])
 	check(is_equal_approx(w.loadout.insulation(), Catalog.item("old_coat").insulation) and w.loadout.insulation() > 0.0, "and it keeps some cold out (insulation %.1f)" % w.loadout.insulation())
-	check(_accounted(w), "the money is accounted for")
+	check(Fixtures.accounted(w), "the money is accounted for")
 
 
 func test_at_level_two_it_is_a_clothing_shop_with_proper_coats() -> void:
@@ -57,4 +53,4 @@ func test_at_level_two_it_is_a_clothing_shop_with_proper_coats() -> void:
 	Fixtures.run(w, 3000, true)
 	var r := w.commerce.buy(stall, "coat")
 	check(r.ok and w.loadout.insulation() >= Catalog.item("coat").insulation, "a coat keeps out more: %s" % r.text)
-	check(_accounted(w), "the money is accounted for")
+	check(Fixtures.accounted(w), "the money is accounted for")

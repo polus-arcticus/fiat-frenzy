@@ -4,15 +4,11 @@
 extends CaptureTool
 
 var key := "16/34347/22195"
-var cam: Camera3D
 
 
 func _configure() -> void:
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with("key="):
-			key = a.trim_prefix("key=")
-	var m: Array = TileKey.middle(key)
-	game.landing = TileLanding.new(key, TileSource.district(key), m[0], m[1])
+	key = _arg("key", key)
+	_land_on(key)
 
 
 func _run() -> void:
@@ -20,12 +16,9 @@ func _run() -> void:
 	var d: Dictionary = game.landing.district
 	var water: Dictionary = d.get("water", {})
 	print("water: %d pieces, %d edges; bridges: %d" % [water.get("pieces", []).size(), water.get("edges", []).size(), d.roads.filter(func(r): return r.get("bridge", false)).size()])
-	cam = Camera3D.new()
-	cam.far = 2000.0
-	game.add_child(cam)
 	# 1: from above
 	var mid := TileKey.rect(key).get_center()
-	_look(Vector3(mid.x + 40, 300, mid.y + 360), Vector3(mid.x, 0, mid.y))
+	_from_camera(Vector3(mid.x + 40, 300, mid.y + 360), Vector3(mid.x, 0, mid.y))
 	await _shot("1_above", 6)
 	# 2: on a bridge where it's over the water (water both sides of it), looking along it
 	var over := {}
@@ -45,7 +38,7 @@ func _run() -> void:
 		var at: Vector2 = over.at
 		var dir: Vector2 = over.dir
 		var back := at - dir * 25.0
-		_look(Vector3(back.x, 1.7, back.y), Vector3(at.x + dir.x * 30.0, 1.0, at.y + dir.y * 30.0))
+		_from_camera(Vector3(back.x, 1.7, back.y), Vector3(at.x + dir.x * 30.0, 1.0, at.y + dir.y * 30.0))
 		await _shot("2_bridge", 6)
 		# 3: the hero walks off the side of the bridge: the parapet stops them
 		var side := dir.orthogonal()
@@ -63,9 +56,3 @@ func _run() -> void:
 			Geometry2D.get_closest_point_to_segment(Vector2(p.x, p.z), a, b).distance_to(Vector2(p.x, p.z)), OsmWater.wet(water, Vector2(p.x, p.z))])
 		await _shot("3_parapet", 4)
 	quit()
-
-
-func _look(from: Vector3, at: Vector3) -> void:
-	cam.global_position = from
-	cam.look_at(at)
-	cam.make_current()

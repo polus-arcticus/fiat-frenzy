@@ -8,19 +8,10 @@ var _note: Label
 var _stages: VBoxContainer
 var _now: Label
 var _fact: Label
-var _ink: Color
 
 
-## `look`: the screen's paper and ink.
-func setup(paper: Color, ink: Color) -> CropPanel:
-	_ink = ink
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = paper
-	sb.set_corner_radius_all(10)
-	sb.set_content_margin_all(16)
-	sb.border_color = ink
-	sb.set_border_width_all(2)
-	add_theme_stylebox_override("panel", sb)
+func setup() -> CropPanel:
+	add_theme_stylebox_override("panel", Ui.sheet())
 	custom_minimum_size = Vector2(380, 480)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 6)
@@ -51,7 +42,7 @@ func refresh(m: Machine) -> void:
 			continue
 		var s: Dictionary = stages[i]
 		l.text = "%s %s  ·  %s%s" % ["▶" if i == crop.stage else "    ", s.name, s.when, "  (work)" if s.has("work") else ""]
-		l.add_theme_color_override("font_color", Color(0.12, 0.45, 0.16) if i == crop.stage else _ink)
+		l.add_theme_color_override("font_color", Color(0.12, 0.45, 0.16) if i == crop.stage else Ui.INK)
 		l.modulate.a = 1.0 if i == crop.stage else 0.7
 	var stage := crop.now(m)
 	var waiting := ""
@@ -75,9 +66,7 @@ func _span(seconds: float) -> String:
 
 
 func _label(parent: Node, size_px: int) -> Label:
-	var l := Label.new()
-	l.add_theme_font_size_override("font_size", size_px)
-	l.add_theme_color_override("font_color", _ink)
+	var l := Ui.label(null, "", size_px)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size.x = 345
 	parent.add_child(l)

@@ -23,6 +23,18 @@ func setup(w: World, p: PlayerController, h: Hud, g: Node) -> RideController:
 	return self
 
 
+## Is the hero free to get on something: not riding already, on foot, conscious, and in control?
+func can_board() -> bool:
+	return not riding and world.hero.is_on_foot() and not world.player.unconscious() and player.controls_enabled
+
+
+## Are they within `reach` metres of `view`'s door (the one on their side, where there is a choice)?
+func at_door(view: VehicleView, reach: float) -> bool:
+	view.door_toward(player.global_position)
+	var door := view.kerb_point()
+	return player.ground_pos().distance_to(Vector2(door.x, door.z)) <= reach
+
+
 ## The ride on `model`, drawn as `view`: `go` sets it off (Transit.ride or Transit.board; false: it didn't, and the hero gets
 ## up again). `board` and `arrive` are the captions; `walk_in` and `walk_off` how long the walks to the seat and out take.
 ## Returns when the hero is off again (or has passed out on the way: then the medical tent's controller gives them back their

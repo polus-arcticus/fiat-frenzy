@@ -45,35 +45,23 @@ func test_a_shop_floor_stays_level() -> void:
 # ---------------------------------------------------------------- grinding
 
 func _rider() -> World:
-	var w := World.new()
-	w.add_player(Vector2(-40, 3.7), 100.0)
-	w.player.gear.add("skateboard", 1)
-	w.skating.kerbs = Kerbs.of(_district())
-	w.skating.mount()
-	w.skating.speed = 8.0
-	w.skating.in_air = true
-	return w
-
-
-# Coming down over the south kerb of the east-west street (its line at y 4), going east.
-func _coming_down(height := 0.4, heading := Vector2.RIGHT) -> Dictionary:
-	return {"height": height, "heading": heading, "falling": true}
+	return Fixtures.skater(Kerbs.of(_district()), Vector2(-40, 3.7), 100.0)
 
 
 func test_coming_down_along_a_kerb_catches_it() -> void:
 	var w := _rider()
-	var out := w.skating.step(0.016, _coming_down(), false, Vector2(-40, 3.7))
+	var out := w.skating.step(0.016, Fixtures.coming_down(), false, Vector2(-40, 3.7))
 	check(out.grind and w.skating.grinding and w.skating.grinds == 1, "the board locks onto the kerb")
 	check(absf((out.grind_at as Vector2).y - 4.0) < 0.01 and (out.grind_heading as Vector2).is_equal_approx(Vector2.RIGHT), "on its line, going the way you were")
 	var across := _rider()
-	check(not across.skating.step(0.016, _coming_down(0.4, Vector2.DOWN), false, Vector2(-40, 3.7)).grind, "not going across it")
+	check(not across.skating.step(0.016, Fixtures.coming_down(0.4, Vector2.DOWN), false, Vector2(-40, 3.7)).grind, "not going across it")
 	var high := _rider()
-	check(not high.skating.step(0.016, _coming_down(2.0), false, Vector2(-40, 3.7)).grind, "not from high above it")
+	check(not high.skating.step(0.016, Fixtures.coming_down(2.0), false, Vector2(-40, 3.7)).grind, "not from high above it")
 	var far := _rider()
-	check(not far.skating.step(0.016, _coming_down(), false, Vector2(-40, 2.0)).grind, "not two metres off it")
+	check(not far.skating.step(0.016, Fixtures.coming_down(), false, Vector2(-40, 2.0)).grind, "not two metres off it")
 	var slow := _rider()
 	slow.skating.speed = 1.0
-	check(not slow.skating.step(0.016, _coming_down(), false, Vector2(-40, 3.7)).grind, "not crawling")
+	check(not slow.skating.step(0.016, Fixtures.coming_down(), false, Vector2(-40, 3.7)).grind, "not crawling")
 
 
 func test_a_grind_drops_a_dollar_every_two_metres_and_ends_where_the_kerb_does() -> void:
@@ -81,7 +69,7 @@ func test_a_grind_drops_a_dollar_every_two_metres_and_ends_where_the_kerb_does()
 	w.skating.speed = Skating.TOP_SPEED
 	var printed := w.ledger.printed
 	var total := w.ledger.total(w.drones, w.bills)
-	w.skating.step(0.016, _coming_down(), false, Vector2(-24, 3.7))
+	w.skating.step(0.016, Fixtures.coming_down(), false, Vector2(-24, 3.7))
 	var steps := 0
 	var out := {"grind": true}
 	var pocketed := 0.0
@@ -97,13 +85,13 @@ func test_a_grind_drops_a_dollar_every_two_metres_and_ends_where_the_kerb_does()
 	check(metres > 19.0 and metres < 20.5, "where the kerb line stops, at the junction (%.1f m from x -24 to -4)" % metres)
 	check(is_equal_approx(w.ledger.printed - printed, float(int(metres / Skating.GRIND_EVERY))), "$1 every %.0f m: $%d" % [Skating.GRIND_EVERY, int(w.ledger.printed - printed)])
 	check(is_equal_approx(w.ledger.total(w.drones, w.bills) - total, w.ledger.printed - printed), "lying on the pavement, every dollar accounted for")
-	check(w.bills.all(func(b): return w.skating.kerbs.height_at(b.pos) == Kerbs.HEIGHT), "the bills are on the pavement, not in the road")
+	check(w.bills.all(func(b): return w.kerbs.height_at(b.pos) == Kerbs.HEIGHT), "the bills are on the pavement, not in the road")
 	check(w.skating.last_trick.begins_with("Grind"), "and it says how far and how much (%s)" % w.skating.last_trick)
 
 
 func test_jump_pops_off_and_the_edge_slows_you() -> void:
 	var w := _rider()
-	w.skating.step(0.016, _coming_down(), false, Vector2(-40, 3.7))
+	w.skating.step(0.016, Fixtures.coming_down(), false, Vector2(-40, 3.7))
 	for i in 30:
 		w.skating.step(0.016, {}, false, Vector2.ZERO)
 	check(w.skating.speed < 8.0, "the kerb's edge slows the board (%.2f m/s)" % w.skating.speed)

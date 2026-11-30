@@ -4,42 +4,14 @@
 extends TestCase
 
 
-func _keys() -> Array:
-	var a := Fixtures.tile_key()
-	var at := TileKey.parse(a)
-	return [a, TileKey.key(at.x + 1, at.y)]
-
-
-# The fixture tile's map, `by` metres over.
-func _moved(thing: Variant, by: Vector2, key := "") -> Variant:
-	if thing is Vector2:
-		return thing + by
-	if thing is PackedVector2Array:
-		return Transform2D(0.0, by) * (thing as PackedVector2Array)
-	if thing is Dictionary:
-		var out := {}
-		for k in thing:
-			out[k] = _moved(thing[k], by, str(k))
-		return out
-	if thing is Array:
-		if key in ["poly", "pts", "bounds"] and not thing.is_empty() and (thing[0] is float or thing[0] is int):
-			var flat: Array = thing.duplicate()
-			for i in range(0, flat.size() - 1, 2):
-				flat[i] += by.x
-				flat[i + 1] += by.y
-			return flat
-		return thing.map(func(v): return _moved(v, by, key))
-	return thing
-
-
 func _second() -> Dictionary:
-	var keys := _keys()
-	return _moved(Fixtures.tile_district(), Vector2(TileKey.rect(keys[0]).size.x, 0.0))
+	var keys := Fixtures.tile_keys()
+	return Fixtures.moved(Fixtures.tile_district(), Vector2(TileKey.rect(keys[0]).size.x, 0.0))
 
 
 func _add_second(landing: TileLanding, pending := false) -> Dictionary:
-	var at: Array = TileKey.middle(_keys()[1])
-	return landing.add(_keys()[1], _second(), at[0], at[1], null, pending)
+	var at: Array = TileKey.middle(Fixtures.tile_keys()[1])
+	return landing.add(Fixtures.tile_keys()[1], _second(), at[0], at[1], null, pending)
 
 
 func test_a_new_tile_has_a_keeper_and_a_fire_where_the_hero_lands() -> void:
@@ -208,13 +180,13 @@ func test_adding_a_tile_leaves_the_world_as_it_was() -> void:
 	var changed: Array = saved.things.keys().filter(func(uid): return plain.call(old.things.get(uid, {})) != plain.call(saved.things[uid]))
 	check(changed.is_empty(), "everything that was there is as it was (%d changed: %s)" % [changed.size(), changed.slice(0, 3)])
 	check(is_equal_approx(w2.total_money(), money) and is_equal_approx(w2.ledger.printed, printed), "and not a dollar more or less")
-	var key: String = _keys()[1]
+	var key: String = Fixtures.tile_keys()[1]
 	var new_ones: Array = old.things.keys().filter(func(uid): return not saved.things.has(uid))
 	check(not new_ones.is_empty() and new_ones.all(func(uid): return uid.begins_with(key + "#")), "what is new is the new tile's own, named by it (%d)" % new_ones.size())
 	check(w2.zones.tiles.size() == 2 and w2.zones.drones_in(key).size() == 1 and w2.zones.bins_in(key).size() > 10 and w2.zones.fires_in(key).size() == 1, "a keeper, a fire and its bins")
 	check(grown.start == place.spawn and TileKey.rect(key).has_point(grown.start) and not grown.settle(w2), "the hero belongs at its spawn; settling again does nothing")
 	var spec := grown.spec()
-	check(spec.tiles.map(func(t): return t.key) == _keys(), "the world now lists both")
+	check(spec.tiles.map(func(t): return t.key) == Fixtures.tile_keys(), "the world now lists both")
 	var third := Fixtures.tile_landing()
 	_add_second(third)
 	var w3 := third.build()
@@ -277,6 +249,6 @@ func test_with_no_medic_the_hero_comes_round_by_a_fire() -> void:
 	w.tick(0.1)
 	check(w.player.care == "down", "the hero collapses")
 	var t := Fixtures.until(w, func(): return w.player.care == "", 60)
-	check(t >= int(Rescue.COME_ROUND_AFTER) - 2 and t <= int(Rescue.COME_ROUND_AFTER) + 2, "and comes round after %d s, nobody to fetch them" % t)
-	check(w.player.pos.distance_to(w.fires[0].pos) < 3.0 and w.player.bars.warmth >= Rescue.COME_ROUND_WITH - 0.05, "by the fire, thawed")
+	check(t >= int(Hero.COME_ROUND_AFTER) - 2 and t <= int(Hero.COME_ROUND_AFTER) + 2, "and comes round after %d s, nobody to fetch them" % t)
+	check(w.player.pos.distance_to(w.fires[0].pos) < 3.0 and w.player.bars.warmth >= Hero.COME_ROUND_WITH - 0.05, "by the fire, thawed")
 	check(w.ledger.player_cash == 0.0 and is_equal_approx(w.total_money(), w.ledger.printed), "their pockets empty, the money still all there")

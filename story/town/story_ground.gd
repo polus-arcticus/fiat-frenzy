@@ -32,6 +32,7 @@ static func load_district(path := DISTRICT, land := LAND) -> Dictionary:
 	if not d.has("squares"):
 		d["squares"] = []
 	d.squares.append({"poly": FORECOURT_PAVING.duplicate(), "surface": "paving_stones"})  # (the map has no area for it)
+	d["lamps_unmapped"] = true  # (it says nothing of lamps: StreetThings lights its streets)
 	if FileAccess.file_exists(land):
 		var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(land))
 		OsmImport.add_land(d, raw, MapFrame.of_district(d, LAND_KEY))  # (no rails until the land is fetched with them: tools/story_land.gd)

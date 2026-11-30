@@ -3,10 +3,6 @@
 extends TestCase
 
 
-func _accounted(w: World) -> bool:
-	return is_equal_approx(w.total_money(), w.ledger.printed)
-
-
 ## A bakery whose owner has `wallet`, fed by hand. Its level 2 asks $50 and 40 scrap.
 func _bakery(wallet: float) -> Array:
 	var w := World.new()
@@ -26,7 +22,7 @@ func test_a_business_pays_when_it_has_saved_enough_then_waits_on_its_materials()
 	w.gun.gift(v, 1.0)
 	w.levels.step(1.0)
 	check(m.rank.ordered() and m.level == 1 and is_equal_approx(v.wallet, Drone.RESERVE), "saved up: the $50 is paid, and it is still a bakery")
-	check(is_equal_approx(w.ledger.sunk, 50.0) and is_equal_approx(m.rank.spent, 50.0) and _accounted(w), "sunk, and accounted for")
+	check(is_equal_approx(w.ledger.sunk, 50.0) and is_equal_approx(m.rank.spent, 50.0) and Fixtures.accounted(w), "sunk, and accounted for")
 	check(m.materials_wanted() == {"scrap": 40} and m.input.room("scrap") == 40, "now it has room for 40 scrap, for the runners to bring")
 	v.wallet += 100.0
 	w.ledger.printed += 100.0
@@ -79,7 +75,7 @@ func test_the_runners_build_it_up_out_of_the_street() -> void:
 		if m.level == 2:
 			t = i
 			break
-	check(t > 0 and runner.runner.delivered_total >= 40 and _accounted(w), "given the money, the scrap comes in off the street and it is a bake shop (after %d s)" % t)
+	check(t > 0 and runner.runner.delivered_total >= 40 and Fixtures.accounted(w), "given the money, the scrap comes in off the street and it is a bake shop (after %d s)" % t)
 
 
 func test_a_level_ordered_is_saved() -> void:

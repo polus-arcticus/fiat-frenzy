@@ -1,45 +1,10 @@
 ## Plays the game for a few beats and saves a screenshot of each. Needs a real window and GPU.
 ##   godot --path . --script tools/capture.gd -- <output dir>
-extends SceneTree
-
-var out_dir := "/tmp/ff3d_shots"
-var game: Node
-var aerial: Camera3D
+extends CaptureTool
 
 
-func _initialize() -> void:
-	var args := OS.get_cmdline_user_args()
-	if args.size() > 0:
-		out_dir = args[0]
-	DirAccess.make_dir_recursive_absolute(out_dir)
-	root.size = Vector2i(1280, 720)
-	game = load("res://main.tscn").instantiate()
-	game.skip_intro = true  # tools/capture_intro.gd takes the intro
-	game.grown_at_start = true  # (the town with its founders: GameController.grow_town)
-	root.add_child(game)
-	aerial = Camera3D.new()
-	aerial.far = 1500.0
-	root.add_child(aerial)
-	_run()
-
-
-func _frames(n: int) -> void:
-	for i in n:
-		await process_frame
-
-
-func _shot(name: String) -> void:
-	await _frames(3)
-	await RenderingServer.frame_post_draw
-	var img := root.get_texture().get_image()
-	img.save_png("%s/%s.png" % [out_dir, name])
-	print("saved ", name)
-
-
-func _aerial(pos: Vector3, target: Vector3) -> void:
-	aerial.global_position = pos
-	aerial.look_at(target, Vector3.UP)
-	aerial.current = true
+func _configure() -> void:
+	window = Vector2i(1280, 720)
 
 
 func _player_view() -> void:
@@ -62,10 +27,10 @@ func _run() -> void:
 	game.player.look_toward(Vector3(seller.pos.x, 1.2, seller.pos.y))
 	await _shot("02_vendor")
 
-	_aerial(mid + Vector3(0, 90, 70), mid)
+	_from_camera(mid + Vector3(0, 90, 70), mid)
 	await _shot("03_aerial_cast")
 
-	_aerial(Vector3(0, 380, 330), Vector3(0, 0, 0))
+	_from_camera(Vector3(0, 380, 330), Vector3(0, 0, 0))
 	await _shot("04_district")
 
 	# fund everyone and let the day run
@@ -78,7 +43,7 @@ func _run() -> void:
 	game.player.teleport(Vector3(down.x, 0.1, down.y))
 	game.player.look_toward(mid + Vector3(0, 1.0, 0))
 	await _shot("05_running")
-	_aerial(mid + Vector3(0, 55, 45), mid)
+	_from_camera(mid + Vector3(0, 55, 45), mid)
 	await _shot("06_aerial_running")
 
 	# the bakery, close up, and its inventory screen
@@ -143,13 +108,13 @@ func _run() -> void:
 	await _shot("15_runner_with_cart")
 	print("runner carrying: ", carrying)
 
-	# a level-up: the green bar fills and the stand grows
+	# a level-up: the stand reaches its next level (as if paid for, its materials in: Levels) and grows
 	game.sim.speed = 1.0
 	var seller_front2: Dictionary = sc.front_of(w.machine_of(seller), 6.0)
 	game.player.teleport(Vector3(seller_front2.pos.x, 0.1, seller_front2.pos.y), seller_front2.yaw)
 	game.player.look_toward(Vector3(seller.pos.x, 1.5, seller.pos.y))
 	await _frames(20)
-	game.gun.apply(seller, 60.0)  # the first $70 made level 2; this takes the bar past $125
+	Fixtures.raise(w.machine_of(seller))
 	await _frames(22)
 	await _shot("16_level_up")
 	await _frames(90)
@@ -177,7 +142,7 @@ func _run() -> void:
 	game.player.teleport(Vector3(down.x, 0.1, down.y))
 	game.player.look_toward(mid + Vector3(0, 1.0, 0))
 	await _shot("07_night")
-	_aerial(mid + Vector3(0, 60, 50), mid)
+	_from_camera(mid + Vector3(0, 60, 50), mid)
 	await _shot("08_night_aerial")
 	print("done")
 	quit()

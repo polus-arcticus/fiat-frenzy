@@ -1,59 +1,33 @@
-## Windowed screenshots of the rescue: the medical tent, a collapsed drifter, the ambulance on its call,
-## patients in cots, and the hero passing out. Needs a real window and GPU.
+## Windowed screenshots of the rescue: the medical tent, someone collapsed, the ambulance on its call, patients in cots, and
+## the hero passing out. Needs a real window and GPU.
 ##   godot --path . --script tools/capture_rescue.gd -- <output dir>
-extends SceneTree
-
-var out_dir := "/tmp/ff3d_rescue"
-var game: Node
+extends CaptureTool
 
 
-func _initialize() -> void:
-	var args := OS.get_cmdline_user_args()
-	if args.size() > 0:
-		out_dir = args[0]
-	DirAccess.make_dir_recursive_absolute(out_dir)
-	root.size = Vector2i(1280, 720)
-	game = load("res://main.tscn").instantiate()
-	game.skip_intro = true
-	root.add_child(game)
-	_run()
-
-
-func _frames(n: int) -> void:
-	for i in n:
-		await process_frame
-
-
-func _shot(name: String) -> void:
-	await _frames(3)
-	await RenderingServer.frame_post_draw
-	root.get_texture().get_image().save_png("%s/%s.png" % [out_dir, name])
-	print("saved ", name)
-
-
-func _stand(spot: Vector2, look_at: Vector2) -> void:
-	var to := look_at - spot
-	game.player.teleport(Vector3(spot.x, 0.1, spot.y), atan2(-to.x, -to.y))
-	game.player.look_toward(Vector3(look_at.x, 1.0, look_at.y))
+func _configure() -> void:
+	window = Vector2i(1280, 720)
+	grown = false  # (grown below, without the medic: they would tend whoever is down before the ambulance came)
 
 
 func _run() -> void:
 	await _frames(20)
 	var w: World = game.world
+	Atom.grow(w, game.scenario.market, -1, ["first_aid"])
+	await _frames(5)
 	var h: Hospital = w.hospitals[0]
 	var street: Vector2 = game.scenario.street_dir()
 	game.sim.speed = 1.0
 	# keep the others fed, so the only collapse is the one we cause
 	for d in w.drones:
 		d.bars = {"hunger": 1.0, "thirst": 1.0, "warmth": 1.0}
-	_stand(h.bay() + street * 7.0 + h.front * 1.0, h.pos)
+	_stand(h.bay() + street * 7.0 + h.front * 1.0, h.pos, 1.0)
 	await _shot("01_medical_tent")
 
-	var down: Drone = w.drones[4]
+	var down: Drone = game.scenario.cast.bakery
 	down.pos = h.bay() + street * 16.0
 	down.bars.hunger = 0.0
 	await _frames(40)
-	_stand(h.bay() + street * 7.0, down.pos)
+	_stand(h.bay() + street * 7.0, down.pos, 1.0)
 	await _shot("02_collapsed")
 
 	game.sim.speed = 1.0
@@ -61,7 +35,7 @@ func _run() -> void:
 		await process_frame
 		if w.ambulances[0].job == Ambulance.Job.LOADING:
 			break
-	_stand(down.pos + street * -6.0 + h.front * 3.0, down.pos)
+	_stand(down.pos + street * -6.0 + h.front * 3.0, down.pos, 1.0)
 	await _shot("03_ambulance_arrives")
 
 	game.sim.speed = 4.0
@@ -72,7 +46,7 @@ func _run() -> void:
 	game.sim.speed = 1.0
 	await _frames(60)
 	var side := Vector2(-h.front.y, h.front.x)
-	_stand(h.pos + h.front * 4.0 - side * 3.5, h.pos)
+	_stand(h.pos + h.front * 4.0 - side * 3.5, h.pos, 1.0)
 	await _shot("04_patient_in_a_cot")
 
 	# the hero

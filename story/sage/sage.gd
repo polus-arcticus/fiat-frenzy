@@ -13,6 +13,13 @@ const SPEED := 1.5  # he ambles
 const GIVE_UP := 30.0  # the hero has gone this far off: he goes home
 const CALL_OUT_EVERY := 15.0
 const HOST_RANGE := 4.5  # in his house, how close the hero must come in for him to begin
+## What he says in passing (Chatter).
+const VOICE := {
+	"near": ["Mm. Yes. Quite.", "Have you ever counted a cloud?", "Mind the beetle on your shoulder. No, the other one."],
+	"cash": ["Ah. A coin on the ground: the oldest bank."],
+	"gift": ["Generous. Suspiciously so."],
+	"invest": ["A partner? I haven't had one since the shell."],
+}
 
 var met := false
 var name_known := false  # he has given his name: until then he is just "Stranger"
@@ -33,6 +40,7 @@ var _w: World
 
 func _init(world: World) -> void:
 	_w = world
+	world.chatter.voices["sage"] = VOICE
 
 
 ## Gives him a house to receive the hero in: its footprint, and where he waits inside (on the line in from his door).

@@ -1,7 +1,7 @@
 ## Rides the skateboard on a hill (Skating's grade) and prints what happens: standing on the steepest slope near the landing
 ## with no input (it rolls away downhill, speed and height every quarter second), pointed uphill from rest (it rolls back),
 ## and W held on the flat (one push of the foot, not one every half second). A side-on screenshot of the downhill roll.
-## The tile's map and relief must be cached (tools/fetch_relief.gd).
+## The tile's map and relief must be cached (tools/make_tile.gd).
 ##   godot --path . --script tools/capture_slope.gd -- <out dir> [key=16/10482/25324]
 extends CaptureTool
 
@@ -10,17 +10,8 @@ var cam: Camera3D
 
 
 func _configure() -> void:
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with("key="):
-			key = a.trim_prefix("key=")
-	var m: Array = TileKey.middle(key)
-	var d := TileSource.district(key)
-	game.landing = TileLanding.new(key, d, m[0], m[1], TileSource.landform(key, d))
-
-
-func _physics(n: int) -> void:
-	for i in n:
-		await physics_frame
+	key = _arg("key", key)
+	_land_on(key, true)
 
 
 func _run() -> void:

@@ -10,10 +10,7 @@ func _run() -> void:
 	var sc: Scenario = game.scenario
 	w.player.make_needless()
 	w.clock.time = 0.3 * Clock.DAY_SECONDS  # (by day)
-	var waited := 0
-	while (game.dressing == null or game.dressing.node == null) and waited < 600:
-		await process_frame
-		waited += 1
+	await _wait_for_dressing()
 	var city: Machine = sc.farm_market
 	_stand(city.pos + city.front * 10.0, city.pos, 1.6)  # (the hero's coming wakes the zone)
 	game.advance(1.0)

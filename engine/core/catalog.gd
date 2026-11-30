@@ -167,7 +167,7 @@ static func _build_machines() -> Dictionary[String, MachineDef]:
 ## from the fountains). Higher levels take other inputs as supply chains grow (test_trades checks it).
 ## What the keeper of each kind of stand is called as it starts out; a level may rename them (LevelDef.keeper).
 const KEEPERS := {"bakery": "Baker", "lemonade_stand": "Lemonade seller", "tent": "Tent keeper",
-	"bike_shop": "Bike shop owner", "skate_shop": "Skate shop owner", "scrap_camp": "Board maker",
+	"bike_shop": "Bike shop owner", "skate_shop": "Skate shop owner", "scrap_camp": "Camp keeper",
 	"thrift_stall": "Thrift seller", "grain_farm": "Farmer", "cotton_farm": "Farmer"}
 ## The names of the premises that are not machines (see Premises.display_name).
 const PREMISES_NAMES := {"bottle_depot": "Bottle depot", "first_aid": "First aid post", "medical_tent": "Medical tent"}

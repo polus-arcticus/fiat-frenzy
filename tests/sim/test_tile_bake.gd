@@ -4,15 +4,9 @@
 extends TestCase
 
 
-func _keys() -> Array:
-	var a := Fixtures.tile_key()
-	var at := TileKey.parse(a)
-	return [a, TileKey.key(at.x + 1, at.y)]
-
-
 ## The two tiles' maps as TileSource would give them: each its own buildings, both the streets, water and rails (a margin).
 func _tiles() -> Array:
-	var keys := _keys()
+	var keys := Fixtures.tile_keys()
 	var a := TileKey.rect(keys[0])
 	var seam := a.end.x
 	var y := a.get_center().y
@@ -85,7 +79,7 @@ func test_a_tile_bakes_the_same_alone_or_beside_others() -> void:
 
 
 func test_the_ground_is_laid_once_all_round_the_world() -> void:
-	var keys := _keys()
+	var keys := Fixtures.tile_keys()
 	var laid := TileBake.grounds(keys)
 	var squares: Array = []
 	for mine in laid:
@@ -137,7 +131,7 @@ func test_the_land_of_several_tiles_answers_by_the_tile() -> void:
 
 ## Two tiles on slopes that meet: the empty squares round them are laid on one land, so no two of them part.
 func test_the_bare_ground_round_a_hilly_world_has_no_cracks() -> void:
-	var keys := _keys()
+	var keys := Fixtures.tile_keys()
 	var tiles := _tiles()
 	for i in 2:
 		var square := TileKey.rect(keys[i])
@@ -195,4 +189,4 @@ func test_the_green_lies_on_a_hill() -> void:
 
 
 func test_a_world_of_tiles_comes_only_from_the_cache() -> void:
-	check(TileLanding.of_keys(_keys(), "user://no_such_tiles") == null, "a tile that isn't in the cache: no world")
+	check(TileLanding.of_keys(Fixtures.tile_keys(), "user://no_such_tiles") == null, "a tile that isn't in the cache: no world")

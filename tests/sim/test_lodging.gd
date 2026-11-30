@@ -3,10 +3,6 @@
 extends TestCase
 
 
-func _accounted(w: World) -> bool:
-	return is_equal_approx(w.total_money(), w.ledger.printed)
-
-
 func _city(w: World, zone := "town") -> Machine:
 	return w.zones.machines_in(zone).filter(func(m): return m.shelter != null)[0]
 
@@ -46,7 +42,7 @@ func test_a_new_tent_brings_someone_new() -> void:
 	var newcomer: Drone = w.drones.back()
 	check(w.drones.size() == before + 1 and newcomer.bed == city.uid and newcomer.zone == "town", "a tent empty in a standing tent city: someone new comes to live in it (%s, %s)" % [newcomer.label, w.profession_of(newcomer)])
 	check(w.lodging.free_tents(city) == 0 and newcomer in w.arrivals, "and takes it (and is there for the views)")
-	check(_accounted(w), "the money is accounted for")
+	check(Fixtures.accounted(w), "the money is accounted for")
 	_run(w, int(Lodging.ARRIVE_EVERY) * 2)
 	check(w.drones.size() == before + 1, "and no more come")
 
@@ -68,7 +64,7 @@ func test_a_tent_city_holds_an_atoms_worth_until_it_is_built_up() -> void:
 	var price := Catalog.base_price("tent")
 	check(w.commerce.put_up_tent(city, "runner").ok and city.residence.tents == Atom.size() + 1, "a tent costs $%.0f" % price)
 	check(is_equal_approx(w.ledger.player_cash, 20.0 - price) and is_equal_approx(keeper.wallet, had + price), "out of the hero's cash and into the keeper's wallet")
-	check(w.ledger.printed == printed and w.ledger.sunk == sunk and _accounted(w), "nothing is printed or spent away: the money only moves")
+	check(w.ledger.printed == printed and w.ledger.sunk == sunk and Fixtures.accounted(w), "nothing is printed or spent away: the money only moves")
 	check(not w.commerce.put_up_tent(city, "runner").ok and city.residence.tents == Atom.size() + 1 and is_equal_approx(w.ledger.player_cash, 20.0 - price), "and with $5 left there is no second one")
 
 

@@ -1,24 +1,10 @@
 ## Windowed screenshot of the inspector on someone with a job.
 ##   godot --path . --script tools/capture_inspector.gd -- <output dir>
-extends SceneTree
+extends CaptureTool
 
 
-func _initialize() -> void:
-	var out_dir := "res://.godot/captures/inspector"
-	var args := OS.get_cmdline_user_args()
-	if args.size() > 0:
-		out_dir = args[0]
-	DirAccess.make_dir_recursive_absolute(out_dir)
-	root.size = Vector2i(1300, 750)
-	var game: Node = load("res://main.tscn").instantiate()
-	game.skip_intro = true
-	root.add_child(game)
-	_run(game, out_dir)
-
-
-func _run(game: Node, out_dir: String) -> void:
-	for i in 20:
-		await physics_frame
+func _run() -> void:
+	await _physics(20)
 	var w: World = game.world
 	for d in w.drones:
 		d.bars.hunger = 0.3
@@ -26,19 +12,16 @@ func _run(game: Node, out_dir: String) -> void:
 	for m in w.machines:
 		m.working = true
 	game.advance(40.0)
-	var pick: Drone = null
-	for d in w.drones:
-		if not d.job.is_empty():
-			pick = d
-			break
-	print("picked ", pick.uid if pick else "none", " ", pick.job.get("for") if pick else "")
+	var busy: Array = w.drones.filter(func(d): return not d.job.is_empty())
+	if busy.is_empty():
+		print("nobody has a job")
+		quit(1)
+		return
+	var pick: Drone = busy[0]
+	print("picked ", pick.uid, " ", pick.job.get("for"))
 	game.inspector.toggle()
 	game.inspector.select(pick)
 	game.inspector.go_to_selected()
-	for i in 30:
-		await physics_frame
-	await process_frame
-	await RenderingServer.frame_post_draw
-	root.get_texture().get_image().save_png("%s/inspector.png" % out_dir)
-	print("saved")
+	await _physics(30)
+	await _shot("inspector", 1)
 	quit()

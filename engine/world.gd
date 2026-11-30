@@ -33,6 +33,9 @@ var farms: Array = []
 ## (Walking) and keeps stalls and camps off slopes. From the map and its elevation, not saved: built again with it. Flat (every
 ## height 0) where there is no elevation: the story's Frankfurt, the headless tests.
 var landform := Landform.new()
+## The map's raised pavements, kerb lines and rough streets (Kerbs, made by its landing): what a board grinds and rolls rough
+## on. From the map, not saved: built again with it. None in a world with no map (the headless tests).
+var kerbs: Kerbs = null
 ## The story's scripted cast, by role (Mr. Nobody, the bank's people, its lift): the story's to fill and read. The world only
 ## holds it (it is the composition root); nothing in the engine looks inside.
 var cast := Cast.new()
@@ -323,6 +326,7 @@ func add_player(at: Vector2, cash := 25.0) -> Drone:
 	heroes.append(player)
 	ledger.local = player.uid
 	player.kind = "player"
+	player.aloof = true  # (the town's errands are not theirs: they are the one playing)
 	player.label = "You"
 	player.care_rate = 5.0  # the tent fusses over the hero: a short sleep, and they wake properly well
 	player.wake_at = 0.95

@@ -40,5 +40,5 @@ func _run() -> void:
 	await _shot(called + "_map", 10)
 	game.map_screen.close()
 	if not added:
-		game.save_game("grow")
+		game.saves.save("grow")
 	quit()

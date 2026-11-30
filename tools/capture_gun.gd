@@ -1,35 +1,11 @@
 ## Windowed screenshots of the money gun: idle, mid mode-switch, what a contract would buy, and an investment
 ## contract in flight. Needs a real window and GPU.
 ##   godot --path . --script tools/capture_gun.gd -- <output dir>
-extends SceneTree
-
-var out_dir := "/tmp/ff3d_gun"
-var game: Node
+extends CaptureTool
 
 
-func _initialize() -> void:
-	var args := OS.get_cmdline_user_args()
-	if args.size() > 0:
-		out_dir = args[0]
-	DirAccess.make_dir_recursive_absolute(out_dir)
-	root.size = Vector2i(1100, 650)
-	game = load("res://main.tscn").instantiate()
-	game.skip_intro = true
-	game.grown_at_start = true  # (the town with its founders: GameController.grow_town)
-	root.add_child(game)
-	_run()
-
-
-func _frames(n: int) -> void:
-	for i in n:
-		await process_frame
-
-
-func _shot(name: String) -> void:
-	await _frames(2)
-	await RenderingServer.frame_post_draw
-	root.get_texture().get_image().save_png("%s/%s.png" % [out_dir, name])
-	print("saved ", name)
+func _configure() -> void:
+	window = Vector2i(1100, 650)
 
 
 ## Holds the trigger for `seconds` of real time, stepping the gun each frame.

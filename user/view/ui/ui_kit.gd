@@ -1,21 +1,71 @@
-## VIEW (helpers). The HUD's paper-and-ink style, and the small builders every panel uses: a panel, a label, a bar.
+## VIEW (helpers). The paper-and-ink style of the HUD and the screens, and the small builders every panel uses: a box, a sheet,
+## the dimming behind a screen, a label, a bar.
 class_name Ui
 extends RefCounted
 
-const INK := Color(0.16, 0.14, 0.2)
-const PAPER := Color(0.97, 0.94, 0.86, 0.92)
+const INK := Look.INK
+const PAPER := Color(0.97, 0.94, 0.86, 0.92)  # (the HUD's; a screen's is `paper(its alpha)`)
 const BAR_COLORS := {"cash": Color(0.32, 0.74, 0.36), "level": Color(0.32, 0.74, 0.36), "hunger": Color(0.85, 0.55, 0.25), "thirst": Color(0.3, 0.6, 0.85), "warmth": Color(0.9, 0.35, 0.25), "rep": Color(0.45, 0.7, 0.4)}
+
+
+static func paper(alpha := 1.0) -> Color:
+	return Color(PAPER, alpha)
+
+
+## A rounded box of `fill`, with its content `margin` in from the edge (-1: the box's own) and a border `width` wide (0: none).
+static func box(fill: Color, radius: int, margin := -1, edge := INK, width := 0) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = fill
+	s.set_corner_radius_all(radius)
+	if margin >= 0:
+		s.set_content_margin_all(margin)
+	if width > 0:
+		s.border_color = edge
+		s.set_border_width_all(width)
+	return s
+
+
+## The paper of a screen: inked round the edge.
+static func sheet(alpha := 0.97, width := 2, margin := 16) -> StyleBoxFlat:
+	return box(paper(alpha), 10, margin, INK, width)
+
+
+## The dimming behind a screen's panel, `strength` dark, added to `parent`.
+static func dim(parent: Node, strength: float) -> ColorRect:
+	var d := ColorRect.new()
+	d.color = Color(0.08, 0.07, 0.12, strength)
+	d.set_anchors_preset(Control.PRESET_FULL_RECT)
+	parent.add_child(d)
+	return d
+
+
+## A panel of `style` in the middle of `parent`, growing from there, with a vertical box in it (`gap` apart), which is what is
+## returned.
+static func centred(parent: Node, style: StyleBox, gap: int) -> VBoxContainer:
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", style)
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	parent.add_child(panel)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", gap)
+	panel.add_child(v)
+	return v
+
+
+## Takes everything out of `node`, to be filled again.
+static func clear(node: Node) -> void:
+	for c in node.get_children():
+		node.remove_child(c)
+		c.queue_free()
 
 
 ## A paper panel with a vertical box inside it (`panel.get_child(0)`), anchored by `preset` and pushed in by `offset`.
 static func panel(parent: Control, preset: int, offset: Vector2) -> PanelContainer:
 	var p := PanelContainer.new()
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = PAPER
-	sb.set_corner_radius_all(8)
-	sb.set_content_margin_all(10)
-	p.add_theme_stylebox_override("panel", sb)
+	p.add_theme_stylebox_override("panel", box(PAPER, 8, 10))
 	var v := VBoxContainer.new()
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.add_child(v)
@@ -56,24 +106,18 @@ static func level_row(parent: Node, title := "level") -> LevelBar:
 
 
 ## A named bar: a label and a progress bar filled to `value` (0..100).
-static func bar(parent: Node, title: String, color: Color) -> ProgressBar:
+static func bar(parent: Node, title: String, color: Color, width := 190.0, name_width := 64.0) -> ProgressBar:
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(row)
 	var l := label(row, title, 14)
-	l.custom_minimum_size.x = 64
+	l.custom_minimum_size.x = name_width
 	var b := ProgressBar.new()
-	b.custom_minimum_size = Vector2(190, 14)
+	b.custom_minimum_size = Vector2(width, 14)
 	b.show_percentage = false
 	b.max_value = 100.0
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(INK, 0.15)
-	bg.set_corner_radius_all(3)
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = color
-	fill.set_corner_radius_all(3)
-	b.add_theme_stylebox_override("background", bg)
-	b.add_theme_stylebox_override("fill", fill)
+	b.add_theme_stylebox_override("background", box(Color(INK, 0.15), 3))
+	b.add_theme_stylebox_override("fill", box(color, 3))
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(b)

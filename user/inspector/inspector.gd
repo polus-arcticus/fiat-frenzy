@@ -7,7 +7,7 @@ extends RefCounted
 ## `still_for`: how long (seconds) the drone has stayed in one place, if the caller has been watching.
 static func lines(w: World, d: Drone, still_for := 0.0) -> PackedStringArray:
 	var out := PackedStringArray()
-	var name := d.label if d.label != "" else d.kind
+	var name := d.shown_name()
 	out.append("#%s  %s    (%s%s)" % [d.uid, name, d.kind, ", looks like a %s" % d.look if d.look != "" and d.look != d.kind else ""])
 	out.append("zone %s (%s)   at (%.1f, %.1f)" % [d.zone, "running" if w.is_active(d.zone) else "dormant", d.pos.x, d.pos.y])
 	out.append("wallet $%.2f    thinks of you %.2f    level %d" % [d.wallet, d.rep, w.levels.shown(d)])

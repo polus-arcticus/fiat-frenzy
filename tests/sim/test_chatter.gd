@@ -11,15 +11,17 @@ func _street() -> Array:
 
 
 func test_every_voice_has_its_lines() -> void:
-	for voice in Lines.VOICES:
-		var v: Dictionary = Lines.VOICES[voice]
-		check(v.near.size() == 3 and v.cash.size() == 1 and v.gift.size() == 1 and v.invest.size() == 1, "%s: three lines for when you get close, one each for cash, a gift and an investment" % voice)
 	var w := World.new()
+	var all := Lines.VOICES.merged(w.chatter.voices)  # (the town's, and the story's)
+	for voice in all:
+		var v: Dictionary = all[voice]
+		check(v.near.size() == 3 and v.cash.size() == 1 and v.gift.size() == 1 and v.invest.size() == 1, "%s: three lines for when you get close, one each for cash, a gift and an investment" % voice)
 	var banker := w.add_person(Vector2.ZERO)
 	banker.look = "banker"
 	var runner := w.add_runner(Vector2.ZERO)
 	var vendor := w.add_vendor("bakery", Vector2(9, 9))
-	check(Lines.voice_of(banker) == "banker" and Lines.voice_of(runner) == "runner" and Lines.voice_of(vendor) == "vendor", "a voice goes with what someone does, and a banker sounds like one")
+	var more := w.chatter.voices
+	check(Lines.voice_of(banker, more) == "banker" and Lines.voice_of(runner, more) == "runner" and Lines.voice_of(vendor, more) == "vendor","a voice goes with what someone does, and a banker sounds like one")
 
 
 func test_people_speak_when_you_get_close_but_not_far_off() -> void:

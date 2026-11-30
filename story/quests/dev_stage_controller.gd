@@ -1,7 +1,7 @@
 ## CONTROLLER (a developer's tool). Jumps the running game forward to a point in the story, to test what comes after it
 ## without playing what comes before. It does not fake the state: it sets up what the story would have, and then plays the
 ## real rides (the quest controller's `fast` mode), so the world is as the game would have left it. Forward only: to go back,
-## load a chapter checkpoint (SaveStore.CHAPTERS) or start again.
+## load a chapter checkpoint (QuestBook.CHAPTERS) or start again.
 ## Reached from the quest log (debug builds) and from the command line: `godot --path . -- --skip-intro --stage=gate`.
 class_name DevStageController
 extends Node

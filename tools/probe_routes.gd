@@ -1,27 +1,24 @@
-## Headless probe: can people walk between the places they actually go (every stand, the bins, the tent door, the
-## tram stop), in the real scenario with its street graph? Reports the trips that never arrive.
+## Headless probe: can people walk between the places they actually go (every stand of the grown first market, the bins, the
+## medical tent's door, the tram stop, where the bankers land), in the real scenario with its street graph? Reports the trips
+## that never arrive.
 ##   godot --headless --path . --script tools/probe_routes.gd
 extends SceneTree
 
 
 func _initialize() -> void:
-	var f := FileAccess.open("res://data/bahnhofsviertel.json", FileAccess.READ)
-	var sc := Scenario.new(JSON.parse_string(f.get_as_text()))
+	var sc := Scenario.new(StoryGround.load_district())
 	var w := sc.build()
+	Atom.grow(w, sc.market)
 	var spots := {}
-	for m in w.machines:
+	for m in w.zones.machines_in(Zones.HOME):  # (the first market's: the other towns are kilometres off)
 		spots[m.display_name()] = m.pos + m.front * 1.6
-	for b in w.bins:
+	for b in w.zones.bins_in(Zones.HOME):
 		spots["%s bin" % b.kind] = b.pos + b.front * 1.6
 	spots["Medical tent door"] = w.hospitals[0].solid().door
 	spots["Tram stop"] = w.transit.vehicle(Scenario.TRAM_QUEST).home
-	for k in IntroController.BANKER_SPOTS.size():  # where the helicopter's bankers land: east of the medical tent
-		var spot: Vector2 = IntroController.BANKER_SPOTS[k]
+	for k in Crash.BANKER_SPOTS.size():  # where the helicopter's bankers land: east of the medical tent
+		var spot: Vector2 = Crash.BANKER_SPOTS[k]
 		spots["banker %d" % k] = sc.offset_on_street(sc.wreck_pos, spot.x, spot.y)
-	for d in w.drones:
-		if d.look == "banker":
-			spots["banker %s" % d.uid] = d.pos
-			spots["banker %d, 3 m on" % d.id] = d.pos + Vector2(3, 3)
 	spots["Start"] = sc.start
 	spots.erase("Bike shop")  # the shops' counters are inside their buildings: not somewhere to walk to
 	spots.erase("Skate shop")

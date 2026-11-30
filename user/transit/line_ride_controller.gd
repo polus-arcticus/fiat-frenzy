@@ -28,13 +28,9 @@ func setup(w: World, p: PlayerController, r: RideController, v: VehicleView, m: 
 
 ## Can the hero get on now: it is standing on its line, they are on their feet at its door.
 func boardable() -> bool:
-	if model.line == null or rides.riding or model.state == Vehicle.State.DRIVING or (held.is_valid() and held.call()):
+	if model.line == null or model.state == Vehicle.State.DRIVING or (held.is_valid() and held.call()):
 		return false
-	if not world.hero.is_on_foot() or world.player.unconscious() or not player.controls_enabled:
-		return false
-	view.door_toward(player.global_position)
-	var door := view.kerb_point()
-	return player.ground_pos().distance_to(Vector2(door.x, door.z)) <= BOARD_REACH
+	return rides.can_board() and rides.at_door(view, BOARD_REACH)
 
 
 ## What the interaction prompt says about getting on ("" when they cannot).

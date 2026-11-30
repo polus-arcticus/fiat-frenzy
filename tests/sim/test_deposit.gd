@@ -4,10 +4,6 @@
 extends TestCase
 
 
-func _accounted(w: World) -> bool:
-	return is_equal_approx(w.total_money(), w.ledger.printed)
-
-
 ## A street with a recycling bin and a depot, and `n` people with `wallet` each: [w, people, depot, bin].
 func _street(n := 1, wallet := 0.0) -> Array:
 	var w := World.new()
@@ -31,7 +27,7 @@ func test_the_depot_pays_out_of_its_fund_first() -> void:
 	var paid := w.deposit.redeem(who, depot, 20)
 	check(is_equal_approx(paid, 20 * Deposit.DEPOSIT) and is_equal_approx(who.wallet, paid), "twenty bottles are $%.2f, a quarter each" % paid)
 	check(is_equal_approx(till.wallet, 0.0) and is_equal_approx(w.ledger.issued, paid - 2.0), "the $2 in the fund went first, and only the rest is new money ($%.2f)" % w.ledger.issued)
-	check(depot.taken_in == 20 and is_equal_approx(depot.paid_out, paid) and _accounted(w), "the depot counts what it took in and paid out, and the books balance")
+	check(depot.taken_in == 20 and is_equal_approx(depot.paid_out, paid) and Fixtures.accounted(w), "the depot counts what it took in and paid out, and the books balance")
 	check(w.deposit.fund("anywhere") == till, "the town's fund is its attendant's till (the home depot's, where a zone has none)")
 
 
@@ -47,7 +43,7 @@ func test_someone_broke_collects_and_is_paid() -> void:
 	var t := Fixtures.until(w, func(): return who.wallet > 0.0, 200)
 	check(t > 0 and is_equal_approx(who.wallet, Collecting.CARRY * Deposit.DEPOSIT), "walked there and to the depot, and was paid $%.2f (%d s)" % [who.wallet, t])
 	check(w.logistics.collecting.held(who) == 0 and w.bottle_depots[0].taken_in == Collecting.CARRY, "and handed every bottle in")
-	check(_accounted(w), "the money is accounted for")
+	check(Fixtures.accounted(w), "the money is accounted for")
 
 
 func test_who_has_enough_does_not_go() -> void:
@@ -103,9 +99,7 @@ func test_a_dormant_town_collects_too() -> void:
 	var w: World = s[0]
 	for d in s[1]:
 		d.bars = Fixtures.bars(1.0, 1.0, 1.0)
-	w.build_zone = "elsewhere"
-	w.add_person(Vector2(9000, 0)).make_needless()
-	w.zones.active = ["elsewhere"] as Array[String]
+	Fixtures.hero_elsewhere(w)
 	var bin: WasteBin = s[3]
 	var there := bin.output.count("recyclables")
 	w.summary.step("district", 1.0)
@@ -113,4 +107,4 @@ func test_a_dormant_town_collects_too() -> void:
 	var wanted := 3 * Collecting.ENOUGH
 	check(is_equal_approx(paid, minf(there, wanted / Deposit.DEPOSIT) * Deposit.DEPOSIT) and s[1].all(func(d): return w.logistics.collecting.held(d) == 0), "in summary each errand is done on the spot: the bottles to the depot (%d there), and paid ($%.2f: %s)" % [there, paid, s[1].map(func(d): return d.wallet)])
 	check(s[1].all(func(d): return d.wallet <= Collecting.ENOUGH + 0.01), "nobody takes more than brings them back up to $%.0f: the deposit is a net, not savings" % Collecting.ENOUGH)
-	check(_accounted(w), "the money is accounted for")
+	check(Fixtures.accounted(w), "the money is accounted for")

@@ -26,6 +26,7 @@ var _pose: Node3D   # lies the whole body down; the model hangs under it, turned
 var _anim: AnimationPlayer
 var _label: Label3D
 var _bars: BarsRig
+var _bare := false  # no bars or level shown (go_bare)
 var _cart: Node3D = null  # what a runner hauls with (CartView, or BikeTrailerView), for the rig they had when it was made...
 var _rig := -1            # ...the level it was made for (Runner.LADDER)
 var _tractor: TractorView  # a farmer's tractor, while they work the land with one
@@ -73,11 +74,6 @@ func setup(d: Drone, w: World) -> DroneView:
 	_aura = AuraView.new()
 	add_child(_aura)
 	_rig_up()
-	if d.kind == "sage":
-		_bars.visible = false  # he is not a thing with bars
-		var emblem := Emblem.new()
-		emblem.position = Vector3(-0.02, 1.34, -0.2)  # a pin on his left lapel: you only notice it close up
-		_pose.add_child(emblem)
 	Look.pick_area(self, _capsule(), Vector3(0, 0.9, 0), LAYER_NPC, "drone", d)
 	position = Ground.at(d.pos)
 	_last = position
@@ -146,7 +142,7 @@ func _process(delta: float) -> void:
 	if world.levels.shown(drone) > _last_level:
 		_celebrate()
 	_model.visible = (drone.sheltered_in == null or not (drone.sheltered_in in _tent_shelters)) and drone.care != "carried"
-	_bars.refresh(drone, _model.visible and drone.kind != "sage", get_viewport().get_camera_3d())
+	_bars.refresh(drone, _model.visible and not _bare, get_viewport().get_camera_3d())
 	_aura.visible = drone.aura and _model.visible and drone.care == ""
 	_lie_down(delta)
 	_play(_pick_animation())
@@ -191,6 +187,18 @@ func _celebrate() -> void:
 	tw.tween_property(l, "modulate:a", 0.0, 1.6)
 	tw.chain().tween_callback(l.queue_free)
 	Effects.burst(root_node, global_position + Vector3(0, 1.5, 0), [Color(1.0, 0.9, 0.4), Color(1.0, 0.7, 0.2, 0.0)], 36, 5.0, 0.07, 1.0)
+
+
+## Someone who is not a thing with bars and a level (the story's sage): neither is shown.
+func go_bare() -> void:
+	_bare = true
+	_bars.visible = false
+
+
+## Pins `thing` on them, at `at` on their body (it goes where the body goes, lying down included).
+func wear(thing: Node3D, at: Vector3) -> void:
+	thing.position = at
+	_pose.add_child(thing)
 
 
 ## Plays `clip` for a while whatever the drone is doing (the bankers sitting dazed after the crash).
@@ -239,8 +247,8 @@ func _caption() -> String:
 		line = "warming up"
 	elif not wants.is_empty():
 		line = {"food": "hungry", "drink": "thirsty", "warmth": "cold", "repair": "wants to fix the stand", "rig": "off to buy a better rig", "haul": "making deliveries", "field": "working the land"}.get(wants[0], "")
-	var head := drone.label if drone.label != "" else drone.kind
-	if drone.kind != "sage" and (drone.kind != "person" or drone.growth.level > 1):
+	var head := drone.shown_name()
+	if not _bare and (drone.kind != "person" or drone.growth.level > 1):
 		head += "  ·  Lv %d" % world.levels.shown(drone)
 	var job := world.profession_of(drone)  # (what they do, under their name)
 	if job != "":

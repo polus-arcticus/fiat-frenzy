@@ -31,15 +31,8 @@ var _w: World
 var _city: Machine
 
 
-## `paper` and `ink` dress it as the screen's other panels.
-func setup(paper: Color, ink: Color) -> TentPanel:
-	var box := StyleBoxFlat.new()
-	box.bg_color = paper
-	box.set_corner_radius_all(10)
-	box.set_content_margin_all(16)
-	box.border_color = ink
-	box.set_border_width_all(2)
-	add_theme_stylebox_override("panel", box)
+func setup() -> TentPanel:
+	add_theme_stylebox_override("panel", Ui.sheet())
 	_portraits = HeadPortraits.new()
 	add_child(_portraits)
 	var v := VBoxContainer.new()
@@ -106,10 +99,8 @@ func refresh(w: World, city: Machine) -> void:
 
 
 func _fill(people: Array, statuses: Array, queue: Array, free: int, room: int, price: float) -> void:
-	for list in [grid, _detail]:
-		for c in list.get_children():
-			list.remove_child(c)
-			c.queue_free()
+	Ui.clear(grid)
+	Ui.clear(_detail)
 	_countdown = null
 	for i in people.size():
 		var d: Drone = people[i]
@@ -119,7 +110,7 @@ func _fill(people: Array, statuses: Array, queue: Array, free: int, room: int, p
 		slot.pressed.connect(_select.bind(d.uid))
 		var outfit := Outfits.of(d, _w)
 		_face(slot, outfit if outfit != "" else "builder", d.uid, role, false)
-		_line(slot, d.label if d.label != "" else d.kind, 14, 84.0)
+		_line(slot, d.shown_name(), 14, 84.0)
 		_line(slot, _w.profession_of(d), 12, 102.0, 0.75)
 		_line(slot, STATUS.get(statuses[i], "out"), 11, 117.0, 0.55)
 	for k in queue.size():
@@ -171,12 +162,7 @@ func _slot(called: String, edge: Color, lit: bool, fill := Color(1, 0.99, 0.95))
 	b.custom_minimum_size = SLOT
 	b.focus_mode = Control.FOCUS_NONE
 	for state in ["normal", "hover", "pressed", "disabled"]:
-		var s := StyleBoxFlat.new()
-		s.bg_color = fill if state != "hover" else fill.lightened(0.35)
-		s.border_color = edge
-		s.set_border_width_all(5 if lit or state in ["hover", "pressed"] else 2)
-		s.set_corner_radius_all(8)
-		b.add_theme_stylebox_override(state, s)
+		b.add_theme_stylebox_override(state, Ui.box(fill if state != "hover" else fill.lightened(0.35), 8, -1, edge, 5 if lit or state in ["hover", "pressed"] else 2))
 	grid.add_child(b)
 	return b
 

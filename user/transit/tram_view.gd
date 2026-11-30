@@ -29,8 +29,6 @@ var door_open := false
 var side := -1.0             # which side's doors open, and where one gets on
 
 var _trim := TRIM
-var _glass_material: StandardMaterial3D = null
-var _solid: StaticBody3D
 var _door_blocks := {}   # side -> [CollisionShape3D]
 var _panels := {}        # side -> [[panel, its shut z, which way it slides]]
 var _tween: Tween
@@ -42,12 +40,7 @@ func setup(at: Vector2, yaw: float, livery := {}) -> TramView:
 	var colour: Color = livery.get("colour", TRIM)
 	_trim = colour if colour.a > 0.0 else TRIM
 	place(at, yaw)
-	_solid = StaticBody3D.new()
-	_solid.name = "Solid"
-	_solid.set_meta(CABIN, self)
-	_solid.collision_layer = 1
-	_solid.collision_mask = 0
-	add_child(_solid)
+	_make_solid()
 	_shell()
 	for s in SIDES:
 		_wall(s)
@@ -163,38 +156,6 @@ func _roof_gear() -> void:
 	Look.box(self, Vector3(0.07, 0.07, 1.5), Vector3(0, foot + 0.55, -0.25), BELLOWS, Vector3(0.62, 0, 0))
 	Look.box(self, Vector3(0.07, 0.07, 1.5), Vector3(0, foot + 1.35, -0.25), BELLOWS, Vector3(-0.62, 0, 0))
 	Look.box(self, Vector3(1.7, 0.07, 0.12), Vector3(0, foot + 1.8, 0.35), BELLOWS)
-
-
-func _part(size: Vector3, at: Vector3, color: Color, solid := true) -> void:
-	Look.box(self, size, at, color)
-	if solid:
-		_slab(size, at)
-
-
-func _slab(size: Vector3, at: Vector3) -> CollisionShape3D:
-	var shape := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = size
-	shape.shape = box
-	shape.position = at
-	_solid.add_child(shape)
-	return shape
-
-
-func _glass(size: Vector3, at: Vector3) -> void:
-	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = size
-	mi.mesh = bm
-	if _glass_material == null:
-		_glass_material = StandardMaterial3D.new()
-		_glass_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_glass_material.albedo_color = Color(0.6, 0.75, 0.85, 0.22)
-		_glass_material.roughness = 0.15
-	mi.material_override = _glass_material
-	mi.position = at
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
 
 
 func open_door() -> Tween:

@@ -125,7 +125,7 @@ func _show_saves() -> void:
 		_menu.add_child(row)
 		var slot: String = entry.slot
 		var go := Button.new()
-		go.text = "%s   ·   %s" % [_slot_name(slot), _describe(entry)]
+		go.text = "%s   ·   %s" % [_slot_name(entry), _describe(entry)]
 		go.custom_minimum_size = Vector2(500, 50)
 		go.add_theme_font_size_override("font_size", 20)
 		go.pressed.connect(func(): _start(slot))
@@ -146,8 +146,11 @@ func _describe(entry: Dictionary) -> String:
 	return "Day %d  ·  $%.2f  ·  %s" % [int(sm.get("day", 1)), float(sm.get("cash", 0.0)), _ago(float(entry.saved_at))]
 
 
-func _slot_name(slot: String) -> String:
-	return {"autosave": "Autosave", "quicksave": "Quicksave", "manual": "Saved game"}.get(slot, SaveStore.CHAPTERS.get(slot, slot))
+## What a save is called: its own name (a chapter's checkpoint has one), else its slot's.
+func _slot_name(entry: Dictionary) -> String:
+	if entry.title != "":
+		return entry.title
+	return {"autosave": "Autosave", "quicksave": "Quicksave", "manual": "Saved game"}.get(entry.slot, entry.slot)
 
 
 func _ago(then: float) -> String:

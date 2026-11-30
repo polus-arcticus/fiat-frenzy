@@ -28,15 +28,13 @@ func setup(w: World, p: PlayerController, h: Hud, r: RideController, v: TaxiView
 ## What the hero can do about the taxi here: {ride: the stands it can take them to} or {call: the stand to fetch it to}, or {}.
 func _offer() -> Dictionary:
 	var taxis := world.taxis
-	if not taxis.open or taxis.cab() == null or rides.riding or not world.hero.is_on_foot() or world.player.unconscious() or not player.controls_enabled:
+	if not taxis.open or taxis.cab() == null or not rides.can_board():
 		return {}
 	var at := player.ground_pos()
 	var near := taxis.stands.filter(func(s): return at.distance_to(s.sign) <= STAND_REACH)
 	var cab := taxis.cab()
 	if cab.state != Vehicle.State.DRIVING:
-		view.door_toward(player.global_position)
-		var door := view.kerb_point()
-		if at.distance_to(Vector2(door.x, door.z)) <= BOARD_REACH or near.any(func(s): return taxis.here(s.at)):
+		if rides.at_door(view, BOARD_REACH) or near.any(func(s): return taxis.here(s.at)):
 			var to := taxis.destinations(cab.pos)
 			return {"ride": to} if not to.is_empty() else {}
 	return {"call": near[0]} if not near.is_empty() else {}

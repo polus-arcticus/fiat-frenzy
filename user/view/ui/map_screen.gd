@@ -9,12 +9,16 @@ extends CanvasLayer
 signal opened
 signal closed
 
-const INK := Color(0.16, 0.14, 0.2)
+const INK := Look.INK
 const PAPER := Color(0.93, 0.9, 0.8)
 const BUILDING := Color(0.74, 0.69, 0.6)
 const WATER := Color(0.62, 0.76, 0.84)
 const FARMS := {"grain": Color(0.90, 0.80, 0.50), "cotton": Color(0.77, 0.69, 0.60), "allotment": Color(0.70, 0.78, 0.55),
 	"glasshouse": Color(0.78, 0.86, 0.88)}
+## The colour a marked place (Landing.landmarks) gets, by its kind.
+const MARKS := {"market": Color(0.9, 0.7, 0.25), "tents": Color(0.45, 0.35, 0.6), "aid": Color(0.9, 0.25, 0.25), "bins": Color(0.35, 0.7, 0.4),
+	"stall": Color(0.45, 0.6, 0.35), "farm": Color(0.7, 0.55, 0.2), "stop": Color(0.25, 0.45, 0.75), "bike_shop": Color(0.3, 0.5, 0.85),
+	"skate_shop": Color(0.9, 0.5, 0.2), "taxi": Color(1.0, 0.8, 0.15)}
 const MIN_SCALE := 0.12  # pixels per metre
 const MAX_SCALE := 5.0
 const START_SCALE := 1.6
@@ -25,7 +29,7 @@ const ROAD_DEFAULT := Color(0.98, 0.96, 0.9)
 var world: World
 var player: PlayerController
 var objective: Callable  # () -> Vector2 or null: where the tutorial wants you to go
-var landmarks: Array = []  # [{pos: Vector2, label: String, color: Color}]
+var landmarks: Array = []  # Landing.landmarks
 var title := ""  # what the place is called (Landing.title)
 
 var _district: Dictionary
@@ -259,7 +263,7 @@ func _draw_landmark(m: Dictionary) -> void:
 	if not Rect2(Vector2.ZERO, _root.size).grow(20).has_point(at):
 		return
 	_root.draw_circle(at, 6.0, INK)
-	_root.draw_circle(at, 4.5, m.color)
+	_root.draw_circle(at, 4.5, m.get("color", MARKS[m.kind]))
 	if _scale >= 1.2:  # zoomed out, the market's places would sit on top of each other: dots only
 		var w := _font.get_string_size(m.label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 		_root.draw_rect(Rect2(at + Vector2(9, -10), Vector2(w + 6, 20)), Color(PAPER, 0.85))

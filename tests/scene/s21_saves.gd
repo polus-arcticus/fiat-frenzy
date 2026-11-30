@@ -14,11 +14,11 @@ func run() -> void:
 	var cash := w.ledger.player_cash
 	var where: Vector2 = p.ground_pos()
 	var drones := w.drones.size()
-	check(game.save_game("scene_test"), "the game saves where the hero stands")
+	check(game.saves.save("scene_test"), "the game saves where the hero stands")
 	w.ledger.player_cash = 0.0
 	p.teleport(Vector3(where.x + 200.0, 0.1, where.y), 0.0)
 	w.drones.pop_back()
-	check(game.load_game("scene_test"), "and loads again")
+	check(game.saves.load_slot("scene_test"), "and loads again")
 	await tree.process_frame
 	check(is_equal_approx(w.ledger.player_cash, cash), "the money is back (%.2f)" % w.ledger.player_cash)
 	check(p.ground_pos().distance_to(where) < 0.5 and is_equal_approx(p.rotation.y, 1.25), "so is the hero, facing the way they were")
@@ -40,14 +40,14 @@ func run() -> void:
 	check(not game.sim.paused() and p.controls_enabled, "closing it sets the game going again")
 	var slot := "chapter-bank"
 	var had := FileAccess.file_exists(SaveStore.path(slot))
-	check(SaveStore.write(slot, w, game._hero_state()), "a chapter checkpoint is an ordinary save")
+	check(SaveStore.write(slot, w, game.saves.hero_state(), SaveStore.DIR, game.landing.spec(), QuestBook.CHAPTERS[slot]), "a chapter checkpoint is an ordinary save")
 	game.pause.open()
 	check(game.pause.offered() == ["Resume", "Quest Log", "Save Game", "Quit to Title", "Quit to Desktop"], "the pause menu is short: %s" % [game.pause.offered()])
 	game.pause.log_requested.emit()
 	check(game.quest_log.visible and not game.pause.visible and game.sim.paused() and game.screens.depth() == 1, "its Quest Log opens the log in its place, the sim still waiting")
 	var buttons := 0
 	for b in game.quest_log._chapters.get_children():
-		if b is Button and SaveStore.CHAPTERS[slot] in b.text:
+		if b is Button and QuestBook.CHAPTERS[slot] in b.text:
 			buttons += 1
 	check(buttons == 1, "and the log offers to go back to the chapter")
 	check(game.quest_log._stages.get_children().filter(func(c): return c is Button).size() == DevStageController.STAGES.size(), "with the developer's jumps beside it")

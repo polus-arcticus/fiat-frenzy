@@ -5,7 +5,7 @@ extends PanelContainer
 
 signal right_clicked
 
-const INK := Color(0.16, 0.14, 0.2)
+const INK := Look.INK
 const SIZE := Vector2(76, 86)
 
 var item := ""  # what it shows ("" an empty slot)

@@ -12,10 +12,7 @@ func _run() -> void:
 	var sc: Scenario = game.scenario
 	w.player.make_needless()
 	w.clock.time = 0.3 * Clock.DAY_SECONDS  # (by day)
-	var waited := 0
-	while (game.dressing == null or game.dressing.node == null) and waited < 600:
-		await process_frame
-		waited += 1
+	await _wait_for_dressing()
 	game.hud.visible = false
 	var posted: Array = w.farms.filter(func(f): return (f.post as Vector2).is_finite())
 	posted.sort_custom(func(a, b): return GARDENS.distance_squared_to(a.post) < GARDENS.distance_squared_to(b.post))

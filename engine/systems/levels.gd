@@ -23,7 +23,7 @@ func _init(world: World) -> void:
 func award(d: Drone, amount: float) -> void:
 	if amount <= 0.0 or d.growth.add(amount) == 0 or d.runner != null or _w.machine_of(d) != null:
 		return
-	_w.events.append("t=%d the %s grew to level %d" % [_w.clock.time, d.label if d.label != "" else d.kind, d.growth.level])
+	_w.events.append("t=%d the %s grew to level %d" % [_w.clock.time, d.shown_name(), d.growth.level])
 
 
 ## `d` is given `amount` of money that already exists (a bill that hit them): into their wallet, a little more regard for the

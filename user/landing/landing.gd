@@ -9,6 +9,15 @@ var district: Dictionary            # the map (see OsmImport, tools/story_distri
 var facing := {}                    # a thing in the world -> the yaw it faces (for its view)
 var start := Vector2.ZERO           # where the hero begins
 var start_yaw := 0.0
+var _kerbs: Kerbs
+
+
+## The map's raised pavements and kerb lines: the world's (what a board grinds and rolls rough on), and what the views draw
+## and stand things on. Made once. (May be asked first on the thread that bakes the city, before the world is built.)
+func kerbs() -> Kerbs:
+	if _kerbs == null:
+		_kerbs = Kerbs.of(district, openings())
+	return _kerbs
 
 
 ## The map the map screen draws: the whole of the world's (a landing of many tiles joins them up).
@@ -40,7 +49,8 @@ func openings() -> Dictionary:
 	return {}
 
 
-## The places the map screen marks: [{pos, label, color}].
+## The places the map screen marks: [{pos, label, kind (MapScreen.MARKS: how it is coloured)}], with a `color` of its own
+## where the place has one.
 func landmarks(_w: World) -> Array:
 	return []
 

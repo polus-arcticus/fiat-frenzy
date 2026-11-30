@@ -5,32 +5,27 @@
 extends TestCase
 
 
-func _f(fx: float, fy: float) -> Vector2:
-	var r := TileKey.rect(Fixtures.tile_key())
-	return r.position + r.size * Vector2(fx, fy)
-
-
 # A street east-west across the middle of the fixture tile, lit, cobbled, with lanes, and a side street north-south; and the
 # map's points on and beside them.
 func _district() -> Dictionary:
-	var w := _f(0.0, 0.5)
-	var e := _f(1.0, 0.5)
-	var n := _f(0.5, 0.2)
-	var s := _f(0.5, 0.5)
+	var w := Fixtures.tile_point(0.0, 0.5)
+	var e := Fixtures.tile_point(1.0, 0.5)
+	var n := Fixtures.tile_point(0.5, 0.2)
+	var s := Fixtures.tile_point(0.5, 0.5)
 	var points := [
-		{"kind": "crossing", "at": _f(0.3, 0.5), "tags": {}},
-		{"kind": "bus_stop", "at": _f(0.7, 0.5) + Vector2(0, 2), "tags": {}},
+		{"kind": "crossing", "at": Fixtures.tile_point(0.3, 0.5), "tags": {}},
+		{"kind": "bus_stop", "at": Fixtures.tile_point(0.7, 0.5) + Vector2(0, 2), "tags": {}},
 		{"kind": "stop_sign", "at": s + Vector2(0, -6), "tags": {}},
-		{"kind": "bench", "at": _f(0.2, 0.5) + Vector2(0, 7), "tags": {}},
-		{"kind": "lamp", "at": _f(0.8, 0.5) + Vector2(0, 6.5), "tags": {}},
-		{"kind": "recycling", "at": _f(0.4, 0.5) + Vector2(0, 8), "tags": {}},
-		{"kind": "recycling", "at": _f(0.6, 0.5) + Vector2(0, -8), "tags": {}},
-		{"kind": "bench", "at": _f(1.2, 0.5), "tags": {}},  # (in the next tile: not this one's)
+		{"kind": "bench", "at": Fixtures.tile_point(0.2, 0.5) + Vector2(0, 7), "tags": {}},
+		{"kind": "lamp", "at": Fixtures.tile_point(0.8, 0.5) + Vector2(0, 6.5), "tags": {}},
+		{"kind": "recycling", "at": Fixtures.tile_point(0.4, 0.5) + Vector2(0, 8), "tags": {}},
+		{"kind": "recycling", "at": Fixtures.tile_point(0.6, 0.5) + Vector2(0, -8), "tags": {}},
+		{"kind": "bench", "at": Fixtures.tile_point(1.2, 0.5), "tags": {}},  # (in the next tile: not this one's)
 	]
 	return {"buildings": [], "roads": [
 		{"class": "residential", "w": 8.0, "pave": [8.0, 8.0], "lit": true, "surface": "sett", "lanes": 2, "pts": [w.x, w.y, e.x, e.y]},
 		{"class": "residential", "w": 7.0, "pave": [7.0, 7.0], "pts": [n.x, n.y, s.x, s.y]},
-	], "street": {"points": points, "lines": [{"kind": "hedge", "pts": PackedVector2Array([_f(0.1, 0.7), _f(0.3, 0.7)])}]}}
+	], "street": {"points": points, "lines": [{"kind": "hedge", "pts": PackedVector2Array([Fixtures.tile_point(0.1, 0.7), Fixtures.tile_point(0.3, 0.7)])}]}}
 
 
 func test_what_the_map_says_things_look_like() -> void:
@@ -40,7 +35,7 @@ func test_what_the_map_says_things_look_like() -> void:
 	var c := {}
 	OsmImport._looks(c, {"roof:shape": "skillion", "building:colour": "#ffffff"})
 	check(not c.has("roof") and c.colour == Color.WHITE, "a roof we don't draw stays flat; a colour as mapped")
-	var r := OsmImport._road({"highway": "residential", "surface": "sett", "lit": "yes", "lanes": "2"}, PackedVector2Array([_f(0.1, 0.1), _f(0.2, 0.1)]), TileKey.rect(Fixtures.tile_key()))
+	var r := OsmImport._road({"highway": "residential", "surface": "sett", "lit": "yes", "lanes": "2"}, PackedVector2Array([Fixtures.tile_point(0.1, 0.1), Fixtures.tile_point(0.2, 0.1)]), TileKey.rect(Fixtures.tile_key()))
 	check(r.surface == "sett" and r.lit and r.lanes == 2, "a street keeps its surface, its lamps and its lanes")
 	check(StreetThings.kind_of({"highway": "crossing", "crossing": "zebra"}) == "crossing" and StreetThings.kind_of({"highway": "crossing", "crossing": "unmarked"}) == "", "a zebra is painted; an unmarked crossing isn't")
 	check(StreetThings.kind_of({"amenity": "recycling"}) == "recycling" and StreetThings.kind_of({"amenity": "bicycle_parking"}) == "bike_stand", "recycling, a bike stand")
@@ -55,7 +50,7 @@ func test_things_stand_where_they_would() -> void:
 		if not by.has(x.kind):
 			by[x.kind] = []
 		by[x.kind].append(x)
-	var road_y := _f(0.0, 0.5).y
+	var road_y := Fixtures.tile_point(0.0, 0.5).y
 	check(by.crossing.size() == 1 and absf(by.crossing[0].at.y - road_y) < 0.01 and is_equal_approx(by.crossing[0].width, 8.0), "a zebra lies across the road, as wide as it")
 	check(by.bus_stop.size() == 1 and k.height_at(by.bus_stop[0].at) == Kerbs.HEIGHT, "a bus stop's shelter is on the pavement, off the road")
 	var facing := Vector2(-sin(float(by.bus_stop[0].yaw)), -cos(float(by.bus_stop[0].yaw)))
@@ -65,7 +60,7 @@ func test_things_stand_where_they_would() -> void:
 	var made: Array = by.lamp.filter(func(x): return x.get("made", false))
 	check(made.size() >= 8 and made.all(func(x): return k.height_at(x.at) == Kerbs.HEIGHT), "lamps put up along the lit street, on its pavements (%d)" % made.size())
 	check(made.all(func(x): return x.at.distance_to(by.lamp[0].at) >= StreetThings.LAMP_NEAR or x == by.lamp[0]), "none put up beside a mapped lamp")
-	var junction := _f(0.5, 0.5)
+	var junction := Fixtures.tile_point(0.5, 0.5)
 	check(not made.any(func(x): return x.at.distance_to(junction) < 3.5), "nor in the side street's mouth")
 	check(t.lines.size() == 1 and t.lines[0].kind == "hedge", "and the hedge")
 
@@ -81,17 +76,18 @@ func test_the_furniture_stays_cheap() -> void:
 
 func test_cobbles_slow_a_board() -> void:
 	var k := Kerbs.of(_district())
-	check(k.rough_at(_f(0.2, 0.5)) and not k.rough_at(_f(0.5, 0.3)), "the cobbled street is rough; the side street isn't")
+	check(k.rough_at(Fixtures.tile_point(0.2, 0.5)) and not k.rough_at(Fixtures.tile_point(0.5, 0.3)), "the cobbled street is rough; the side street isn't")
 	var w := World.new()
+	w.kerbs = k
 	w.add_player(Vector2.ZERO, 100.0)
 	w.player.gear.add("skateboard", 1)
 	w.skating.mount()
 	w.skating.speed = Skating.TOP_SPEED
 	for i in 40:
-		w.skating.step(0.05, {"push": true, "rough": true}, true, Vector2.ZERO)
+		w.skating.step(0.05, {"push": true}, true, Fixtures.tile_point(0.2, 0.5))
 	check(is_equal_approx(w.skating.speed, Skating.TOP_SPEED * Skating.ROUGH), "on cobbles, the board can't go flat out (%.1f m/s)" % w.skating.speed)
 	for i in 40:
-		w.skating.step(0.05, {"push": true}, true, Vector2.ZERO)
+		w.skating.step(0.05, {"push": true}, true, Fixtures.tile_point(0.5, 0.3))
 	check(is_equal_approx(w.skating.speed, Skating.TOP_SPEED), "off them, it can")
 
 

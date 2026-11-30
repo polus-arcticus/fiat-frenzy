@@ -37,7 +37,7 @@ func _run() -> void:
 			break
 	if not w.vehicles.is_empty():
 		var v: Vehicle = w.vehicles[0]
-		var view: VehicleView = game.line_views[0]
+		var view: VehicleView = game.hub.line_views[0]
 		game.player.teleport(Ground.at(v.pos + Vector2(6, 0), 0.1), 0.0)
 		view.door_toward(game.player.global_position)
 		var door := view.kerb_point()
@@ -45,15 +45,15 @@ func _run() -> void:
 		game.player.look_toward(Ground.at(v.pos, 1.2))
 		game.player.controls_enabled = true
 		await _frames(30)
-		print("RESULT at the door: '%s'" % game._board_prompt())
+		print("RESULT at the door: '%s'" % game.hub.prompt())
 		await _shot("3_at_the_door", 10)
 		var from := v.pos
 		var furthest := v.line.stops.size() - 1 if v.stop < v.line.stops.size() / 2 else 0
 		var tiles_seen := {}
 		var legs := 0
 		game.rides.fast = true
-		while legs < 6 and v.stop != furthest and game._board_prompt() != "":  # (boarding stop by stop, as the hero does)
-			await game._board()
+		while legs < 6 and v.stop != furthest and game.hub.prompt() != "":  # (boarding stop by stop, as the hero does)
+			await game.hub.board()
 			tiles_seen[w.player.zone] = true
 			legs += 1
 			var kerb := view.kerb_point()

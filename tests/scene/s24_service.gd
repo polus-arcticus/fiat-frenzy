@@ -29,13 +29,13 @@ func run() -> void:
 	var saved: Dictionary = {}
 	for called in ["tram_east", "tram_west"]:
 		var tram: Vehicle = w.transit.vehicle(called)
-		var rider: LineRideController = game.line_riders.filter(func(r): return r.model == tram)[0]
+		var rider: LineRideController = game.hub.line_riders.filter(func(r): return r.model == tram)[0]
 		rider.view.door_to_alight()
 		await _stand_by(rider.view.kerb_point())
 		var next: String = tram.line.stops[tram.next_stop()].name
-		check(game._board_prompt() == "E   ride the tram to %s" % next, "%s: at its door the prompt offers the next stop (%s)" % [called, game._board_prompt()])
+		check(game.hub.prompt() == "E   ride the tram to %s" % next, "%s: at its door the prompt offers the next stop (%s)" % [called, game.hub.prompt()])
 		game.rides.fast = true
-		await game._board()
+		await game.hub.board()
 		game.rides.fast = false
 		check(tram.state == Vehicle.State.ARRIVED and tram.line.stops[tram.stop].name == next and p.controls_enabled and w.player.care == "", "and it takes the hero there, to step off free")
 		if called == "tram_east":

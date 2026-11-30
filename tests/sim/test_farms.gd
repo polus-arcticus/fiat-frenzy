@@ -3,14 +3,9 @@
 extends TestCase
 
 
-func _at(fx: float, fy: float) -> Vector2:
-	var r := TileKey.rect(Fixtures.tile_key())
-	return r.position + r.size * Vector2(fx, fy)
-
-
 func _way(id: int, tags: Dictionary, pts: Array) -> Dictionary:
 	var geom := pts.map(func(p):
-		var at := _at(p[0], p[1])
+		var at := Fixtures.tile_point(p[0], p[1])
 		var ll: Array = TileKey.lat_lon(at, TileKey.region_of(Fixtures.tile_key()))
 		return {"lat": ll[0], "lon": ll[1]})
 	geom.append(geom[0])
@@ -36,8 +31,8 @@ func _answer() -> Dictionary:
 
 
 func _district() -> Dictionary:
-	var s := _at(0.0, 0.42)
-	var e := _at(1.0, 0.42)
+	var s := Fixtures.tile_point(0.0, 0.42)
+	var e := Fixtures.tile_point(1.0, 0.42)
 	return {"buildings": [], "roads": [{"w": 8.0, "pts": [s.x, s.y, e.x, e.y]}]}
 
 
@@ -74,8 +69,8 @@ func test_the_tile_s_farms() -> void:
 func test_a_post_stands_in_the_field_by_the_street() -> void:
 	var field := _farm(_farms(), 1)
 	check(field.post.is_finite() and Geometry2D.is_point_in_polygon(field.post, field.poly), "inside its field")
-	var street := _at(0.0, 0.42).y
-	var edge := _at(0.0, 0.3).y
+	var street := Fixtures.tile_point(0.0, 0.42).y
+	var edge := Fixtures.tile_point(0.0, 0.3).y
 	check(absf(field.post.y - (edge - OsmFarms.POST_IN)) < 0.1 and street > field.post.y, "just in from the edge nearest the street")
 	check(field.front.dot(Vector2(0, 1)) > 0.99, "facing it")
 	check(OsmFarms.sign_of(field).begins_with("Grain field\n") and OsmFarms.sign_of(field).ends_with(" ha"), "its sign: %s" % OsmFarms.sign_of(field).replace("\n", ", "))
@@ -99,7 +94,7 @@ func test_a_farmer_works_land_by_the_plot() -> void:
 
 func test_greenhouses_together_are_a_glasshouse() -> void:
 	var house := func(id: int, x: float, y: float):
-		var a := _at(0.0, 0.0) + Vector2(x, y)
+		var a := Fixtures.tile_point(0.0, 0.0) + Vector2(x, y)
 		return {"id": id, "kind": "greenhouse", "poly": [a.x, a.y, a.x + 10.0, a.y, a.x + 10.0, a.y + 15.0, a.x, a.y + 15.0]}
 	var d := _district()
 	d["buildings"] = [house.call(12, 50.0, 50.0), house.call(11, 66.0, 50.0), house.call(13, 200.0, 50.0)]

@@ -1,7 +1,7 @@
 ## Sim tests: the planet's grid of tiles, and towns on neighbouring tiles.
 extends TestCase
 
-const FRANKFURT := [50.1086307, 8.6687641]  # the district's origin
+const FRANKFURT := [Fixtures.TILE_LAT, Fixtures.TILE_LON]  # the district's origin
 
 
 func test_a_place_on_the_planet_has_a_tile_and_a_region() -> void:
@@ -38,9 +38,7 @@ func test_slow_a_dormant_town_lives_in_summary_much_as_it_would_in_full() -> voi
 		Fixtures.grown_atom(w, "a")
 		w.begin_play()
 		Fixtures.fund(w, "a")
-	summed.build_zone = "hero's"
-	summed.add_person(Vector2(5000, 0)).make_needless()  # (someone where the hero is, so there is a zone to be active)
-	summed.zones.active = ["hero's"] as Array[String]
+	Fixtures.hero_elsewhere(summed, Vector2(5000, 0))
 	summed.ledger.printed = summed.total_money()  # (the fountain prints as it goes: what is in the world is what was printed)
 	var where: Array = summed.zones.drones_in("a").map(func(d): return d.pos)
 	var leaks := 0

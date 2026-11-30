@@ -1,33 +1,12 @@
 ## Windowed screenshots of the money bars: a row of people with $0, $5, $40, $250 and $3,000, from a distance and up close
 ## on the target card. Needs a real window and GPU.
 ##   godot --path . --script tools/capture_money.gd -- <output dir>
-extends SceneTree
-
-var out_dir := "/tmp/ff3d_money"
-var game: Node
+extends CaptureTool
 
 
-func _initialize() -> void:
-	var args := OS.get_cmdline_user_args()
-	if args.size() > 0:
-		out_dir = args[0]
-	DirAccess.make_dir_recursive_absolute(out_dir)
-	root.size = Vector2i(1200, 700)
-	game = load("res://main.tscn").instantiate()
-	game.skip_intro = true
-	root.add_child(game)
-	_run()
-
-
-func _frames(n: int) -> void:
-	for i in n:
-		await process_frame
-
-
-func _shot(name: String) -> void:
-	await RenderingServer.frame_post_draw
-	root.get_texture().get_image().save_png("%s/%s.png" % [out_dir, name])
-	print("saved ", name)
+func _configure() -> void:
+	window = Vector2i(1200, 700)
+	grown = false
 
 
 func _run() -> void:
@@ -38,7 +17,7 @@ func _run() -> void:
 	game.sim_paused = true
 	game.gun.set_enabled(false)
 	game.hud.visible = true
-	# five drifters in a row in the middle of the street, with different amounts of money
+	# five people in a row in the middle of the street, with different amounts of money
 	var dir: Vector2 = sc.street_dir()
 	var base: Vector2 = sc.start + dir * 6.0
 	var wallets := [0.0, 5.0, 40.0, 250.0, 3000.0]

@@ -6,10 +6,6 @@ const TOWN := ["bakery", "lemonade_stand", "tent", "scrap_camp", "thrift_stall"]
 const LEVELLED := TOWN + ["grain_farm", "cotton_farm"]
 
 
-func _accounted(w: World) -> bool:
-	return is_equal_approx(w.total_money(), w.ledger.printed)
-
-
 func test_every_trade_s_levels_are_sound_data() -> void:
 	for id in LEVELLED + ["bike_shop", "skate_shop"]:
 		var d := Catalog.machine(id)
@@ -52,12 +48,12 @@ func test_a_grown_atom_as_it_is_found_and_funded() -> void:
 	var bins := w.zones.bins_in("block").map(func(b): return b.kind)
 	var own := WasteBin.station_kinds() + ["fountain"]
 	check(own.all(func(k): return k in bins), "and its own bins, a station and the fountain, besides the camps' scrap piles (%s)" % [bins])
-	check(_accounted(w), "the books balance")
+	check(Fixtures.accounted(w), "the books balance")
 	w.begin_play()
 	Fixtures.fund(w, "block")
 	check(vendors.all(func(d): return w.machine_of(d).working or w.needs.demands(d).has("repair")), "funded once, every owner with a wrecked stand can repair it")
 	check(vendors.all(func(d): return d.wallet < w.levels.savings_needed(d)), "and none has a level's worth: that takes more of the hero's money")
-	check(_accounted(w), "and the hero's money is counted as printed")
+	check(Fixtures.accounted(w), "and the hero's money is counted as printed")
 
 
 ## The balance point, over a season: a grown atom, funded once, run on its own in summary (as a block the hero is not in)
@@ -68,16 +64,14 @@ func test_slow_a_season_of_a_grown_atom() -> void:
 	Fixtures.grown_atom(w, "block")
 	w.begin_play()
 	Fixtures.fund(w, "block")
-	w.build_zone = "elsewhere"
-	w.add_person(Vector2(9000, 0)).make_needless()
-	w.zones.active = ["elsewhere"] as Array[String]
+	Fixtures.hero_elsewhere(w)
 	var leaks := 0
 	var worst := 1 << 30
 	for day in 120:
 		var before := Fixtures.sold(w, "block")
 		for s in int(Clock.DAY_SECONDS):
 			w.tick(1.0)
-		if not _accounted(w):
+		if not Fixtures.accounted(w):
 			leaks += 1
 		worst = mini(worst, Fixtures.sold(w, "block") - before)
 	var down := w.events.filter(func(e): return "collapsed" in e).size()

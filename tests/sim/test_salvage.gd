@@ -4,10 +4,6 @@
 extends TestCase
 
 
-func _accounted(w: World) -> bool:
-	return is_equal_approx(w.total_money(), w.ledger.printed)
-
-
 ## A camp with its pile, a runner, and the hero beside the counter with `cash`.
 func _camp(cash := 100.0) -> Array:
 	var w := World.new()
@@ -46,7 +42,7 @@ func test_a_runner_gathers_scrap_for_the_camp() -> void:
 	var wallet := keeper.wallet
 	Fixtures.run(w, 300, true)
 	check(camp.input.count("scrap") > 0 or camp.crafted_total > 0, "the scrap reaches the camp (%d in hand, %d boards made)" % [camp.input.count("scrap"), camp.crafted_total])
-	check(runner.runner.delivered_total > 0 and keeper.wallet < wallet and _accounted(w), "the keeper pays the runner the fee for it, and nothing else: the scrap is free")
+	check(runner.runner.delivered_total > 0 and keeper.wallet < wallet and Fixtures.accounted(w), "the keeper pays the runner the fee for it, and nothing else: the scrap is free")
 
 
 func test_the_camp_sells_a_cheap_slow_board() -> void:
@@ -107,4 +103,4 @@ func test_slow_runners_build_a_tent_city_up_with_scrap() -> void:
 	check(city.input.caps.get("scrap", 0) == 320 + wares, "given the money, a tent city wants the scrap its hostel is built of, and its tents' and barrels' (%d)" % city.input.caps.get("scrap", 0))
 	var day := Fixtures.until(w, func(): return city.level == 2, int(Clock.DAY_SECONDS) * 60)  # (docs/balance.md)
 	check(day > 0, "the runner pools it in from the street, and it is a hostel (day %d)" % (day / int(Clock.DAY_SECONDS) + 1))
-	check(w.lodging.room_for(city) == Atom.size() and _accounted(w), "with room for an atom's worth more")
+	check(w.lodging.room_for(city) == Atom.size() and Fixtures.accounted(w), "with room for an atom's worth more")

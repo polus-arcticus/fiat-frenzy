@@ -2,9 +2,8 @@
 ## together, so the player can fund the stands in any order. The town grows as the hero puts up tents, choosing who comes to
 ## each (Workers), and the goals follow whoever has.
 class_name Tutorial
-extends Goals
+extends TownGoals
 
-var _w: World
 var _town: Variant  # who is who, by role (Scenario.cast): a Dictionary, or a Callable that gives one as it is now
 
 ## The needs a town must have seen to before the tent goal is done (Workers.NEEDS).
@@ -37,7 +36,7 @@ func _init(world: World, town: Variant, with_pickup := false) -> void:
 		func(): return _nearest_needy(), func(): return _sold() >= 3,
 		"Customers are buying: the money you printed is moving through the town.", [fund_lemonade, fund_baker])
 	var invest := _goal("invest", "Buy a share of the bakery", "Scroll the mouse wheel to switch to INVEST, aim at the baker and click. The contract buys all you can of the bakery for now, just under half of what it is worth, and the money goes to the baker. When it grows a level it is worth ten times as much: invest again. A contract that misses is void.",
-		func(): return _pos("bakery"), func(): return _has("bakery") and _w.machine_of(_who("bakery")).equity.share(_w.ledger.local) > 0.05,
+		func(): return _pos("bakery"), func(): return _stake("bakery") > 0.05,
 		"You own a share of the bakery: you get that share of everything it sells, forever.", [fund_baker])
 	_goal("income", "Earn from your stake", "Every sale now pays you a share of the takings, forever. Keep the town fed until your stake has paid you $2.",
 		func(): return null, func(): return _w.ledger.stake_income >= 2.0,
@@ -60,22 +59,9 @@ func _who(role: String) -> Drone:
 	return _cast().get(role)
 
 
-func _has(role: String) -> bool:
-	return _who(role) != null
-
-
-func _pos(role: String) -> Variant:
-	var d := _who(role)
-	return d.pos if d != null else null
-
-
-func _working(role: String) -> bool:
-	return _has(role) and _w.machine_of(_who(role)).working
-
-
-## The first market's tent city.
+## The first market's tent city (the far one at the bank is not the lesson).
 func _city() -> Machine:
-	return _w.machine_of(_who("tent")) if _has("tent") else null
+	return _stand("tent")
 
 
 ## Which of the essentials nobody in the first market sees to, nor is on the way to.
@@ -91,7 +77,7 @@ func _tent_line() -> String:
 	var unmet := _unmet()
 	if unmet.is_empty() and not city.residence.queue.is_empty():
 		return "They are on the way to their tents."
-	var line := "The town is its tent city: press E at it and put up a tent ($%d of your cash, to its keeper), choosing who comes to live in it." % int(Catalog.base_price("tent"))
+	var line := "The town is its tent city: press E at it and put up a tent ($%d of your cash, to its keeper), choosing who comes to live in it." % _tent_price()
 	var next := _w.lodging.next_default(city)
 	if next != "":
 		var row := Workers.row(next)
@@ -111,17 +97,6 @@ func _nearest_unfed_banker() -> Variant:
 			bd = b.pos.distance_to(_player)
 			best = b.pos
 	return best
-
-
-func _sold() -> int:
-	var city := _city()
-	if city == null:
-		return 0
-	var n := 0
-	for m in _w.zones.machines_in(city.zone):  # (the first market's: the far one at the bank is not the lesson)
-		if m.trade in ["bread", "drinks"]:  # (at whatever level it has reached)
-			n += m.sold_total
-	return n - _w.passersby.sales  # (the town's own: what a passerby buys on the way through feeds nobody here)
 
 
 ## Whoever of the town is shortest of money, near the market: someone to gift so they can buy.

@@ -132,7 +132,6 @@ func drive(delta: float, grounded: bool) -> Dictionary:
 		"height": player.global_position.y - Ground.land(player.ground_pos()),  # (above the land under the board: on a hill, not above the sea)
 		"heading": Vector2(-player.transform.basis.z.x, -player.transform.basis.z.z).normalized(),
 		"falling": player.velocity.y < 0.0,
-		"rough": world.skating.kerbs != null and world.skating.kerbs.rough_at(player.ground_pos()),  # (cobbles: slower)
 		"grade": _grade(),
 	}
 	var grinds := world.skating.grinds

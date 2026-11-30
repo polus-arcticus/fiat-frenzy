@@ -111,5 +111,10 @@ func make_needless() -> void:
 		bars[n] = 1.0
 
 
+## What to call them: their name, or what they are for one without.
+func shown_name() -> String:
+	return label if label != "" else kind
+
+
 func unconscious() -> bool:
 	return care != ""

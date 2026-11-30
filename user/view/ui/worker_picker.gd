@@ -20,28 +20,10 @@ func setup(portraits: HeadPortraits) -> WorkerPicker:
 	name = "WorkerPicker"
 	visible = false
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	var dim := ColorRect.new()
-	dim.color = Color(0.08, 0.07, 0.12, 0.6)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.gui_input.connect(func(e: InputEvent):  # (a click beside the table puts it away)
+	Ui.dim(self, 0.6).gui_input.connect(func(e: InputEvent):  # (a click beside the table puts it away)
 		if e is InputEventMouseButton and e.pressed:
 			close())
-	add_child(dim)
-	var panel := PanelContainer.new()
-	var box := StyleBoxFlat.new()
-	box.bg_color = Color(0.97, 0.94, 0.86)
-	box.border_color = Ui.INK
-	box.set_border_width_all(3)
-	box.set_corner_radius_all(12)
-	box.set_content_margin_all(18)
-	panel.add_theme_stylebox_override("panel", box)
-	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
-	add_child(panel)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 12)
-	panel.add_child(v)
+	var v := Ui.centred(self, Ui.box(Ui.paper(), 12, 18, Ui.INK, 3), 12)
 	var top := HBoxContainer.new()
 	v.add_child(top)
 	_heading = Ui.label(top, "", 24)
@@ -83,9 +65,7 @@ func refresh(w: World, city: Machine) -> void:
 	if shown == _shown:
 		return
 	_shown = shown
-	for c in _grid.get_children():
-		_grid.remove_child(c)
-		c.queue_free()
+	Ui.clear(_grid)
 	for i in Workers.TABLE.size():
 		_grid.add_child(_card(Workers.TABLE[i], reasons[i], short))
 
@@ -100,10 +80,10 @@ func _card(row: Dictionary, why: String, short: bool) -> Button:
 	b.disabled = off
 	b.tooltip_text = why
 	var edge := RoleIcon.colour(role)
-	b.add_theme_stylebox_override("normal", _style(Color(1, 0.99, 0.95), edge, 2))
-	b.add_theme_stylebox_override("hover", _style(Color(1, 1, 1), edge, 5))
-	b.add_theme_stylebox_override("pressed", _style(Color(0.93, 0.9, 0.82), edge, 5))
-	b.add_theme_stylebox_override("disabled", _style(Color(0.86, 0.84, 0.8), Color(Ui.INK, 0.25), 2))
+	b.add_theme_stylebox_override("normal", Ui.box(Color(1, 0.99, 0.95), 10, -1, edge, 2))
+	b.add_theme_stylebox_override("hover", Ui.box(Color(1, 1, 1), 10, -1, edge, 5))
+	b.add_theme_stylebox_override("pressed", Ui.box(Color(0.93, 0.9, 0.82), 10, -1, edge, 5))
+	b.add_theme_stylebox_override("disabled", Ui.box(Color(0.86, 0.84, 0.8), 10, -1, Color(Ui.INK, 0.25), 2))
 	b.pressed.connect(func():
 		close()
 		chosen.emit(role))
@@ -140,12 +120,3 @@ func _line(parent: Node, text: String, size_px: int, ink: Color) -> void:
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.add_theme_color_override("font_color", ink)
-
-
-func _style(fill: Color, edge: Color, width: int) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.bg_color = fill
-	s.border_color = edge
-	s.set_border_width_all(width)
-	s.set_corner_radius_all(10)
-	return s

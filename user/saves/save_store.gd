@@ -9,12 +9,6 @@ extends RefCounted
 const DIR := "user://saves"
 const AUTOSAVE := "autosave"
 const FORMAT := 2  # 2: everything named by uid (older saves are not read)
-## Checkpoints the game writes by itself the first time the story reaches them (see GameController), in the order of the story.
-## Each can be loaded again from the pause menu and the title's Load Game, to try a part of the game again.
-const CHAPTERS := {
-	"chapter-letter": "Chapter 1: A letter for the bank",
-	"chapter-bank": "Chapter 2: The bank's gate",
-}
 
 
 ## The path of a slot's file.
@@ -23,14 +17,16 @@ static func path(slot: String, dir := DIR) -> String:
 
 
 ## Writes a save. `hero` is whatever the controller needs to put the player back (position, which way they face).
-## `landing` is what the game began from (Landing.spec): a load builds that again before laying the save over it.
-static func write(slot: String, world: World, hero: Dictionary, dir := DIR, landing := {"kind": "story"}) -> bool:
+## `landing` is what the game began from (Landing.spec): a load builds that again before laying the save over it. `title` is
+## what the load screen calls it, for a save with a name of its own (a chapter's checkpoint).
+static func write(slot: String, world: World, hero: Dictionary, dir := DIR, landing := {"kind": "story"}, title := "") -> bool:
 	DirAccess.make_dir_recursive_absolute(dir)
 	var doc := {
 		"format": FORMAT,
 		"saved_at": Time.get_unix_time_from_system(),
 		"summary": summary(world),
 		"landing": landing,
+		"title": title,
 		"hero": hero,
 		"world": Snapshot.new(world).capture(),
 	}
@@ -61,7 +57,7 @@ static func read(slot: String, dir := DIR) -> Dictionary:
 	return {}
 
 
-## The slots that can be loaded, newest first: [{slot, saved_at, summary}].
+## The slots that can be loaded, newest first: [{slot, saved_at, summary, title}].
 static func list(dir := DIR) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if not DirAccess.dir_exists_absolute(dir):
@@ -71,7 +67,7 @@ static func list(dir := DIR) -> Array[Dictionary]:
 			var slot := f.trim_suffix(".json")
 			var doc := read(slot, dir)
 			if not doc.is_empty():
-				out.append({"slot": slot, "saved_at": float(doc.saved_at), "summary": doc.summary})
+				out.append({"slot": slot, "saved_at": float(doc.saved_at), "summary": doc.summary, "title": str(doc.get("title", ""))})
 	out.sort_custom(func(a, b): return a.saved_at > b.saved_at)
 	return out
 

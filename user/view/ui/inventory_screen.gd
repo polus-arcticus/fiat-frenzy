@@ -21,8 +21,6 @@ signal warm_requested(city: Machine)
 signal opened
 signal closed
 
-const INK := Color(0.16, 0.14, 0.2)
-const PAPER := Color(0.97, 0.94, 0.86, 0.97)
 const COLUMNS := 5      # slots across in a stand's stock
 const BAG_COLUMNS := 4  # and in your bag
 
@@ -52,10 +50,7 @@ func _ready() -> void:
 	_root = Control.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_root)
-	var dim := ColorRect.new()
-	dim.color = Color(0.08, 0.07, 0.12, 0.4)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_root.add_child(dim)  # also swallows clicks, so they don't re-capture the mouse
+	Ui.dim(_root, 0.4)  # (also swallows clicks, so they don't re-capture the mouse)
 	var row := HBoxContainer.new()
 	row.set_anchors_preset(Control.PRESET_CENTER)
 	row.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -65,35 +60,35 @@ func _ready() -> void:
 	row.add_child(_build_left())
 	_right = _build_right()
 	row.add_child(_right)
-	_residents = TentPanel.new().setup(PAPER, INK)
+	_residents = TentPanel.new().setup()
 	_residents.add_requested.connect(func(role: String): add_tent_requested.emit(machine, role))
 	_residents.warm_requested.connect(func(): warm_requested.emit(machine))
 	row.add_child(_residents)
-	_crop = CropPanel.new().setup(PAPER, INK)
+	_crop = CropPanel.new().setup()
 	row.add_child(_crop)
 	_root.add_child(_residents.picker)  # (over everything on the screen)
-	_message = _label(_root, "", 20)
+	_message = Ui.label(_root, "", 20)
 	_message.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_message.offset_top = -110
 	_message.offset_bottom = -70
 	_message.add_theme_color_override("font_color", Color(1, 0.98, 0.9))
-	_message.add_theme_color_override("font_outline_color", INK)
+	_message.add_theme_color_override("font_outline_color", Ui.INK)
 	_message.add_theme_constant_override("outline_size", 8)
 
 
 func _build_left() -> PanelContainer:
 	var panel := _panel()
 	var v: VBoxContainer = panel.get_child(0)
-	_label(v, "Your inventory", 24)
-	_wallet = _label(v, "", 17)
+	Ui.label(v, "Your inventory", 24)
+	_wallet = Ui.label(v, "", 17)
 	for k in Drone.NEEDS:
-		_left_bars[k] = _bar(v, k)
-	_label(v, "Loadout", 18)
+		_left_bars[k] = Ui.bar(v, k, Ui.bar_color(k), 220.0, 60.0)
+	Ui.label(v, "Loadout", 18)
 	_loadout = _grid(v, Loadout.SLOTS)
-	_label(v, "Bag", 18)
+	Ui.label(v, "Bag", 18)
 	_bag = _grid(v, BAG_COLUMNS)
-	var hint := _label(v, "Right-click to eat, drink, equip or put down; right-click the loadout to take off.", 14)
+	var hint := Ui.label(v, "Right-click to eat, drink, equip or put down; right-click the loadout to take off.", 14)
 	hint.modulate.a = 0.7
 	return panel
 
@@ -101,17 +96,17 @@ func _build_left() -> PanelContainer:
 func _build_right() -> PanelContainer:
 	var panel := _panel()
 	var v: VBoxContainer = panel.get_child(0)
-	_title = _label(v, "", 24)
-	_status = _label(v, "", 15)
+	_title = Ui.label(v, "", 24)
+	_status = Ui.label(v, "", 15)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.custom_minimum_size.x = 340
 	_makes = VBoxContainer.new()
 	v.add_child(_makes)
-	_label(v, "For sale", 18)
+	Ui.label(v, "For sale", 18)
 	_sale = _grid(v)
-	var hint := _label(v, "Right-click to buy one.", 14)
+	var hint := Ui.label(v, "Right-click to buy one.", 14)
 	hint.modulate.a = 0.7
-	_label(v, "Wants (its input inventory)", 18)
+	Ui.label(v, "Wants (its input inventory)", 18)
 	_wants = VBoxContainer.new()
 	_wants.add_theme_constant_override("separation", 6)
 	v.add_child(_wants)
@@ -120,27 +115,12 @@ func _build_right() -> PanelContainer:
 
 func _panel() -> PanelContainer:
 	var p := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = PAPER
-	sb.set_corner_radius_all(10)
-	sb.set_content_margin_all(16)
-	sb.border_color = INK
-	sb.set_border_width_all(2)
-	p.add_theme_stylebox_override("panel", sb)
+	p.add_theme_stylebox_override("panel", Ui.sheet())
 	p.custom_minimum_size = Vector2(380, 480)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 6)
 	p.add_child(v)
 	return p
-
-
-func _label(parent: Node, text: String, size: int) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", INK)
-	parent.add_child(l)
-	return l
 
 
 func _grid(parent: Node, columns := COLUMNS) -> GridContainer:
@@ -150,28 +130,6 @@ func _grid(parent: Node, columns := COLUMNS) -> GridContainer:
 	g.add_theme_constant_override("v_separation", 6)
 	parent.add_child(g)
 	return g
-
-
-func _bar(parent: Node, key: String) -> ProgressBar:
-	var h := HBoxContainer.new()
-	parent.add_child(h)
-	var l := _label(h, key, 14)
-	l.custom_minimum_size.x = 60
-	var b := ProgressBar.new()
-	b.custom_minimum_size = Vector2(220, 14)
-	b.show_percentage = false
-	b.max_value = 100.0
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(INK, 0.15)
-	bg.set_corner_radius_all(3)
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = Ui.bar_color(key)
-	fill.set_corner_radius_all(3)
-	b.add_theme_stylebox_override("background", bg)
-	b.add_theme_stylebox_override("fill", fill)
-	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(b)
-	return b
 
 
 ## `m` null opens just your own inventory.
@@ -215,18 +173,12 @@ func refresh(message := "") -> void:
 		_crop.refresh(machine)
 
 
-func _clear(node: Node) -> void:
-	for c in node.get_children():
-		node.remove_child(c)
-		c.queue_free()
-
-
 func _refresh_player() -> void:
 	var p := world.player
 	_wallet.text = "cash  $%.2f   (stakes paid you $%.2f)" % [world.ledger.player_cash, world.ledger.stake_income]
 	for k in _left_bars:
 		_left_bars[k].value = p.bars[k] * 100.0
-	_clear(_loadout)
+	Ui.clear(_loadout)
 	var worn := world.loadout.items()
 	for i in Loadout.SLOTS:
 		if i < worn.size():
@@ -236,7 +188,7 @@ func _refresh_player() -> void:
 			_loadout.add_child(slot)
 		else:
 			_loadout.add_child(SlotView.new().setup("", 0, "", "an empty slot: a bike, a board or clothes go here"))
-	_clear(_bag)
+	Ui.clear(_bag)
 	var stacks := Stacks.layout(p.carry)
 	for i in Commerce.CARRY_SLOTS:
 		if i < stacks.size():
@@ -269,7 +221,7 @@ func _refresh_machine() -> void:
 	if step != "":
 		_status.text += "\n" + step
 	_refresh_makes()
-	_clear(_sale)
+	Ui.clear(_sale)
 	# A stand with one thing to sell shows its shelf, stack by stack; one with several (a tent city, a shop at level 2) a slot
 	# for each, there even when sold out.
 	var one := m.shelter == null and m.for_sale().size() == 1
@@ -293,7 +245,7 @@ func _refresh_machine() -> void:
 		var slot := SlotView.new().setup(item, stacks[i].count, price, "Right-click to buy one for %s" % price, "good" if affordable else "bad")
 		slot.right_clicked.connect(func(): buy_requested.emit(m, item))
 		_sale.add_child(slot)
-	_clear(_wants)
+	Ui.clear(_wants)
 	var ordered := m.materials_wanted()
 	for raw in m.input.caps:  # (its recipe's inputs, and what its next level waits on)
 		var row := HBoxContainer.new()
@@ -308,7 +260,7 @@ func _refresh_machine() -> void:
 			text = "compost (%s): room for %d. Not needed, but it goes on as the crop is fed, and each load adds %d to the harvest. Runners bring it when a bin has plenty." % [raw, cap - have, extra]
 		if ordered.has(raw):
 			text += " Level %d waits on %d of it." % [m.level + 1, int(ordered[raw])]
-		var note := _label(row, text, 14)
+		var note := Ui.label(row, text, 14)
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		note.custom_minimum_size.x = 250
 
@@ -326,10 +278,10 @@ func _refresh_makes() -> void:
 	if shown == _makes_shown:
 		return
 	_makes_shown = shown
-	_clear(_makes)
+	Ui.clear(_makes)
 	if d.products.is_empty() or not m.working:
 		return
-	_label(_makes, "Makes", 18)
+	Ui.label(_makes, "Makes", 18)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	_makes.add_child(row)
@@ -351,7 +303,7 @@ func _refresh_makes() -> void:
 		row.add_child(button)
 	for p in why:
 		if why[p] != "":
-			var note := _label(_makes, "%s: %s" % [str(p).replace("_", " ").capitalize(), why[p]], 14)
+			var note := Ui.label(_makes, "%s: %s" % [str(p).replace("_", " ").capitalize(), why[p]], 14)
 			note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			note.custom_minimum_size.x = 340
 

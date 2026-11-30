@@ -9,10 +9,7 @@ func _run() -> void:
 	var w: World = game.world
 	w.player.make_needless()
 	w.clock.time = 0.35 * Clock.DAY_SECONDS  # (by day)
-	var waited := 0
-	while (game.dressing == null or game.dressing.node == null) and waited < 600:
-		await process_frame
-		waited += 1
+	await _wait_for_dressing()
 	w.taxis.open = true
 	var bank: Dictionary = w.taxis.stands[0]
 	var farm: Dictionary = w.taxis.stands[1]
@@ -22,7 +19,7 @@ func _run() -> void:
 	await _shot("1_at_the_gate", 90)
 	_stand(bank.sign, bank.at, 1.4)
 	await _shot("2_the_prompt", 30)
-	game.taxi.use()  # (the ride: left to play)
+	game.hub.taxi.use()  # (the ride: left to play)
 	var cab := w.taxis.cab()
 	while cab.state != Vehicle.State.DRIVING:
 		await process_frame

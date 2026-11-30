@@ -7,11 +7,8 @@ var key := "16/34347/22195"
 
 
 func _configure() -> void:
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with("key="):
-			key = a.trim_prefix("key=")
-	var m: Array = TileKey.middle(key)
-	game.landing = TileLanding.new(key, TileSource.district(key), m[0], m[1])
+	key = _arg("key", key)
+	_land_on(key)
 
 
 func _run() -> void:

@@ -3,7 +3,7 @@
 class_name Bubble
 extends Label3D
 
-const INK := Color(0.16, 0.14, 0.2)
+const INK := Look.INK
 const PAPER := Color(0.99, 0.96, 0.86)
 const STANDING_Y := 3.35
 const LYING_Y := 1.9

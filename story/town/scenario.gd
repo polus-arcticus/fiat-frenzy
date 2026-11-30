@@ -227,6 +227,7 @@ func build() -> World:
 			w.heating.add_building(layout.poly)
 	# Walkers keep out of the buildings (the shops with a door cut in them are hollow: people stand inside those)
 	walls_and_parks(w, district, func(outline: PackedVector2Array): _add_wall(w, outline), openings())
+	w.kerbs = kerbs()
 	for prop in LandmarkStyles.PROPS:  # nor through a fountain
 		var ground := Landmarks.footprint(prop)
 		if not ground.is_empty():
@@ -451,24 +452,24 @@ func title() -> String:
 
 func landmarks(w: World) -> Array:
 	var marks: Array = []
-	marks.append({"pos": market.pos, "label": "tent city", "color": Color(0.45, 0.35, 0.6)})
+	marks.append({"pos": market.pos, "label": "tent city", "kind": "tents"})
 	if not w.hospitals.is_empty():
-		marks.append({"pos": w.hospitals[0].pos, "label": "medical tent", "color": Color(0.9, 0.25, 0.25)})
+		marks.append({"pos": w.hospitals[0].pos, "label": "medical tent", "kind": "aid"})
 	var station: Array = w.bins.filter(func(b): return b.kind == "organics" and b.zone == w.bins[0].zone)
 	if not station.is_empty():
-		marks.append({"pos": station[0].pos, "label": "bins", "color": Color(0.35, 0.7, 0.4)})
+		marks.append({"pos": station[0].pos, "label": "bins", "kind": "bins"})
 	var tram := w.transit.vehicle(TRAM_QUEST)
 	if tram != null:
-		marks.append({"pos": tram.home, "label": "tram %s" % TRAM, "color": TRAM_COLOUR})
+		marks.append({"pos": tram.home, "label": "tram %s" % TRAM, "kind": "stop", "color": TRAM_COLOUR})
 	if not bike_shop.is_empty():
-		marks.append({"pos": bike_shop.door, "label": "bike shop", "color": Color(0.3, 0.5, 0.85)})
+		marks.append({"pos": bike_shop.door, "label": "bike shop", "kind": "bike_shop"})
 	if not skate_shop.is_empty():
-		marks.append({"pos": skate_shop.door, "label": "skate shop", "color": Color(0.9, 0.5, 0.2)})
+		marks.append({"pos": skate_shop.door, "label": "skate shop", "kind": "skate_shop"})
 	for pair in [[ecb_market, "bank town"], [farm_market, "farm town"], [harbour_market, "harbour town"]]:
 		if pair[0] != null:
-			marks.append({"pos": pair[0].pos, "label": pair[1], "color": Color(0.45, 0.35, 0.6)})
+			marks.append({"pos": pair[0].pos, "label": pair[1], "kind": "tents"})
 	for stand in w.taxis.stands:
-		marks.append({"pos": stand.sign, "label": "taxi", "color": Color(1.0, 0.8, 0.15)})
+		marks.append({"pos": stand.sign, "label": "taxi", "kind": "taxi"})
 	return marks
 
 

@@ -61,12 +61,12 @@ func bins_in(zone: String) -> Array:
 	return _of(zone).bins
 
 
-## How many live in `zone`: everyone with needs (not the depot's attendant, the story's doorman and the like, nor the hero).
-## What its recycling fills with (WasteBin.per_head).
+## How many live in `zone`: everyone with needs (not the depot's attendant, the story's doorman and the like; the hero is not
+## among a zone's drones). What its recycling fills with (WasteBin.per_head).
 func heads_in(zone: String) -> int:
 	var n := 0
 	for d in _of(zone).drones:
-		if not d.needless and d.kind != "player":
+		if not d.needless:
 			n += 1
 	return n
 

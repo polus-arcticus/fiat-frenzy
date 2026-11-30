@@ -7,15 +7,17 @@ func run() -> void:
 	var guard := 0
 	var w: World = game.world
 	# the letter: stands running and a fed banker, who asks (Q), and the tram that breaks down outside Mr. Nobody's house
-	var banker := w.add_person(game.scenario.start + Vector2(3, 3), 5.0)
-	banker.look = "banker"
-	banker.label = "Banker"
-	game.add_drone_view(banker)
+	var bankers := w.quests.bankers()  # (this game began with no cinematic: the crash happened all the same)
+	check(bankers.size() == Crash.BANKER_SPOTS.size(), "the helicopter's bankers are about (%d)" % bankers.size())
+	var banker: Drone = bankers[0]
+	banker.pos = game.scenario.start + Vector2(3, 3)
 	for mach in w.machines:
 		mach.working = true
-	banker.bars.hunger = 0.2
+	for b in bankers:
+		b.bars.hunger = 0.2
 	game.advance(0.2)
-	banker.bars.hunger = 1.0
+	for b in bankers:
+		b.bars.hunger = 1.0
 	game.advance(0.5)
 	await tree.process_frame
 	await tree.process_frame
@@ -35,7 +37,7 @@ func run() -> void:
 	await tree.process_frame
 	await tree.process_frame
 	check(game.quest_controller.board_prompt().contains("tram 11") and game.hud._objective.text.contains("tram"), "at its door you can board (%s)" % game.quest_controller.board_prompt())
-	check(game.line_riders.all(func(r): return r.model != tram or not r.boardable()), "and only as the quest has it: it is not anyone's to ride yet")
+	check(game.hub.line_riders.all(func(r): return r.model != tram or not r.boardable()), "and only as the quest has it: it is not anyone's to ride yet")
 	game.quest_controller.fast = true
 	for need in Drone.NEEDS:
 		w.player.bars[need] = 1.0  # (a long ride in the test's fast time, and the hero is not looking after themselves)

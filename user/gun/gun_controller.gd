@@ -164,7 +164,7 @@ func flush() -> void:
 			parts.append("nothing to invest in" if r.stake < 0.0 else _full(r.stake))
 		var text := ", ".join(parts)
 		_float_text(d, text, r.invest > 0.0 or r.void)
-		applied.emit("%s: %s" % [d.label if d.label != "" else d.kind, text])
+		applied.emit("%s: %s" % [d.shown_name(), text])
 	_report.clear()
 
 
@@ -184,7 +184,7 @@ func apply(d: Drone, amount: float) -> String:
 		else:
 			text = "invested $%d: you own %d%%" % [roundi(r.accepted), Equity.percent(r.stake)]
 	_float_text(d, text, mode == "invest")
-	applied.emit("%s: %s" % [d.label if d.label != "" else d.kind, text])
+	applied.emit("%s: %s" % [d.shown_name(), text])
 	return text
 
 

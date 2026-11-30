@@ -1,5 +1,5 @@
-## Windowed screenshots of the barrel fires the hero lives between (see Cold): each of the street's fires down Kaiserstraße, and
-## the two at the bank, from a few metres off, looking at it.
+## Windowed screenshots of the barrel fires the hero lives between (see Cold): each town's, the one on the bank's plaza and those
+## along the ways out to the towns, from a few metres off, looking at it.
 ##   godot --path . --script tools/capture_fires.gd -- <output dir>
 extends CaptureTool
 

@@ -3,8 +3,8 @@
 ## dazed bankers and a spray of their cash (real bills, so the NPCs go after them) land around it; then the
 ## money gun drops at your feet. While it runs the player has no controls and the sim is paused.
 ##
-## This is the only place with story logic. The visuals are the models and effects it asks for; the
-## bankers are ordinary drones, and the cash is the ordinary Gun/Bill system.
+## The visuals are the models and effects it asks for. What the crash leaves in the world (the bankers, ordinary drones, and
+## their cash, the ordinary Gun/Bill system) is the model's: Crash.
 class_name IntroController
 extends Node
 
@@ -17,12 +17,6 @@ const BRIEFCASE := preload("res://assets/models/briefcase.glb")
 
 const FALL_TIME := 3.2
 const SKY_OFFSET := Vector3(30, 40, -18)  # in from over the road, clear of the roofs and of the station's halls
-## Where the bankers land, as (along the street, across it) from the wreck.
-const BANKER_SPOTS := [Vector2(-2.5, -1.5), Vector2(3.0, 1.2), Vector2(-1.0, 2.2)]
-const CASH_BILLS := 10
-const CASH_VALUE := 5.0
-const BANKER_CASH := 12.0
-
 var running := false
 var wreck: Node3D
 var pickup: GunPickupView
@@ -128,13 +122,14 @@ func _impact() -> void:
 	Effects.burst(_root, at + Vector3.UP * 1.0, [Color(1, 0.8, 0.3), Color(1, 0.4, 0.1, 0.0)], 40, 9.0, 0.06, 0.8)
 	var from := _rotor.global_transform
 	create_tween().tween_method(_fling_rotor.bind(from), 0.0, 1.0, 0.9)
-	for spot in BANKER_SPOTS:
-		_spawn_banker(_scenario.offset_on_street(_scenario.wreck_pos, spot.x, spot.y))
-	for i in CASH_BILLS:
-		var bill := _world.gun.fire(CASH_VALUE, "gift")
-		var dir := Vector3(randf_range(-1, 1), randf_range(0.8, 1.6), randf_range(-1, 1)).normalized()
-		var p := BillProjectile.new().launch(bill, _world, at + Vector3(randf_range(-0.8, 0.8), 2.0, randf_range(-0.8, 0.8)), dir * randf_range(5.0, 9.0), Callable())
-		_root.add_child(p)
+	for d in Crash.bankers(_world, _scenario):
+		var view: DroneView = _make_view.call(d)
+		view.hold_animation("Dazed", 5.0)
+	var dice := _world.random()
+	for bill in Crash.cash(_world):
+		var dir := Vector3(dice.randf_range(-1, 1), dice.randf_range(0.8, 1.6), dice.randf_range(-1, 1)).normalized()
+		var up := at + Vector3(dice.randf_range(-0.8, 0.8), 2.0, dice.randf_range(-0.8, 0.8))
+		_root.add_child(BillProjectile.new().launch(bill, _world, up, dir * dice.randf_range(5.0, 9.0), Callable()))
 	var case := Look.model(BRIEFCASE)
 	case.scale = Vector3.ONE * 1.6
 	var case_at := _scenario.offset_on_street(_scenario.wreck_pos, 1.5, 2.0)
@@ -143,14 +138,6 @@ func _impact() -> void:
 	case.rotation.y = 0.7
 	_hud.show_caption("A helicopter full of bankers just fell on the station district.", 2.6)
 	_hud.notify("Bankers are scattered across the street. So is their cash.")
-
-
-func _spawn_banker(at: Vector2) -> void:
-	var d := _world.add_person(at, BANKER_CASH)
-	d.profession = "Banker"
-	d.look = "banker"
-	var view: DroneView = _make_view.call(d)
-	view.hold_animation("Dazed", 5.0)
 
 
 func _fling_rotor(t: float, from: Transform3D) -> void:

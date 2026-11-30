@@ -52,7 +52,7 @@ func test_he_has_no_needs_and_stays_put() -> void:
 	for i in 1500:
 		w.tick(1.0)
 	check(sage.bars.hunger == 1.0 and sage.care == "" and sage.pos.distance_to(Vector2(10, 0)) < 0.5, "days later he is as he was, and where he was")
-	check(Lines.voice_of(sage) == "sage" and Lines.for_event(sage, Lines.NEAR).size() == 3, "he has a voice of his own for the chat bubbles")
+	check(Lines.voice_of(sage, w.chatter.voices) == "sage" and Lines.for_event(sage, Lines.NEAR, w.chatter.voices).size() == 3, "he has a voice of his own for the chat bubbles")
 
 
 func test_he_notices_the_gun_when_the_hero_is_near_and_on_foot() -> void:

@@ -54,6 +54,7 @@ func add(tile_key: String, map: Dictionary, at_lat: float, at_lon: float, land: 
 	var place := {"key": tile_key, "lat": at_lat, "lon": at_lon, "district": map, "landform": shape, "site": camp,
 		"market": StreetFrame.spot(camp, 0.0, "kerb", 0.6), "spawn": StreetFrame.spot(camp, SPAWN_ALONG, "kerb", SPAWN_OFF), "pending": pending}
 	places.append(place)
+	_kerbs = null  # (the world's are longer now)
 	return place
 
 
@@ -110,8 +111,16 @@ func datum() -> float:
 	return 0.0 if landform.flat else landform.height_at(market)
 
 
+## Every tile's, each cut to its square, and joined (each tile's own is kept on its place).
+func kerbs() -> Kerbs:
+	if _kerbs == null:
+		_kerbs = Kerbs.of_tiles(places)
+	return _kerbs
+
+
 func build() -> World:
 	var w := World.new()
+	w.kerbs = kerbs()
 	w.landform = landform if places.size() == 1 else Landform.joined(places.map(func(t): return [TileKey.rect(t.key), t.landform]))
 	w.roads = RoadGraph.new()
 	w.roads.shortcut = MARKET_REACH
@@ -290,25 +299,25 @@ func map_district() -> Dictionary:
 
 
 func landmarks(w: World) -> Array:
-	var marks: Array = places.map(func(p): return {"pos": p.market, "label": "market", "color": Color(0.9, 0.7, 0.25)})
+	var marks: Array = places.map(func(p): return {"pos": p.market, "label": "market", "kind": "market"})
 	for m in w.machines:
 		if m.shelter != null:
-			marks.append({"pos": m.pos, "label": "tent city", "color": Color(0.45, 0.35, 0.6)})
+			marks.append({"pos": m.pos, "label": "tent city", "kind": "tents"})
 	for h in w.hospitals:
-		marks.append({"pos": h.pos, "label": "first aid", "color": Color(0.9, 0.25, 0.25)})
+		marks.append({"pos": h.pos, "label": "first aid", "kind": "aid"})
 	for m in w.machines:
 		if m.kind in ["scrap_camp", "thrift_stall"]:
-			marks.append({"pos": m.pos, "label": "camp" if m.kind.ends_with("camp") else "stall", "color": Color(0.45, 0.6, 0.35)})
+			marks.append({"pos": m.pos, "label": "camp" if m.kind.ends_with("camp") else "stall", "kind": "stall"})
 	var posted: Array = w.farms.filter(func(f): return (f.post as Vector2).is_finite())
 	for f in posted.slice(0, FARMS_MARKED):  # (the biggest: their fields are drawn on the map anyway)
-		marks.append({"pos": f.post, "label": OsmFarms.sign_of(f).get_slice("\n", 0).to_lower(), "color": Color(0.7, 0.55, 0.2)})
+		marks.append({"pos": f.post, "label": OsmFarms.sign_of(f).get_slice("\n", 0).to_lower(), "kind": "farm"})
 	var stops: Array = []
 	for v in w.vehicles:
 		if v.line != null:
 			for s in v.line.stops:
 				var called: String = str(s.name) if str(s.name) != "" else v.name
 				if not stops.any(func(m): return m.label == called and (m.pos as Vector2).distance_to(s.at) < STOPS_ONE):
-					stops.append({"pos": s.at, "label": called, "color": Color(0.25, 0.45, 0.75)})
+					stops.append({"pos": s.at, "label": called, "kind": "stop"})
 	marks.append_array(stops)
 	return marks
 

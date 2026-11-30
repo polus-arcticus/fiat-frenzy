@@ -1,4 +1,4 @@
-## VIEW PART. Mr. Nobody's badge: a small red shield pinned to the lapel of his jacket, with a pale border, and the
+## VIEW PART (the story's). Mr. Nobody's badge: a small red shield pinned to the lapel of his jacket, with a pale border, and the
 ## lapel itself (a darker flap of cloth from collar to chest). Built from polygons, so it needs no model. It faces
 ## front (-z) and is meant to be noticed only up close. The pin is about 8 cm by 10 cm.
 class_name Emblem

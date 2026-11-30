@@ -9,19 +9,13 @@ extends RefCounted
 
 
 ## `tiles`: [{key, district (its map: TileSource.district), landform}]. `datum`: the height the views call 0 (Ground.datum), one
-## for the whole world. Sets what things stand on (Ground) to the tiles' land and kerbs, and returns {tiles: [baked], land,
-## kerbs} for `assemble` and for whoever stands things on them.
-static func bake(tiles: Array, datum := 0.0) -> Dictionary:
-	var kerbs: Array = []   # each tile's own, with the margin: what its drawing is cut from
-	var cut: Array = []
-	var lands: Array = []
-	for t in tiles:
-		var k := Kerbs.of(t.district)
-		kerbs.append(k)
-		cut.append(k.cut(TileKey.rect(t.key)))
-		lands.append([TileKey.rect(t.key), t.landform])
-	var land: Landform = tiles[0].landform if tiles.size() == 1 else Landform.joined(lands)
-	var joined := Kerbs.join(cut)
+## for the whole world. `joined`: the world's kerbs, as its landing made them (Landing.kerbs, which leaves each tile's own on
+## it); none, and they are made here. Sets what things stand on (Ground) to the tiles' land and kerbs, and returns {tiles:
+## [baked], land, kerbs} for `assemble` and for whoever stands things on them.
+static func bake(tiles: Array, datum := 0.0, joined: Kerbs = null) -> Dictionary:
+	if joined == null:
+		joined = Kerbs.of_tiles(tiles)
+	var land: Landform = tiles[0].landform if tiles.size() == 1 else Landform.joined(tiles.map(func(t): return [TileKey.rect(t.key), t.landform]))
 	Ground.landform = land  # (before anything is stood on it)
 	Ground.datum = datum
 	Ground.kerbs = joined
@@ -32,9 +26,10 @@ static func bake(tiles: Array, datum := 0.0) -> Dictionary:
 		var district: Dictionary = tiles[i].district
 		var own: Landform = tiles[i].landform
 		var square := TileKey.rect(key)
+		var kerbs: Kerbs = tiles[i].kerbs  # (its own, with the margin)
 		out.append({"key": key,
-			"city": CityBuilder.bake(district, {}, kerbs[i], own, datum, square, margins[i], land if tiles.size() > 1 else null),
-			"things": StreetThingsBuilder.bake(StreetThings.of(district, kerbs[i], key)),
+			"city": CityBuilder.bake(district, {}, kerbs, own, datum, square, margins[i], land if tiles.size() > 1 else null),
+			"things": StreetThingsBuilder.bake(StreetThings.of(district, kerbs, key)),
 			"rails": RailBuilder.bake(district.get("rail", {}), own, datum, district.get("routes", []), square)})
 	return {"tiles": out, "land": land, "kerbs": joined}
 

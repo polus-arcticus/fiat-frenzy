@@ -3,7 +3,7 @@
 class_name ItemIcon
 extends Control
 
-const INK := Color(0.16, 0.14, 0.2)
+const INK := Look.INK
 const RUST := Color(0.55, 0.32, 0.22)  # the old, scrap-built things (a camp's)
 
 var item := ""

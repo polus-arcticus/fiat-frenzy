@@ -4,43 +4,15 @@
 extends TestCase
 
 
-func _keys(n := 2) -> Array:
-	var a := Fixtures.tile_key()
-	var at := TileKey.parse(a)
-	return range(n).map(func(i): return TileKey.key(at.x + i, at.y))
-
-
-# The fixture tile's map, `by` metres over.
-func _moved(thing: Variant, by: Vector2, key := "") -> Variant:
-	if thing is Vector2:
-		return thing + by
-	if thing is PackedVector2Array:
-		return Transform2D(0.0, by) * (thing as PackedVector2Array)
-	if thing is Dictionary:
-		var out := {}
-		for k in thing:
-			out[k] = _moved(thing[k], by, str(k))
-		return out
-	if thing is Array:
-		if key in ["poly", "pts", "bounds"] and not thing.is_empty() and (thing[0] is float or thing[0] is int):
-			var flat: Array = thing.duplicate()
-			for i in range(0, flat.size() - 1, 2):
-				flat[i] += by.x
-				flat[i + 1] += by.y
-			return flat
-		return thing.map(func(v): return _moved(v, by, key))
-	return thing
-
-
 func _map(i: int) -> Dictionary:
-	var map: Dictionary = _moved(Fixtures.tile_district(), Vector2(TileKey.rect(Fixtures.tile_key()).size.x * i, 0.0))
+	var map: Dictionary = Fixtures.moved(Fixtures.tile_district(), Vector2(TileKey.rect(Fixtures.tile_key()).size.x * i, 0.0))
 	map.buildings = map.buildings.map(func(b): return b.merged({"id": int(b.id) + i * 100000000000}, true))  # (each its own)
 	return map
 
 
 # A raw route answer cut to tile `i` of a straight tram line through the middle of `n` tiles, with a stop in each.
 func _route(i: int, n: int, ref := "7") -> Dictionary:
-	var keys := _keys(n)
+	var keys := Fixtures.tile_keys(n)
 	var region := TileKey.region_of(keys[0])
 	var members: Array = []
 	var nodes: Array = []
@@ -65,7 +37,7 @@ func _route(i: int, n: int, ref := "7") -> Dictionary:
 
 # A landing on the first of `n` tiles, with the rest beside it, each with its part of the tram line.
 func _world(n: int, pending_from := 99) -> TileLanding:
-	var keys := _keys(n)
+	var keys := Fixtures.tile_keys(n)
 	var first := _map(0)
 	first["transit"] = _route(0, n)
 	var landing := TileLanding.new(keys[0], first, Fixtures.TILE_LAT, Fixtures.TILE_LON)
@@ -79,7 +51,7 @@ func _world(n: int, pending_from := 99) -> TileLanding:
 
 func test_the_hero_s_tile_and_those_round_it_run_in_full() -> void:
 	var landing := _world(4)
-	var keys := _keys(4)
+	var keys := Fixtures.tile_keys(4)
 	var w := landing.build()
 	w.add_player(landing.places[0].spawn)
 	w.begin_play()
@@ -98,7 +70,7 @@ func test_the_hero_s_tile_and_those_round_it_run_in_full() -> void:
 
 func test_a_tile_far_off_still_lives() -> void:
 	var landing := _world(4)
-	var keys := _keys(4)
+	var keys := Fixtures.tile_keys(4)
 	var w := landing.build()
 	Atom.grow(w, Fixtures.tent_city(w, keys[3]))
 	w.add_player(landing.places[0].spawn)
@@ -116,7 +88,7 @@ func test_a_tile_far_off_still_lives() -> void:
 
 func test_a_runner_fetches_from_over_the_border() -> void:
 	var landing := _world(2)
-	var keys := _keys(2)
+	var keys := Fixtures.tile_keys(2)
 	var w := landing.build()
 	var seam := TileKey.rect(keys[0]).end.x
 	var y := TileKey.rect(keys[0]).get_center().y
@@ -153,7 +125,7 @@ func test_a_runner_fetches_from_over_the_border() -> void:
 
 func test_walkers_know_the_walls_over_the_border() -> void:
 	var landing := _world(2)
-	var keys := _keys(2)
+	var keys := Fixtures.tile_keys(2)
 	var w := landing.build()
 	var seam := TileKey.rect(keys[1]).position.x
 	var near: Array = landing.places[1].district.buildings.filter(func(b): return b.poly[0] < seam + 40.0 and b.poly[0] > seam)
@@ -175,7 +147,7 @@ func test_one_line_is_made_from_every_tile_s_part_of_it() -> void:
 	var three := _world(3)
 	var lines := TileLines.of(three.places, RoadGraph.new())
 	var tram: Dictionary = lines[0]
-	var width := TileKey.rect(_keys()[0]).size.x
+	var width := TileKey.rect(Fixtures.tile_keys()[0]).size.x
 	check(lines.size() == 1 and tram.name == "Tram 7" and tram.kind == "tram" and tram.line.number == "7", "the map's tram, by its number")
 	check(tram.line.length > width * 2.5 and tram.line.stops.size() == 3, "three tiles: %.0f m of it, %d stops" % [tram.line.length, tram.line.stops.size()])
 	check(tram.line.stops.map(func(s): return s.name) == ["Stop 0", "Stop 1", "Stop 2"] or tram.line.stops.map(func(s): return s.name) == ["Stop 2", "Stop 1", "Stop 0"], "its stops by name, in order")

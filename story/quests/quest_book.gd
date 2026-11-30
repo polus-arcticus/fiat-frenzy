@@ -32,6 +32,12 @@ extends RefCounted
 
 const LETTER := "letter"
 const UPGRADE := "upgrade"
+## The checkpoints the game writes by itself the first time the story reaches them (a quest's `chapters` says when), in the order
+## of the story, by save slot. Each can be loaded again from the pause menu and the title's Load Game, to try a part again.
+const CHAPTERS := {
+	"chapter-letter": "Chapter 1: A letter for the bank",
+	"chapter-bank": "Chapter 2: The bank's gate",
+}
 ## Flags that are not set by anything: they stand for a condition.
 const DERIVED := {"met_sage": "sage met"}
 ## Who a talk rule can name: what the prompt calls them. A `group` is anyone with that look; the rest are one of the Cast.

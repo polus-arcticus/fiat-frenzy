@@ -45,7 +45,7 @@ func setup(d: Drone, w: World, number: int, status: String, open: bool) -> IdCar
 	var top := HBoxContainer.new()
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(top)
-	var name_l := Ui.label(top, d.label if d.label != "" else d.kind, 16)
+	var name_l := Ui.label(top, d.shown_name(), 16)
 	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var s: Array = STATUS.get(status, STATUS.out)
 	var dot := Ui.label(top, "● " + s[0], 12)

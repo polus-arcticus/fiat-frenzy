@@ -11,6 +11,13 @@ const FED := 0.8     # someone is "well fed" with hunger at least this high...
 const HUNGRY := 0.5  # ...after having been hungry (below this): it counts the first time one has had a proper meal
 ## The group whose meals are counted (the helicopter's bankers), and what the feed calls one of them.
 const GUESTS := "banker"
+## What a banker says (Chatter).
+const GUEST_VOICE := {
+	"near": ["Do you know who I am?", "Is this a hostile takeover?", "My helicopter..."],
+	"cash": ["Mine. Obviously."],
+	"gift": ["Acceptable."],
+	"invest": ["Pleasure doing business."],
+}
 
 var state := {}
 var flags := {}
@@ -23,6 +30,7 @@ var _w: World
 
 func _init(world: World) -> void:
 	_w = world
+	world.chatter.voices[GUESTS] = GUEST_VOICE
 
 
 ## The people of group `name`: everyone with that look.

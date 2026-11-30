@@ -23,7 +23,7 @@ func show_target(d: Drone, w: World) -> void:
 		_panel.visible = false
 		return
 	_panel.visible = true
-	title.text = "%s  ·  level %d" % [d.label if d.label != "" else d.kind, w.levels.shown(d)]
+	title.text = "%s  ·  level %d" % [d.shown_name(), w.levels.shown(d)]
 	for k in Drone.NEEDS:
 		bars[k].value = d.bars[k] * 100.0
 	(bars["money"] as LevelBar).level = Wealth.tiers(d.wallet) + 1  # a notch for every order of magnitude: $10, $100, $1,000...

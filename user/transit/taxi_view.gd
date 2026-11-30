@@ -21,7 +21,6 @@ var door_open := false
 var side := -1.0
 var kerb_toward := Vector3.INF  # where the hero is let out toward (a stand's sign): set by whoever drives the ride
 
-var _solid: StaticBody3D
 var _doors := {}  # side -> its panel
 var _tween: Tween
 
@@ -29,18 +28,8 @@ var _tween: Tween
 func setup(at: Vector2, yaw: float) -> TaxiView:
 	name = "Taxi"
 	place(at, yaw)
-	_solid = StaticBody3D.new()  # you cannot walk through it, and a bill fired at it stops
-	_solid.name = "Solid"
-	_solid.set_meta(CABIN, self)
-	_solid.collision_layer = 1
-	_solid.collision_mask = 0
-	add_child(_solid)
-	var shape := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = Vector3(WIDTH, 0.8, LENGTH)
-	shape.shape = box
-	shape.position = Vector3(0, 0.55, 0)
-	_solid.add_child(shape)
+	_make_solid()
+	_slab(Vector3(WIDTH, 0.8, LENGTH), Vector3(0, 0.55, 0))
 	_body()
 	_seats()
 	_roof()

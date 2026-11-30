@@ -1,5 +1,6 @@
 ## What people say. Each voice has three things to say when the player comes close, and one line each for
-## picking up loose money, being given money and being invested in. Data only: Chatter picks from it.
+## picking up loose money, being given money and being invested in. Data only: Chatter picks from it. These are the town's
+## voices; a story adds its own (Chatter.voices).
 class_name Lines
 extends RefCounted
 
@@ -27,28 +28,19 @@ const VOICES := {
 		"gift": ["For me? Really?"],
 		"invest": ["Investing in a runner?"],
 	},
-	"sage": {
-		"near": ["Mm. Yes. Quite.", "Have you ever counted a cloud?", "Mind the beetle on your shoulder. No, the other one."],
-		"cash": ["Ah. A coin on the ground: the oldest bank."],
-		"gift": ["Generous. Suspiciously so."],
-		"invest": ["A partner? I haven't had one since the shell."],
-	},
-	"banker": {
-		"near": ["Do you know who I am?", "Is this a hostile takeover?", "My helicopter..."],
-		"cash": ["Mine. Obviously."],
-		"gift": ["Acceptable."],
-		"invest": ["Pleasure doing business."],
-	},
 }
 
 
-## Which voice someone has: a banker looks like one, otherwise it goes with what they do.
-static func voice_of(d: Drone) -> String:
-	if d.look == "banker":
-		return "banker"
+## Which voice someone has: one of `more` (a story's) if it is named for how they look or what they are, otherwise it goes
+## with what they do.
+static func voice_of(d: Drone, more := {}) -> String:
+	for named in [d.look, d.kind]:
+		if more.has(named):
+			return named
 	return d.kind if VOICES.has(d.kind) else "person"
 
 
 ## The lines this person has for `event`.
-static func for_event(d: Drone, event: String) -> Array:
-	return VOICES[voice_of(d)][event]
+static func for_event(d: Drone, event: String, more := {}) -> Array:
+	var voice := voice_of(d, more)
+	return (more[voice] if more.has(voice) else VOICES[voice])[event]

@@ -29,8 +29,6 @@ var door_open := false
 var _body := BODY
 var _stripe := STRIPE
 var _sign := SIGN
-var _glass_material: StandardMaterial3D = null
-var _solid: StaticBody3D
 var _door_block: CollisionShape3D
 var _panels: Array[Node3D] = []
 var _tween: Tween
@@ -42,12 +40,7 @@ func setup(at: Vector2, yaw: float, livery := {}) -> BusView:
 	_stripe = livery.get("stripe", STRIPE)
 	_sign = livery.get("sign", SIGN)
 	place(at, yaw)
-	_solid = StaticBody3D.new()
-	_solid.name = "Solid"
-	_solid.set_meta(CABIN, self)  # (so a bill fired inside knows it has hit the vehicle)
-	_solid.collision_layer = 1
-	_solid.collision_mask = 0
-	add_child(_solid)
+	_make_solid()
 	_shell()
 	_seats()
 	_door()
@@ -130,41 +123,6 @@ func _exterior() -> void:
 	l.pixel_size = 0.004
 	l.no_depth_test = false
 	l.position = Vector3(0, 2.97, LENGTH * 0.5 + 0.05)
-
-
-## A box of the bus; `solid` also puts a matching box in the collision body. (Walls are drawn in several pieces and
-## collided as one slab: see _slab.)
-func _part(size: Vector3, at: Vector3, color: Color, solid := true) -> void:
-	Look.box(self, size, at, color)
-	if solid:
-		_slab(size, at)
-
-
-func _slab(size: Vector3, at: Vector3) -> CollisionShape3D:
-	var shape := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = size
-	shape.shape = box
-	shape.position = at
-	_solid.add_child(shape)
-	return shape
-
-
-## Window glass you can see through (a pale blue tint): the hero looks out of it at the town going by.
-func _glass(size: Vector3, at: Vector3) -> void:
-	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = size
-	mi.mesh = bm
-	if _glass_material == null:
-		_glass_material = StandardMaterial3D.new()
-		_glass_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_glass_material.albedo_color = Color(0.6, 0.75, 0.85, 0.22)
-		_glass_material.roughness = 0.15
-	mi.material_override = _glass_material
-	mi.position = at
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
 
 
 ## Slide the door open or shut. Returns the tween, so a caller can `await` it.

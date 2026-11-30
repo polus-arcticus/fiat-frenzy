@@ -3,8 +3,8 @@
 ##   npc/     what agents decide and do   (uses engine)
 ##   user/    the hero and the screens    (uses engine, npc)
 ##   story/   quests and the scripted cast (uses anything)
-## Presentation lives in a space's view/ or control/ folders, or in a file named for it (_view, _controller, ...); everything
-## else is model, and stays headless and rolls only the world's dice.
+## Presentation is what draws (a view/ folder, or a file named for it: _view, _screen, ...) and what runs the scene (a node in
+## a control/ folder or named _controller); everything else is model, and stays headless and rolls only the world's dice.
 extends TestCase
 
 const SPACES := ["engine", "npc", "user", "story"]  # in order: each may use the ones before it
@@ -12,8 +12,14 @@ const SPACES := ["engine", "npc", "user", "story"]  # in order: each may use the
 ## controller (the app: the hero's controls and screens, and the story's controllers and views). The only files allowed to name
 ## them all.
 const ROOTS := ["res://engine/world.gd", "res://user/control/game_controller.gd"]
-const PRESENTATION := ["_view.gd", "_controller.gd", "_rig.gd", "_model.gd", "_screen.gd", "_body.gd", "_projectile.gd", "crosshair.gd"]
-const PRESENTATION_DIRS := ["/view/", "/control/"]
+const VIEWS := ["_view.gd", "_rig.gd", "_model.gd", "_screen.gd", "_body.gd", "_projectile.gd", "crosshair.gd"]
+const VIEW_DIR := "/view/"
+## Controllers that are not nodes but put nodes up for whoever is one. (Any other such file is held to the models' rules.)
+const BUILDERS := ["res://user/control/off_thread.gd", "res://user/control/world_views.gd", "res://user/saves/launch_controller.gd",
+	"res://story/control/story_boot.gd", "res://story/control/story_views.gd"]
+## Controllers whose own dice change nothing the model keeps count of by them: the aim's spread, the camera's shake, the wait
+## before asking a busy map server again. (Every other controller uses the world's, so a game can be played again alike.)
+const OWN_DICE := ["res://user/gun/gun_controller.gd", "res://user/hero/player_controller.gd", "res://user/landing/retrying_fetch_controller.gd"]
 ## What a model must never touch: scene nodes, input, the tree, or the view layer.
 const FORBIDDEN := ["extends Node", "extends Control", "Input.", "get_tree()", "add_child(", "Camera3D", "MeshInstance3D", "StandardMaterial3D"]
 
@@ -28,14 +34,20 @@ func _files(dir: String) -> PackedStringArray:
 	return out
 
 
+func _is_view(path: String) -> bool:
+	return path.contains(VIEW_DIR) or VIEWS.any(func(suffix): return path.ends_with(suffix))
+
+
+func _is_controller(path: String) -> bool:
+	return path.ends_with("_controller.gd") or path.contains("/control/")
+
+
 func _is_presentation(path: String) -> bool:
-	for suffix in PRESENTATION:
-		if path.ends_with(suffix):
-			return true
-	for dir in PRESENTATION_DIRS:
-		if path.contains(dir):
-			return true
-	return false
+	if _is_view(path):
+		return true
+	if not _is_controller(path):
+		return false
+	return path in BUILDERS or ClassDB.is_parent_class((load(path) as Script).get_instance_base_type(), "Node")
 
 
 ## Every script in the four spaces.
@@ -72,12 +84,12 @@ func test_the_model_rolls_only_its_own_dice() -> void:
 	var bare := RegEx.create_from_string("(?<![\\w.])(randf|randi|randf_range|randi_range)\\(|\\.shuffle\\(\\)")
 	var offenders := []
 	for path in _all():
-		if _is_presentation(path):
+		if _is_view(path) or path in OWN_DICE:
 			continue
-		var m := bare.search(FileAccess.get_file_as_string(path))
+		var m := bare.search(_code(path))
 		if m != null:
 			offenders.append("%s: %s" % [path, m.get_string()])
-	check(offenders.is_empty(), "no model calls the global dice; it uses World.rng (or World.random() while seeding) %s" % str(offenders))
+	check(offenders.is_empty(), "no model or controller calls the global dice; it uses World.rng (or World.random() while seeding) %s" % str(offenders))
 
 
 func test_a_tile_seeds_the_same_way_whatever_was_built_before_it() -> void:
@@ -101,8 +113,9 @@ func test_a_tile_seeds_the_same_way_whatever_was_built_before_it() -> void:
 ## keeps itself going for days on an engine-only world is founders.* and tile_landing.it_keeps_itself_going.)
 func test_the_engine_runs_without_the_hero_or_the_story() -> void:
 	var w := World.new(false)
-	for field in ["gun", "commerce", "hero", "riding", "transit", "skating", "sage", "quests", "attention"]:
-		check(w.get(field) == null, "an engine-only world has no %s" % field)
+	var later := _later_systems(World.new()).filter(func(f): return f.space >= 2 and f.name != "cast")  # (the cast: the world holds it for the story)
+	var built: Array = later.filter(func(f): return w.get(f.name) != null).map(func(f): return f.name)
+	check(later.size() >= 10 and built.is_empty(), "an engine-only world has none of the hero's or the story's %d systems %s" % [later.size(), built])
 	var theirs := w._end_of_tick.filter(func(s): return not (s.get_script().resource_path.begins_with("res://engine/") or s.get_script().resource_path.begins_with("res://npc/")))
 	check(theirs.is_empty(), "and every system that takes a turn is the engine's or the people's (%s)" % [theirs.map(func(s): return s.get_script().resource_path)])
 	Fixtures.grown_atom(w)
@@ -175,22 +188,43 @@ func test_world_building_and_the_economy_keep_apart() -> void:
 	_report(found, CONCERN_DEBT, "world building and the economy")
 
 
-## Below the story, nothing reaches into the story's state on the world (its quests, its sage, its cast, the gold glow) by field:
-## the class rule above can't see `world.quests`. The roots may.
-const STORY_FIELDS_DEBT := [
-	"user/control/hud_presenter.gd",  # (reads world.quests.objective(): the Objectives stack should be handed in)
+## What the world `w` holds whose script is in a space: [{name (the field), space (its index in SPACES)}].
+func _later_systems(w: World) -> Array:
+	var out := []
+	for p in w.get_property_list():
+		if p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			var v: Variant = w.get(p.name)
+			if v is Object and v.get_script() != null:
+				out.append({"name": str(p.name), "space": SPACES.find(v.get_script().resource_path.trim_prefix("res://").get_slice("/", 0))})
+	return out
+
+
+## No space reaches into a later one's systems on the world by field: the class rule below can't see `world.quests`. The story's
+## are looked for after any dot; the others', after the world. The roots may.
+const WORLD_FIELDS_DEBT := [
+	"engine/systems/tile_summary.gd uses world.logistics",  # (a town in summary runs the people's errands and rules...
+	"engine/systems/tile_summary.gd uses world.needs",      # ...so it belongs with them, or they must be handed to it)
+	"engine/systems/tile_summary.gd uses world.rescue",
+	"user/control/hud_presenter.gd uses world.quests",      # (reads its objective: the Objectives stack should be handed in)
 ]
 
 
-func test_nothing_below_the_story_reads_the_storys_state() -> void:
-	var field := RegEx.create_from_string("\\.(quests|sage|cast|attention)\\b")
+func test_no_space_reads_a_later_ones_systems() -> void:
+	var later := _later_systems(World.new())
 	var found := []
 	for path in _all():
-		if path.begins_with("res://story/") or path in ROOTS:
+		if path in ROOTS:
 			continue
-		if field.search(_code(path)) != null:
-			found.append(path.trim_prefix("res://"))
-	_report(found, STORY_FIELDS_DEBT, "the story's state")
+		var mine := SPACES.find(path.trim_prefix("res://").get_slice("/", 0))
+		var code := _code(path)
+		for f in later:
+			if f.space <= mine:
+				continue
+			var before := "" if SPACES[f.space] == "story" else "\\b(?:_w|w|_world|world)"
+			if RegEx.create_from_string("%s\\.%s\\b" % [before, f.name]).search(code) != null:
+				found.append("%s uses world.%s" % [path.trim_prefix("res://"), f.name])
+	check(later.size() > 20, "looked at the world's systems (%d)" % later.size())
+	_report(found, WORLD_FIELDS_DEBT, "the later spaces' systems")
 
 
 ## Below the story, no place of the story's map by name or number: no OpenStreetMap ids, no Frankfurt names. (The new game's

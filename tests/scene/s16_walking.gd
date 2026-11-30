@@ -9,7 +9,7 @@ func run() -> void:
 	var sc: Scenario = game.scenario
 	var arrived := 0
 	var trips := 0
-	for spot in IntroController.BANKER_SPOTS:
+	for spot in Crash.BANKER_SPOTS:
 		for kind in ["lemonade_stand", "bakery"]:
 			var m: Machine = null
 			for candidate in w.machines:

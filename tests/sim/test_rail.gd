@@ -3,13 +3,8 @@
 extends TestCase
 
 
-func _f(fx: float, fy: float) -> Vector2:
-	var r := TileKey.rect(Fixtures.tile_key())
-	return r.position + r.size * Vector2(fx, fy)
-
-
 func _at(fx: float, fy: float) -> Dictionary:
-	var ll: Array = TileKey.lat_lon(_f(fx, fy), TileKey.region_of(Fixtures.tile_key()))
+	var ll: Array = TileKey.lat_lon(Fixtures.tile_point(fx, fy), TileKey.region_of(Fixtures.tile_key()))
 	return {"lat": ll[0], "lon": ll[1]}
 
 
@@ -53,7 +48,7 @@ func test_a_track_is_cut_to_the_tile_and_a_little_past_it() -> void:
 func test_stations_in_the_tile_are_kept() -> void:
 	var rail := OsmRail.tile(_answer(), Fixtures.tile_key())
 	check(rail.stops.size() == 1 and rail.stops[0].name == "Hauptbahnhof" and rail.stops[0].kind == "station", "the one in the tile, by its name")
-	check((rail.stops[0].at as Vector2).distance_to(_f(0.5, 0.4)) < 0.5, "where it stands")
+	check((rail.stops[0].at as Vector2).distance_to(Fixtures.tile_point(0.5, 0.4)) < 0.5, "where it stands")
 
 
 func test_the_district_carries_its_rail() -> void:
@@ -74,18 +69,7 @@ func _line(pieces: Array, kind := "rail") -> Dictionary:
 
 # A rider on foot of an east-west track (its rails at y -0.72 and 0.72), coming down at x -40.
 func _rider(rail: Dictionary) -> World:
-	var w := World.new()
-	w.add_player(Vector2(-40, 0.72), 0.0)
-	w.player.gear.add("skateboard", 1)
-	w.skating.kerbs = Kerbs.of({"roads": [], "buildings": [], "rail": rail})
-	w.skating.mount()
-	w.skating.speed = 8.0
-	w.skating.in_air = true
-	return w
-
-
-func _down(height := 0.4, heading := Vector2.RIGHT) -> Dictionary:
-	return {"height": height, "heading": heading, "falling": true}
+	return Fixtures.skater(Kerbs.of({"roads": [], "buildings": [], "rail": rail}), Vector2(-40, 0.72))
 
 
 func test_a_track_has_two_rails_to_grind_and_no_kerbs() -> void:
@@ -102,20 +86,20 @@ func test_a_track_has_two_rails_to_grind_and_no_kerbs() -> void:
 func test_coming_down_on_a_rail_catches_it() -> void:
 	var rail := _line([[Vector2(-60, 0), Vector2(60, 0)]])
 	var w := _rider(rail)
-	var out := w.skating.step(0.016, _down(), false, Vector2(-40, 0.72))
+	var out := w.skating.step(0.016, Fixtures.coming_down(), false, Vector2(-40, 0.72))
 	check(out.grind and w.skating.grind_kind == "rail" and w.skating.last_trick == "Rail grind", "the board locks onto the rail")
 	check(absf(float(out.grind_top) - OsmRail.HEAD) < 0.001 and absf(absf((out.grind_at as Vector2).y) - 0.7175) < 0.01, "up on its head, on its line")
-	check(not _rider(rail).skating.step(0.016, _down(), false, Vector2(-40, 0.0)).grind, "not between the rails")
-	check(not _rider(rail).skating.step(0.016, _down(1.2), false, Vector2(-40, 0.72)).grind, "not from high above it")
-	check(not _rider(rail).skating.step(0.016, _down(0.05), false, Vector2(-40, 0.72)).grind, "not from under its top (it is a rail, not the ground)")
-	check(not _rider(rail).skating.step(0.016, _down(0.4, Vector2.DOWN), false, Vector2(-40, 0.72)).grind, "not across it")
+	check(not _rider(rail).skating.step(0.016, Fixtures.coming_down(), false, Vector2(-40, 0.0)).grind, "not between the rails")
+	check(not _rider(rail).skating.step(0.016, Fixtures.coming_down(1.2), false, Vector2(-40, 0.72)).grind, "not from high above it")
+	check(not _rider(rail).skating.step(0.016, Fixtures.coming_down(0.05), false, Vector2(-40, 0.72)).grind, "not from under its top (it is a rail, not the ground)")
+	check(not _rider(rail).skating.step(0.016, Fixtures.coming_down(0.4, Vector2.DOWN), false, Vector2(-40, 0.72)).grind, "not across it")
 
 
 func test_a_rail_grind_pays_and_the_money_is_beside_the_track() -> void:
 	var w := _rider(_line([[Vector2(-60, 0), Vector2(60, 0)]]))
 	w.skating.speed = Skating.TOP_SPEED
 	var printed := w.ledger.printed
-	w.skating.step(0.016, _down(), false, Vector2(-50, 0.72))
+	w.skating.step(0.016, Fixtures.coming_down(), false, Vector2(-50, 0.72))
 	var out := {"grind": true}
 	var steps := 0
 	while out.grind and steps < 3000:
@@ -130,7 +114,7 @@ func test_a_rail_grind_pays_and_the_money_is_beside_the_track() -> void:
 func test_a_rail_carries_on_into_the_next_piece_of_track() -> void:
 	var w := _rider(_line([[Vector2(-60, 0), Vector2(0, 0)], [Vector2(0, 0), Vector2(60, 0)]]))
 	w.skating.speed = Skating.TOP_SPEED
-	w.skating.step(0.016, _down(), false, Vector2(-8, 0.72))
+	w.skating.step(0.016, Fixtures.coming_down(), false, Vector2(-8, 0.72))
 	var farthest := -INF
 	var out := {"grind": true}
 	var steps := 0
@@ -151,7 +135,7 @@ func test_a_bed_is_laid_under_the_steel() -> void:
 	for p in buf.v:
 		heights[snappedf(p.y, 0.001)] = true
 	check(heights.has(RailBuilder.BED_AT) and heights.has(RailBuilder.SLEEPER_AT) and heights.has(RailBuilder.STEEL_AT), "ballast, sleepers and steel, each at its own height")
-	var tram := {"tracks": [{"id": 4, "kind": "tram", "pts": PackedVector2Array([_f(0.2, 0.9), _f(0.4, 0.9)])}], "stops": []}
+	var tram := {"tracks": [{"id": 4, "kind": "tram", "pts": PackedVector2Array([Fixtures.tile_point(0.2, 0.9), Fixtures.tile_point(0.4, 0.9)])}], "stops": []}
 	var steel := RailBuilder.bake(tram).rails as CityBuilder.Buf
 	check(steel.i.size() > 0 and steel.i.size() < 100 and not steel.c.has(RailBuilder.BALLAST) and not steel.c.has(RailBuilder.SLEEPER), "a tram's is two steel lines and no bed")
 	check(JSON.stringify(RailBuilder.bake(rail).rails.v) == JSON.stringify(baked.rails.v), "the same rails always give the same mesh")

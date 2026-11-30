@@ -13,10 +13,7 @@ func _run() -> void:
 	var sc: Scenario = game.scenario
 	w.player.make_needless()
 	w.clock.time = 0.35 * Clock.DAY_SECONDS  # (by day)
-	var waited := 0
-	while (game.dressing == null or game.dressing.node == null) and waited < 600:
-		await process_frame
-		waited += 1
+	await _wait_for_dressing()
 	_stand(sc.ecb_stop.at, sc.ecb_market.pos, 1.6)  # (the hero's coming wakes the zone)
 	game.advance(1.0)
 	for pair in [[sc.ecb_market, ["scrap_camp", "runner", "bakery"]], [sc.farm_market, ["farmer", "runner", "lemonade_stand"]], [sc.harbour_market, ["scrap_camp", "runner", "bakery"]]]:

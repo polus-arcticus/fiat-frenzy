@@ -188,9 +188,7 @@ func test_a_town_in_summary_works_its_fields() -> void:
 	var farmer: Drone = s[1]
 	var m: Machine = s[2]
 	farmer.needless = false
-	w.add_person(Vector2(9000, 0)).make_needless()
-	w.build_zone = "elsewhere"
-	w.zones.active = ["elsewhere"] as Array[String]
+	Fixtures.hero_elsewhere(w)
 	farmer.bars = Fixtures.bars(1.0, 1.0, 1.0)
 	for i in int(Crops.seconds("grain") * 1.2):
 		farmer.bars = Fixtures.bars(1.0, 1.0, 1.0)  # (fed: this is about the work)

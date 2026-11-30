@@ -21,7 +21,7 @@ const LAMP_NEAR := 14.0      # a mapped lamp this near takes the place of one pu
 const STOP_IN := 1.4         # a bus stop's shelter, in from the kerb
 const SIGN_IN := 0.4
 const MARKED := ["zebra", "marked", "uncontrolled", "traffic_signals"]  # crossings painted on the road
-## The story's map says nothing of lamps: its streets of these kinds are lit.
+## Where a district's map says nothing of lamps (its `lamps_unmapped`), its streets of these kinds are lit.
 const LIT_KINDS := ["primary", "secondary", "tertiary", "residential", "pedestrian", "living_street"]
 ## How near a road is looked for (further than any is wide): the cells the roads and lamps are sorted into, so that placing
 ## a thing looks only at what is round it, however big the map.
@@ -124,9 +124,9 @@ static func of(district: Dictionary, kerbs: Kerbs, tile_key := "") -> Dictionary
 				if p.kind == "lamp":
 					_add_lamp(lamps, spot)
 	# lamps along the lit streets, where the map hasn't put its own
-	var story := tile_key == ""
+	var unmapped: bool = district.get("lamps_unmapped", false)  # (a map that says nothing of lamps: its streets are lit by kind)
 	for r in district.get("roads", []):
-		if not (r.get("lit", false) or (story and str(r.get("class", "")) in LIT_KINDS)):
+		if not (r.get("lit", false) or (unmapped and str(r.get("class", "")) in LIT_KINDS)):
 			continue
 		var pts := MapSites.pts(r.pts)
 		var half := float(r.w) * 0.5

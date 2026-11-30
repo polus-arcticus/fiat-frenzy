@@ -92,7 +92,7 @@ func can_board() -> bool:
 ## The ride the hero could take now (a ride's id), or "": one whose conditions hold, its vehicle standing, at its door. Not
 ## while out cold or on the bike.
 func boardable() -> String:
-	if riding or not world.hero.is_on_foot() or world.player.unconscious() or not player.controls_enabled:
+	if not rides.can_board():
 		return ""
 	for row in QuestBook.rows("rides"):
 		if not world.quests.all(row.when):

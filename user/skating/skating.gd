@@ -70,7 +70,6 @@ var rough := false           # rolling on cobbles (ROUGH)
 var bailing := false
 var bail_left := 0.0         # seconds till you're up again
 var bails := 0
-var kerbs: Kerbs             # the kerbs to grind (the game sets them; none, no grinding)
 var grinding := false
 var grinds := 0
 var grind_metres := 0.0      # how far the grind under way has gone
@@ -166,7 +165,7 @@ func step(dt: float, input: Dictionary, grounded: bool, at: Vector2) -> Dictiona
 		return _grind(0.0, {})
 	_since_kick += dt
 	var rolling := grounded and not in_air
-	rough = rolling and input.get("rough", false)
+	rough = rolling and _w.kerbs != null and _w.kerbs.rough_at(at)
 	if rough and speed > top_speed():  # onto cobbles going fast: they shake it out of you
 		speed = maxf(top_speed(), speed - ROUGH_DRAG * dt)
 	var pull := 0.0  # gravity's pull along the heading (positive: the way the board faces), on the ground only
@@ -244,12 +243,12 @@ func _glide(dt: float, pull: float, coasting: bool) -> float:
 
 ## Coming down at `at`, `height` above the street, facing `heading`: is there a kerb line to catch? If so, the grind begins.
 func _catch(at: Vector2, height: float, heading: Vector2) -> bool:
-	if kerbs == null or speed < GRIND_MIN_SPEED or heading == Vector2.ZERO:
+	if _w.kerbs == null or speed < GRIND_MIN_SPEED or heading == Vector2.ZERO:
 		return false
 	var best := -1
 	var best_d := INF
-	for i in kerbs.grind_near(at, GRIND_REACH):
-		var e: Dictionary = kerbs.grindable[i]
+	for i in _w.kerbs.grind_near(at, GRIND_REACH):
+		var e: Dictionary = _w.kerbs.grindable[i]
 		var above := height - float(e.top)  # (a kerb's top, a rail's: each its own height)
 		if above < -0.05 or above > GRIND_ABOVE:
 			continue
@@ -262,7 +261,7 @@ func _catch(at: Vector2, height: float, heading: Vector2) -> bool:
 			best = i
 	if best < 0:
 		return false
-	var e: Dictionary = kerbs.grindable[best]
+	var e: Dictionary = _w.kerbs.grindable[best]
 	_edge = best
 	_dir = 1.0 if (e.b - e.a).dot(heading) >= 0.0 else -1.0
 	_along = (Geometry2D.get_closest_point_to_segment(at, e.a, e.b) - e.a).length()
@@ -281,7 +280,7 @@ func _catch(at: Vector2, height: float, heading: Vector2) -> bool:
 # A step along the kerb line: slower for the edge's drag, a bill every GRIND_EVERY metres, onto the next line where this one
 # ends, and off with a jump or when it has run out (of kerb or speed).
 func _grind(dt: float, input: Dictionary) -> Dictionary:
-	var e: Dictionary = kerbs.grindable[_edge]
+	var e: Dictionary = _w.kerbs.grindable[_edge]
 	var out := {"speed": speed, "turn": 0.0, "jump": 0.0, "flip": false, "grind": true}
 	if input.get("jump_pressed", false):
 		return _off(out, OLLIE_MIN)
@@ -300,7 +299,7 @@ func _grind(dt: float, input: Dictionary) -> Dictionary:
 		var next := _linked(end, (e.b - e.a).normalized() * _dir)
 		if next < 0:
 			return _off(out, 0.0)
-		var n: Dictionary = kerbs.grindable[next]
+		var n: Dictionary = _w.kerbs.grindable[next]
 		_edge = next
 		_dir = 1.0 if n.a.distance_to(end) <= n.b.distance_to(end) else -1.0
 		_along = 0.0 if _dir > 0.0 else (n.b - n.a).length()
@@ -330,11 +329,11 @@ func _strew_behind(e: Dictionary, length: float) -> void:
 
 # The kerb line that carries on from `end`, going `heading` (-1 if none).
 func _linked(end: Vector2, heading: Vector2) -> int:
-	for i in kerbs.grind_near(end, GRIND_LINK):
+	for i in _w.kerbs.grind_near(end, GRIND_LINK):
 		if i == _edge:
 			continue
-		var n: Dictionary = kerbs.grindable[i]
-		if absf(float(n.top) - float(kerbs.grindable[_edge].top)) > 0.05:
+		var n: Dictionary = _w.kerbs.grindable[i]
+		if absf(float(n.top) - float(_w.kerbs.grindable[_edge].top)) > 0.05:
 			continue  # (a rail does not carry on into a kerb: the board is at another height)
 		var near_a: bool = n.a.distance_to(end) <= n.b.distance_to(end)
 		if minf(n.a.distance_to(end), n.b.distance_to(end)) > GRIND_LINK:

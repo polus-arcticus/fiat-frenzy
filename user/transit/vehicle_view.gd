@@ -12,6 +12,60 @@ var _loop: SimLoop = null
 ## story's flat Frankfurt, and stays at 0.)
 var on_ground := false
 
+var _solid: StaticBody3D = null  # what of it can't be walked or fired through (_make_solid)
+var _glass_material: StandardMaterial3D = null
+
+
+# ---------------------------------------------------------------- building a body from boxes
+
+## The body's collision, to be filled with `_slab`s: nobody walks through it, and a bill fired at it knows it has hit the
+## vehicle.
+func _make_solid() -> void:
+	_solid = StaticBody3D.new()
+	_solid.name = "Solid"
+	_solid.set_meta(CABIN, self)
+	_solid.collision_layer = 1
+	_solid.collision_mask = 0
+	add_child(_solid)
+
+
+## A box of the body; `solid` also puts a matching box in the collision body. (Walls are drawn in several pieces and collided
+## as one slab: see `_slab`.)
+func _part(size: Vector3, at: Vector3, color: Color, solid := true) -> void:
+	Look.box(self, size, at, color)
+	if solid:
+		_slab(size, at)
+
+
+func _slab(size: Vector3, at: Vector3) -> CollisionShape3D:
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	shape.position = at
+	_solid.add_child(shape)
+	return shape
+
+
+## Window glass you can see through (a pale blue tint): the hero looks out of it at the town going by.
+func _glass(size: Vector3, at: Vector3) -> void:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	if _glass_material == null:
+		_glass_material = StandardMaterial3D.new()
+		_glass_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_glass_material.albedo_color = Color(0.6, 0.75, 0.85, 0.22)
+		_glass_material.roughness = 0.15
+	mi.material_override = _glass_material
+	mi.position = at
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+
+# ---------------------------------------------------------------- following the model
+
 
 func place(at: Vector2, yaw: float) -> void:
 	position = Vector3(at.x, Ground.land(at) if on_ground else 0.0, at.y)
