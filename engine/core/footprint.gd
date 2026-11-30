@@ -67,7 +67,7 @@ func _init(at: Vector2, front: Vector2) -> void:
 	_front = front
 
 
-## The footprint of a stand, tent, food bank or the like from its shape in Catalog (MachineDef.footprint).
+## The footprint of a stand, tent city or the like from its shape in Catalog (MachineDef.footprint).
 static func of(kind: String, at: Vector2, front: Vector2) -> Footprint:
 	var f := Footprint.new(at, front)
 	var shape: Dictionary = Catalog.footprint_of(kind)

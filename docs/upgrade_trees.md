@@ -17,7 +17,7 @@ One curve for every trade (`Ladder.price`): **level 2 $50, level 3 $500, level 4
 | Drinks | Lemonade stand: lemonade (water, leftovers) | Coffee stop | 30 scrap | coffee (fills more) | water, leftovers, grain | 2 plots of grain |
 | Clothing | Thrift stall: old coats (scrap) | Clothing shop | 20 scrap, 4 cotton | coat (insulation 0.6) | scrap, cotton | cotton to be level 2; 1 plot to make coats |
 | Salvage | Homeless camp: old skateboards (scrap) | Bike camp | 20 scrap | old bike ($60) | scrap | |
-| Lodging | Tent city: tents and barrel fires | Hostel | 320 scrap | twice the tents, warmer | | |
+| Lodging | Tent city: tents, barrel fires, camp kits | Hostel | 320 scrap | twice the tents, warmer | | |
 | Haulage | Cart runner: 1.9 m/s, holds 16 | Bike courier | 1 old bike (bought, $60) | 4.5 m/s, holds 40, bins to 350 m | | a camp that can make bikes |
 | Farming | Farm: wheat or cotton, worked by hand | Mechanised farm | 60 scrap | a tractor: field work 4 times as fast | | |
 
@@ -31,7 +31,7 @@ coats).
 
 ## What the sims say
 
-`tools/epoch.gd` runs the standard cluster (`docs/balance.md` has the numbers):
+`tools/epoch.gd` runs a grown atom for a long time (`docs/balance.md` has the numbers):
 - **Nobody levels on takings.** With the bottle depot, everyone is kept at about the line where they stop collecting ($25),
   under the $60 a level 2 takes to start. Levels are the hero's money.
 - **The bins are everyone's ceiling.** Level 1 is made of what the bins give; levels above make more and need more coming in:
@@ -66,4 +66,4 @@ Each should add a choice, ask for more kinds of material than the last, and perh
   construction firm → developer), so levelling keeps money in the town. Storefronts in the buildings come with it.
 - **Groceries.** A corner shop → supermarket → **mall complex**.
 - **A block level.** Once every trade in a block is high enough the block itself could step up: street market → shopping arcade →
-  mall, and neighbouring blocks merge into a district.
+  mall, and neighbouring blocks join into a district.

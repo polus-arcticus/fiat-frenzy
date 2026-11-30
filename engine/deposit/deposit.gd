@@ -4,8 +4,7 @@
 ## money, counted in Ledger.printed and Ledger.issued, so total_money == ledger.printed holds.
 ##
 ## So the town's new money is bounded by how fast its recycling bins fill (WasteBin.KINDS.recycling) times DEPOSIT, and it goes
-## only to who walks for it, when they need it. It replaced the welfare office's fountain, which gave a few dollars at random to
-## whoever was poorest (2026-11-23).
+## only to who walks for it, when they need it.
 class_name Deposit
 extends RefCounted
 

@@ -1,4 +1,4 @@
-## A vehicle the hero can ride: the bus, the bank's golf cart, a train, a tram. It waits at a stop and, when the hero is aboard,
+## A vehicle the hero can ride: a bus, the bank's golf cart, a train, a tram, a taxi. It waits at a stop and, when the hero is aboard,
 ## drives itself along a smooth path (DrivePath) to where it is going. It has no money and no needs. Transit is the system that
 ## runs it; this is its state.
 ##

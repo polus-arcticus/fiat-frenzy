@@ -21,7 +21,7 @@ var world: World
 ## Where the game begins (see Landing). Set before the scene is added (tests, tools) or chosen on the title screen (Launch);
 ## the story's Frankfurt otherwise.
 var landing: Landing
-var scenario: Scenario  # the landing, when it is the story's (else null: no cast, quests, bus or opening crash)
+var scenario: Scenario  # the landing, when it is the story's (else null: no cast, quests, story rides or opening crash)
 var city: Node3D
 var sky: DayNight
 var player: PlayerController
@@ -308,7 +308,7 @@ func _build_screens() -> void:
 	add_child(map_screen)
 	screens.register(map_screen)
 	map_screen.opened.connect(func(): hud.show_prompt(""))
-	# On the bus the hero's controls are off for the ride: the stack gives them back whenever a screen closes, so take them
+	# In a vehicle the hero's controls are off for the ride: the stack gives them back whenever a screen closes, so take them
 	# off again (it is connected after the stack's own handler, so it runs after it).
 	map_screen.closed.connect(func():
 		if player.is_seated():
@@ -433,7 +433,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			gun.cycle_mode(1)
 	elif e.is_action_pressed("map"):
-		var may_look := player.controls_enabled or player.is_seated()  # (the map can be watched from a seat on the bus)
+		var may_look := player.controls_enabled or player.is_seated()  # (the map can be watched from a seat in a vehicle)
 		if may_look and world.player.care == "" and not inventory.visible and not dialogue.visible and not map_screen.visible:
 			map_screen.open()
 			get_viewport().set_input_as_handled()

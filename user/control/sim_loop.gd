@@ -1,5 +1,5 @@
 ## Drives the model from the game's clock: turns frame time into fixed sim steps, at a chosen speed, and can be
-## held still by anything that needs the world to wait (the intro, a conversation, the bus ride).
+## held still by anything that needs the world to wait (the intro, a conversation, a screen).
 ##
 ## Holds are named, not a single on/off flag, so two things that pause at once cannot un-pause each other: the
 ## sim runs only when nothing is holding it. Each holder releases its own hold, and nobody has to remember what

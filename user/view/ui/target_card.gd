@@ -1,5 +1,5 @@
 ## VIEW (HUD part). The card for whoever the crosshair is on: their money and survival bars, their reputation (with you) in points, and what they run
-## (a stand's price, stock, worth and your stake; a runner's cart; the food bank's shelves).
+## (a stand's price, stock, worth and your stake; a runner's cart).
 class_name TargetCard
 extends RefCounted
 

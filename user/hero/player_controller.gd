@@ -20,8 +20,8 @@ const BUMP_MIN := 1.0     # the slowest a board is going to be bumped by somethi
 const STEP_UP := 0.2     # the highest ledge walked (or ridden) straight up onto: a kerb (Kerbs.HEIGHT), not a wall
 
 var controls_enabled := true
-## The view in use now, and the one the player has asked for (it is first person whatever they ask while sitting on the
-## bus or being moved by a script).
+## The view in use now, and the one the player has asked for (it is first person whatever they ask while sitting in a
+## vehicle or being moved by a script).
 var third_person := false
 var wanted_third_person := false
 var body: HeroBody
@@ -39,9 +39,9 @@ var _pitch := 0.0
 var _bob_t := 0.0
 var _shake := 0.0
 var _riding := false
-## Moved by a script (getting on the bus), not by the keys: no walking, no gravity, no collisions.
+## Moved by a script (getting on a vehicle), not by the keys: no walking, no gravity, no collisions.
 var scripted := false
-var _seat: Node3D = null   # sitting in something that moves (the bus): where, in its own frame
+var _seat: Node3D = null   # sitting in something that moves (a vehicle): where, in its own frame
 var _seat_local := Vector3.ZERO
 var _seat_yaw := 0.0
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
@@ -92,10 +92,10 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e.is_action_pressed("view") and controls_enabled:
 		set_third_person(not wanted_third_person)
 	elif e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and (controls_enabled or _seat != null):
-		look(-e.relative.x * mouse_sensitivity, -e.relative.y * mouse_sensitivity)  # (you can look round a moving bus)
+		look(-e.relative.x * mouse_sensitivity, -e.relative.y * mouse_sensitivity)  # (you can look round a moving vehicle)
 
 
-## Choose first or third person. (Takes effect at once, unless the hero is on the bus or moved by a script.)
+## Choose first or third person. (Takes effect at once, unless the hero is in a vehicle or moved by a script.)
 func set_third_person(on: bool) -> void:
 	wanted_third_person = on
 	_apply_view(0.0)

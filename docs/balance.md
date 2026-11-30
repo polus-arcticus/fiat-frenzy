@@ -1,7 +1,7 @@
 # Balance: what was measured
 
-Every number here comes from a bench in `tools/`, run headless. The rules are in `docs/ENGINE.md`. When a rule, the atom or the
-cluster changes, run the bench again and update the table.
+Every number here comes from a bench in `tools/`, run headless. The rules are in `docs/ENGINE.md`. When a rule or the atom
+changes, run the bench again and update the table.
 
 **The target (the user's, for every atom left alone after one funding):** an expected value of zero collapses, and no real
 capital formed for at least a month.
@@ -10,12 +10,20 @@ capital formed for at least a month.
 
 | tool | what it runs | how long |
 |---|---|---|
-| `tools/probe_atomic.gd -- [days=60] [founders=N] [full]` | an atom grown through its founders, funded once; who collapses, what is built, everyone's money | seconds (summary), minutes (full) |
-| `tools/probe_camp.gd -- camp=0\|1 atoms=8` | 8 atoms for 60 days in summary, with or without a park camp | about 2 min |
-| `tools/bench_economy.gd -- [summary] [nodeposit] [gift] [<days>]` | the standard cluster as found, funded once; a row a day, with who collapsed and why | 30 days: about 3 min in full detail |
-| `tools/epoch.gd -- [days=365] [every=10] [dt=1] [full] [csv=<path>] [noup] [nofund] [tents=N]` | the cluster for a long time: levels, owners' money, the books | a year in about 12 s (summary) |
+| `tools/probe_camp.gd -- [atoms=8] [days=60] [camp=0\|1] [founders=N] [full]` | atoms grown through their founders and funded once, with or without a park camp, over many dice; collapses, sales, everyone's money | seconds to minutes |
+| `tools/epoch.gd -- [days=365] [every=10] [dt=1] [full] [csv=<path>] [noup] [nofund] [tents=N]` | one grown atom for a long time: levels, owners' money, the books | a year in about 12 s (summary) |
 | `tools/bench_zones.gd` | many towns, as one zone or a zone each, for the cost of a tick | seconds |
+| `tools/bench_hills.gd -- [key=…] [crowd=200] [minutes=60]` | what hills cost a tick | a minute |
 | `tools/make_tile.gd -- lat=… lon=… [days=N]` | a tile from anywhere, its atom put down and run | a minute |
+
+**Older entries below** speak of the *standard cluster* (an atom with a second runner, more organics and the Red Cross van's
+stop) and of `bench_economy` and `probe_atomic`. All were taken out on 2026-11-30: the atom is the one town measured now, with
+`probe_camp` and `epoch`. Their numbers stay as history.
+
+## 2026-11-30: after the clean-up
+
+The funded atom: **0 collapses** in 120 days (`epoch`), $292 printed ($200 from the hero, $92 of bottle deposits), nothing
+levelled. On each of 11 cached tiles, funded once and run 10 days in full detail at 0.1 s: **0 collapses** on every one.
 
 ## 2026-11-28: levels bought with money and materials
 
@@ -79,20 +87,21 @@ The money:
   $2.60 to $20. Now a tenth of the shelf left over brings it down.
 
 The people:
-- **The town is its founders.** Residents with no trade outgrow the producers: six drifters beside the founders were 100+
-  collapses a season, and the cluster has none (`Cluster.DRIFTERS`). Growth must bring producers.
+- **The town is its founders.** Residents with no trade outgrow the producers: six of them beside the founders were 100+
+  collapses a season. Growth must bring producers (every worker a tent brings has a trade).
 - **Owners eat from their own shelf** (`Needs._own_shelf`): the lemonade seller collapsed of thirst with money in hand.
 - **Nobody sets off on a trip they won't last** (`Needs.would_last`): runners went down on the way back from far bins.
-- **The recycling is near** (`SiteFinder.BOTTLE_WALK`, 90 m on foot: people walk there for their next meal); the runners' bins may
-  be up to 220 m off (`RECYCLE_WALK`: they wheel them).
+- **The recycling is near:** it stands in the atom's own station, since people walk there for their next meal; the runners,
+  who wheel their loads, are the ones who go further (litter and rounds).
 - **Beds and posts keep clear of walls, and a tent is left by its door** (`Residence.bed_pos`, `Footprint.door`): whoever woke in a
   wall's margin couldn't plan a way out and starved in place.
 
 The goods:
-- **Every garbage pile in a zone shares one bin's rate** (`Lodging._share`): the thrift stall's and the camp's piles at a full rate
+- **A town's own garbage bins share one bin's rate** (`Lodging._share`): the thrift stall's and the camp's piles at a full rate
   each had the hostel built of scrap by day 14. A park camp has no pile of its own for the same reason.
 - **The hostel takes 320 scrap** (about 35 days of a garbage bin, with the tent keeper's wares taking some), after its $50.
-- **The cluster's organics are 1.2 bins' worth** (`Cluster.ORGANICS`): one bin starved a block, 1.5 left every stall at its floor.
+- **The organics set the food supply** (the old cluster's two bins shared 1.2 bins' worth): one bin starved a block, 1.5
+  left every stall at its floor.
 
 ## Cost of a tick (`tools/bench_zones.gd`, 2026-11-27)
 

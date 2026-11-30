@@ -69,8 +69,9 @@ User space: the hero's controls, screens and vehicles. The engine's rules are in
 
 New Game opens the landing picker, as in Planet Crafter.
 - **Frankfurt · Bahnhofsviertel**: the story.
-- **Anywhere on Earth**: a tile of your own, its streets from OpenStreetMap, the atom on it (a tent city, a market, a first
-  aid post), no story yet. The hero starts on the street nearest the point chosen, facing the way to the market.
+- **Anywhere on Earth**: a tile of your own, its streets from OpenStreetMap and an atom on one of them (a tent city and its
+  keeper, its bins and a fire: the rest of the town comes as you put up tents), no story. The hero starts on the street by the
+  point chosen, facing the market.
 - **The planet:**
   - drag it to turn it, scroll to zoom, and click to choose (or type "lat, lon");
   - it is a globe, or with **Flat map** an azimuthal equidistant map over the north pole (`PlanetProjection`; both drawn by
@@ -101,20 +102,16 @@ New Game opens the landing picker, as in Planet Crafter.
     recycling containers, organics bins, drinking fountains, and hedges, walls and fences (hedges and walls are solid). Each kind is one small model, instanced
     (`StreetThingsBuilder`: 18 to 90 triangles each; about 7,000 for a whole tile). At night the lamps glow and throw a soft
     pool of light (group `night_lights`, switched by `DayNight`).
-  - **The town's bins are the map's** (`SiteFinder.bins`): what the town runs on gathers in its real bins near the market, up
-    to 3 of each kind, sharing the one bin's rate. The waste baskets give the scrap and the organics bins the leftovers (within
-    220 m on foot: the runners wheel them on carts), the drinking fountains the water, and the recycling containers the bottles
-    (within 90 m: people walk there for their next meal). A kind with none near enough is the atom's own, in its station by
-    the market. On the map's bins you see what has gathered in front of each: scrap and an old bike, bottles, leftovers.
-- **Parks** (the map's green, `World.parks`) are where the homeless camps go:
-  - **A camp at landing:** the park nearest the market gets one, at most 90 m from it on foot (`SiteFinder.camp`; a park
-    further round gets none: its people would spend their day on the road). The same spot for everyone. It has its own
-    barrel fire, and its keeper lives by it. It shares the market's garbage bin.
+  - **Bins:** the town has its own station by the market (garbage, recycling, organics and a fountain), and the whole tile
+    is littered with more (`MapLitter`: at the map's bins, and at least one point a block), each giving a little. On a bin you
+    see what has gathered in front of it: scrap and an old bike, bottles, leftovers. A runner with a better rig reaches more of
+    them.
+- **Parks** (the map's green, `World.parks`):
   - **Camps of your own:** the tent keeper makes **camp kits** ($20, of scrap). Put one down in a park (only in a park) and
     a newcomer comes to keep it, by its own fire (`Camp.found`).
   - **The night wind:** after dark a park has no walls to cut it: your warmth lasts 60% as long there (`Cold.PARK_NIGHT`),
     unless you're by a fire. The feed says so as you come in. (Only you: the street's people keep their own cold.)
-- **The story's Frankfurt has its land too** (`Scenario.load_district`): its water (the Main, solid), parks and trees, and street
+- **The story's Frankfurt has its land too** (`StoryGround.load_district`): its water (the Main, solid), parks and trees, and street
   furniture, from one Overpass answer kept in `data/raw/story_land.json` (`tools/story_land.gd` fetches it again), brought into
   the story map's own metres (`MapFrame`).
 - **The dressing comes in after you land** (`DressingController`): a tile's parks, pitches, woods and trees
@@ -127,8 +124,8 @@ New Game opens the landing picker, as in Planet Crafter.
 - **Trading** (E at a stand, `user/view/ui/inventory_screen.gd`). The bag is on the left; the stand's stock and what it wants are on
   the right. Right-click to buy, or to eat and drink. It is paid from the hero's cash.
 - **The tent city** opens on the same trading screen as any stand:
-  - **For sale:** its keeper's tents ($15) and barrel fires ($5), made from scrap; right-click to buy one into the bag. Sold out,
-    they show greyed.
+  - **For sale:** its keeper's tents ($15), barrel fires ($5) and camp kits ($20), made from scrap; right-click to buy one
+    into the bag. Sold out, they show greyed.
   - **Wants:** scrap, for the wares and, once its keeper has paid for level 2, for the hostel.
   - **A third panel, "Who lives here"** (`user/view/ui/tent_panel.gd`): a slot for every tent it may have at its level, all
     in sight at once (eight; sixteen as a hostel):
@@ -182,8 +179,8 @@ One at a time, a line in the corner, with the beacon on where to go:
 | 12 | invest again |
 | 13 | grow the town (stays) |
 
-They are read off the world, so a loaded save is where it was left. The story's tutorial is built on the same list
-(`user/control/goals.gd`).
+They are read off the world, so a loaded save is where it was left. The story's tutorial is built the same way
+(`user/control/town_goals.gd`).
 
 ## Farms
 
@@ -205,7 +202,8 @@ They are read off the world, so a loaded save is where it was left. The story's 
 (V) hangs a camera 3.4 m behind on a spring arm. The hero's skin is one nobody else wears.
 
 When a bar reaches 0 the hero collapses. The ambulance takes them to the medical tent, and they wake at 95% but robbed of their
-cash (`user/hero/collapse_controller.gd`).
+cash (`user/hero/collapse_controller.gd`). In a town with no medic and no ambulance to come, they come round by a fire after
+20 seconds, robbed all the same.
 
 ## Vehicles
 

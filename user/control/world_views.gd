@@ -26,7 +26,7 @@ static func spawn(parent: Node, world: World, facing: Dictionary) -> void:
 		parent.add_child(AmbulanceView.new().setup(a, facing.get(a, 0.0)))
 
 
-## A view for one thing that turned up after the start (see World.arrivals: a block's cluster found, things a save had). It
+## A view for one thing that turned up after the start (see World.arrivals: a town grown, things a save had). It
 ## faces the way the model says it does (its `front`, or the way it is parked). Bills draw themselves (BillsView).
 static func add(parent: Node, world: World, thing: Object) -> void:
 	if thing is Drone:

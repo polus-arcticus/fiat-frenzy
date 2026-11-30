@@ -16,14 +16,14 @@ var drag := 0.9
 var flutter := 4.0   # how hard the air shoves it about
 
 ## The vehicle, when this was fired from a seat in it. Then the flight is in its own frame (it falls straight down inside, as
-## it would on a moving bus, and is not left streaming behind it), and what it lands on inside stays there (see
+## it would on a moving vehicle, and is not left streaming behind it), and what it lands on inside stays there (see
 ## Gun.land_aboard). Out through the open door it is in the street's frame again, with the vehicle's speed.
 var frame: VehicleView = null
 
 var _age := 0.0
 var _spin := Vector3.ZERO
 var _model: Node3D
-var _local := Vector3.ZERO   # where it is in the bus's frame, while it is in it
+var _local := Vector3.ZERO   # where it is in the vehicle's frame, while it is in it
 
 
 ## Starts the flight. `model` is what it looks like.
@@ -65,7 +65,7 @@ func _ready() -> void:
 				frame = view
 	if frame != null:
 		_local = frame.to_local(global_position)
-		velocity = frame.global_basis.inverse() * velocity  # (it leaves the muzzle at the hero's own pace: already the bus's)
+		velocity = frame.global_basis.inverse() * velocity  # (it leaves the muzzle at the hero's own pace: already the vehicle's)
 
 
 func _physics_process(delta: float) -> void:
@@ -79,7 +79,7 @@ func _physics_process(delta: float) -> void:
 	var to := from + velocity * delta
 	var next := _local + velocity * delta
 	if frame != null:
-		from = frame.to_global(_local)  # (both ends with the bus where it is now: only the paper's own motion is swept)
+		from = frame.to_global(_local)  # (both ends with the vehicle where it is now: only the paper's own motion is swept)
 		to = frame.to_global(next)
 	var q := PhysicsRayQueryParameters3D.create(from, to, MASK)
 	q.collide_with_areas = true

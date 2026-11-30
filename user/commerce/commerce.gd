@@ -1,5 +1,5 @@
 ## The hero's dealings with the town, as the rules: buy an item at a stand (right-click its stock), consume one they carry
-## (right-click their own), pick up loose money by walking over it (and scoop up what lies on the bus's floor), and sit by a
+## (right-click their own), pick up loose money by walking over it (and scoop up what lies on a vehicle's floor), and sit by a
 ## tent's barrels. The UI only asks; this decides.
 ##
 ## The hero pays out of their cash flow (the money their stakes earn), because the gun prints money for other people, not for

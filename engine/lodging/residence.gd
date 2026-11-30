@@ -1,5 +1,5 @@
 ## A tent city's homes (`Machine.residence`, null on any other machine): a row of tents side by side, one person to each, kept
-## warm by their barrels (its Shelter), how many tents there are (so how many people the cluster holds: see Lodging), and the
+## warm by their barrels (its Shelter), how many tents there are (so how many people the town holds: see Lodging), and the
 ## side the row grows on. The machine it belongs to still crafts and sells (the keeper's tents and barrel fires); this is what
 ## makes it a home. Saved with its machine.
 class_name Residence

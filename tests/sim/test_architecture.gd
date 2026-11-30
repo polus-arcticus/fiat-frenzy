@@ -101,7 +101,7 @@ func test_a_tile_seeds_the_same_way_whatever_was_built_before_it() -> void:
 	two.add_person(Vector2.ZERO, 5.0)
 	two.build_zone = "16/34312/22237"
 	var b := two.add_person(Vector2.ZERO, 5.0)
-	check(a.uid == b.uid and a.uid == "16/34312/22237#0", "the first drifter of a tile has the same name in both worlds (%s)" % a.uid)
+	check(a.uid == b.uid and a.uid == "16/34312/22237#0", "the first person of a tile has the same name in both worlds (%s)" % a.uid)
 	check(a.bars == b.bars and a.heading == b.heading, "and rolled the same bars and heading")
 	one.begin_play()
 	var c := one.add_person(Vector2.ZERO)

@@ -45,7 +45,7 @@ func _initialize() -> void:
 	if "noup" in OS.get_cmdline_user_args():
 		w._end_of_tick.erase(w.levels)  # (nobody levels: for comparison)
 	if not full:
-		w.build_zone = "elsewhere"  # the fence is somewhere else: the cluster is dormant, and runs in summary
+		w.build_zone = "elsewhere"  # the fence is somewhere else: the town is dormant, and runs in summary
 		w.add_person(Vector2(9000, 0)).make_needless()
 		w.zones.active = ["elsewhere"] as Array[String]
 	var trades: Array = ["bread", "drinks", "lodging", "salvage", "clothing", "money"].filter(func(t): return _premises(w, t) != null)

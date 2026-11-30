@@ -86,7 +86,7 @@ func warmth_gain(d: Drone) -> float:
 		var d2: float = f.pos.distance_squared_to(d.pos)
 		if d2 <= range_sq:
 			g += f.shelter.gain_at_sq(d2)
-	g += _w.heating.gain_at(d.pos)  # indoors: a shop, the sage's house, the bus
+	g += _w.heating.gain_at(d.pos)  # indoors: a shop, a house, a vehicle
 	var s: Shelter = d.sheltered_in
 	if s != null and not s.open_air:
 		g += s.warm_rate  # in their bed in a tent: every module has its own barrel, so every bed is as warm (see Lodging)

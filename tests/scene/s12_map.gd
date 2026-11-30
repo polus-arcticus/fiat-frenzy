@@ -22,7 +22,7 @@ func run() -> void:
 	check(mp.to_screen(here).distance_to(mp._root.size * 0.5) < 1.0, "it opens centred on you")
 	check(mp.to_screen(here + Vector2(0, -100)).y < mp.to_screen(here).y and mp.to_screen(here + Vector2(100, 0)).x > mp.to_screen(here).x, "north is up and east is to the right")
 	check(mp._roads != null and mp._roads.get_surface_count() == 1 and mp._buildings.get_surface_count() == 1 and mp._names.size() > 10, "it has streets, buildings and street names (%d)" % mp._names.size())
-	check(mp.landmarks.size() >= 4 and mp.landmarks.all(func(m): return m.label != "Mr. Nobody" and m.label != "Stranger"), "it shows the market, medical tent, food bank and bike shop, and not the stranger")
+	check(mp.landmarks.size() >= 4 and mp.landmarks.all(func(m): return m.label != "Mr. Nobody" and m.label != "Stranger"), "it shows the market, medical tent, bins and bike shop, and not the stranger")
 	var scale0: float = mp._scale
 	mp._zoom(2.0, mp._root.size * 0.5)
 	check(mp._scale > scale0 and mp.to_screen(here).distance_to(mp._root.size * 0.5) < 1.0, "zooming keeps what is under the cursor where it was")

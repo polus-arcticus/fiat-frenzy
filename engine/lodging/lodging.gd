@@ -1,9 +1,9 @@
-## Lodging: the tent city, the cluster's spawn factory (as in Planet Crafter, where every drone station is a drone). It is the
-## tent keeper's business (the "tent" kind), tents for one person each: everyone in the cluster lives in one (`Drone.bed`),
+## Lodging: the tent city, a town's spawn factory (as in Planet Crafter, where every drone station is a drone). It is the
+## tent keeper's business (the "tent" kind), tents for one person each: everyone in the town lives in one (`Drone.bed`),
 ## and while the tent city stands it keeps them warm, day and night (`is_housed`). How many tents it has is how many people the
-## cluster holds, up to what its level allows (Machine.tent_room: a hostel holds twice as many):
-##   a tent added   the hero pays for it with the money gun: a tent's price (Catalog "tent"), printed and spent (sunk): the
-##                  canvas and the cot. (The keeper also sells tents, of scrap, to take away: one put down in the street
+## town holds, up to what its level allows (Machine.tent_room: a hostel holds twice as many):
+##   a tent added   the hero pays a tent's price (`next_tent_cost`) from their cash to the keeper, a sale like any other
+##                  (Commerce.put_up_tent). (The keeper also sells tents, of scrap, to take away: one put down in the street
 ##                  founds a tent city of its own, see `found`.)
 ##   who comes      the hero chooses, tent by tent (Workers: every one of them brings a trade, so a town never grows mouths
 ##                  without work: 2026-11-25). While the tent city stands (repaired), whoever was chosen comes, one every
@@ -47,7 +47,7 @@ func bed_of(city: Machine, d: Drone) -> Vector2:
 
 
 ## A tent in `city` for everyone in its zone who has none, but for `except` (the story's own people, say), putting up as many as
-## that takes, free: this is how a cluster is laid out, not something the hero buys.
+## that takes, free: this is how a town is laid out, not something the hero buys.
 func house_everyone(city: Machine, except: Array = []) -> void:
 	for d in _w.zones.drones_in(city.zone):
 		if d.bed == "" and not d in except:

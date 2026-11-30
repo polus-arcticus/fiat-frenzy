@@ -19,7 +19,7 @@ var hospitals: Array[Hospital] = []
 ## reaches it (open_round).
 var rounds: Array = []
 var bottle_depots: Array[BottleDepot] = []  # where bottles are worth their deposit, and the town's fund (see Deposit)
-var vehicles: Array[Vehicle] = []  # what the hero can ride: the bus, the bank's golf cart, a train (Transit; each by its name)
+var vehicles: Array[Vehicle] = []  # what the hero can ride: trams, trains and buses, the golf cart, the taxi (Transit; each by its name)
 var ambulances: Array[Ambulance] = []
 var bills: Array[Bill] = []  # printed money, in flight or lying about
 var roads: RoadGraph = null  # optional: with one, drones walk the streets
@@ -141,8 +141,8 @@ func _init(game := true) -> void:
 		_attach_game()
 
 
-## The hero's systems (user/) and the story's (story/), and their turns: the hero first (their needs and where they are), the bus
-## before everyone else, the story's watchers last.
+## The hero's systems (user/) and the story's (story/), and their turns: the hero first (their needs and where they are), the
+## vehicles (Transit) before everyone else, the story's watchers last.
 func _attach_game() -> void:
 	gun = Gun.new(self)
 	gun_tree = GunTree.new(self)
@@ -211,7 +211,7 @@ func thing(uid: String) -> Object:
 	return _lookup.get(uid)
 
 
-## The lookup is rebuilt from the lists (after a load or a merge has replaced them).
+## The lookup is rebuilt from the lists (after a load has replaced them).
 func reindex() -> void:
 	_lookup.clear()
 	for list in [drones, visitors, machines, heroes]:
@@ -452,7 +452,7 @@ func machine_of(d: Drone) -> Machine:
 	return _lookup.get(d.stand) if d.stand != "" else null
 
 
-## The drone called `uid` (the owner of a machine, the keeper of a food bank), or null.
+## The drone called `uid` (the owner of a machine, say), or null.
 func drone(uid: String) -> Drone:
 	return _lookup.get(uid) as Drone
 

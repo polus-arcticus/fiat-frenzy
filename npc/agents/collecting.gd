@@ -11,7 +11,7 @@ class_name Collecting
 extends RefCounted
 
 ## A resident with less than this goes collecting (a few days' food and drink, about $7 a day): the deposit is for who is short,
-## not the town's savings. (The welfare office's net was cut off at the same line: Deposit.)
+## not the town's savings.
 const ENOUGH := 25.0
 const CARRY := 20    # bottles one carries by hand, a bag's worth (a runner's takes what their rig holds: Runner.LADDER)
 const MIN_PICK := 2  # a bin with fewer isn't worth the walk ($2: at 4 a broke medic lost every race to the trickle)

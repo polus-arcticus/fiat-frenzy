@@ -1,4 +1,4 @@
-## Sim tests: the tent city, the cluster's spawn factory (see Lodging). Every test that moves money checks it is all accounted
+## Sim tests: the tent city, a town's spawn factory (see Lodging). Every test that moves money checks it is all accounted
 ## for.
 extends TestCase
 

@@ -17,8 +17,8 @@ static func _build_items() -> Dictionary[String, ItemDef]:
 	var out: Dictionary[String, ItemDef] = {}
 	var defs: Array[ItemDef] = [
 		ItemDef.new("bottled_water", "drink", 0.5, 0.5),  # the hero's own to drink (Commerce.START_KIT): no stand sells it
-		# Salvaged from the town's bins (WasteBin). Free to gather; what a stall pays for them on delivery (their price, about
-		# what the food bank's flour and bottled water cost) goes into the town's fund, the bottle depot's (Deposit.fund): the
+		# Salvaged from the town's bins (WasteBin). Free to gather; what a stall pays for them on delivery (their price) goes
+		# into the town's fund, the bottle depot's (Deposit.fund): the
 		# town's waste is sold to its stalls, and the takings come back out as the deposit on its bottles.
 		ItemDef.new("scrap", "material", 0.0),  # from the garbage bins: free, but someone has to gather it (runners: see WasteBin)
 		ItemDef.new("leftovers", "material", 0.75),  # from the organics bins: what the food stalls make bread and lemonade of
@@ -68,7 +68,7 @@ static func _build_machines() -> Dictionary[String, MachineDef]:
 	lemonade.tick = 0.03
 	lemonade.repair = 25.0
 	lemonade.stock_crafts = 16  # a runner's cartload of each (water and leftovers come on two trips: at six of each it sold out all day)
-	# The cluster's home and spawn factory, like Planet Crafter's drone bay: tents for one person each, warm and free (see
+	# The town's home and spawn factory, like Planet Crafter's drone bay: tents for one person each, warm and free (see
 	# Lodging). Its beds are not for sale (its `item` is only what it is for); its keeper makes and sells tents and barrel fires,
 	# of scrap (its wares, at `rate` a minute). `cap` is the most tents it holds at level 1: the atom's worth (see Atom), so
 	# growing past it means the next level. The footprint is one tent's.

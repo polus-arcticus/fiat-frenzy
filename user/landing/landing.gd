@@ -60,7 +60,7 @@ func title() -> String:
 	return ""
 
 
-## Whether this is the story (its cast, quests, bus and opening crash are built), or a sandbox.
+## Whether this is the story (its cast, quests, rides and opening crash are built), or a sandbox.
 func story() -> bool:
 	return false
 

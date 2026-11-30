@@ -1,4 +1,4 @@
-## The world's vehicles and their journeys (Vehicle): the bus, the bank's golf cart, a train. On a line (Line) a vehicle runs stop
+## The world's vehicles and their journeys (Vehicle): trams, trains and buses, the bank's golf cart, the taxi. On a line (Line) a vehicle runs stop
 ## to stop when the hero rides it (`ride`), round and round or back and forth (Vehicle.wraps); off one it goes where it is sent (`board`). Either way it drives
 ## itself along a smooth path (DrivePath) and stops where it is going, and the hero carries on from there. The world keeps
 ## running the whole time: nothing here pauses it. While the hero is aboard they are where the vehicle is.

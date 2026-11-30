@@ -1,4 +1,4 @@
-## Headless benchmark: what the hills cost the sim. A tile's town (TileLanding) with CROWD more drifters walking its streets, run
+## Headless benchmark: what the hills cost the sim. A tile's town (TileLanding) with CROWD more people walking its streets, run
 ## in full detail for a game hour on flat land and on the tile's own hills (its cached relief); prints the wall time of each and
 ## how far the walkers got. Then the slope query a walker makes every tick, timed on its own.
 ##   godot --headless --path . --script tools/bench_hills.gd -- [key=16/10482/25324] [crowd=200] [minutes=60]

@@ -123,7 +123,7 @@ func _sources(zone: String, at: Vector2, item: String) -> Array:
 		and m.pos.distance_to(at) <= reach)
 
 
-## It runs everywhere that is not asleep, dormant zones too (a cluster in summary grows as it would in full detail).
+## It runs everywhere that is not asleep, dormant zones too (a town in summary grows as it would in full detail).
 func step(_dt: float) -> void:
 	for m in _w.machines:
 		if m.working and not m.zone in _w.zones.asleep and m.def().ladder.top() > m.level:

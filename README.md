@@ -15,7 +15,7 @@ gun is a curse (see `docs/story.md`).
 | [docs/upgrade_trees.md](docs/upgrade_trees.md) | every trade's ladder, built and to come |
 | [docs/player.md](docs/player.md) | the controls, the gun, the screens and the vehicles |
 | [docs/story.md](docs/story.md) | the design note, the map, the places, the quests, the scripted cast |
-| [docs/coop.md](docs/coop.md) | tiles, merging saves, and co-op to come |
+| [docs/coop.md](docs/coop.md) | tiles, heroes, and co-op to come |
 | [docs/review.md](docs/review.md) | the code review: what holds up, the four code spaces, what is still open |
 
 ## Run
@@ -31,16 +31,19 @@ F3 for the inspector.
 
 **Where you land.** New Game asks: the story's Frankfurt, or anywhere on Earth. Anywhere is picked on a globe (or a flat map
 over the north pole) with the game's tile grid on it (`TileKey`: zoom-16 tiles, about 390 m across at Frankfurt). Everyone
-who picks a place in the same tile gets the same streets and the same market, so saves fit together. The game uses the
-network for two things, both public OpenStreetMap services:
+who picks a place in the same tile gets the same streets, and the same point in it the same market. The game uses the network
+for three things, all public services:
 - the picker's map pictures, from `https://tile.openstreetmap.org/{z}/{x}/{y}.png`, two at a time, only where you look, kept
   in `user://maptiles`;
-- a tile's map from Overpass (`https://overpass-api.de/api/interpreter`), two requests per tile, ever, both before you land
-  (kept in `user://tiles`):
+- a tile's map from OpenStreetMap's Overpass (`https://overpass-api.de/api/interpreter`), two requests per tile, ever, both
+  before you land (kept in `user://tiles`):
   - its buildings and streets;
-  - its land: water (solid), parks (where camps go), and the street's furniture as points (lamps, stops, signs, bike
-	stands, benches, and the bins and fountains the town runs on), cut to the tile's box by the server. Trees are scattered with the tile's own dice, not
-	fetched. (Its file is named by the version of its query: a tile cached with an older one fetches it once more.)
+  - its land: water (solid), parks (where camps go), farms, tracks and routes, and the street's furniture as points (lamps,
+	stops, signs, bike stands, benches, bins and fountains), cut to the tile's box by the server. Trees are scattered with the
+	tile's own dice, not fetched. (Its file is named by the version of its query: a tile cached with an older one fetches it
+	once more.)
+- its hills, as elevation pictures from AWS's public bucket
+  (`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/14/x/y.png`), one to four per tile, shared with its neighbours.
 
 Every request backs off exponentially when the server is busy (`Backoff`: 2 s doubling to 60 s, with jitter; `Retry-After`
 honoured). Nothing about the player is sent.
@@ -49,8 +52,8 @@ honoured). Nothing about the player is sent.
 
 **Model, view, controller.**
 - The model is headless: no nodes, no input, no rendering. Views only read it. Controllers turn input into calls on it.
-  `tests/sim/test_architecture.gd` checks that model files never touch the scene tree and roll only the world's dice
-  (`World.rng`).
+  `tests/sim/test_architecture.gd` checks that model files never touch the scene tree, and that models and controllers roll
+  only the world's dice (`World.rng`; the views, and three listed controllers, may roll their own).
 - `World` (`engine/world.gd`) is the model's composition root. It holds the state and owns the systems. Each system is one rule set, a
   `RefCounted` that takes the world; if it needs a turn each tick, it is in `World._end_of_tick` with a `step(dt)`.
 - **The engine runs on its own.** `World.new(false)` is the simulation and its people only. It has none of the hero's or the
@@ -64,8 +67,9 @@ honoured). Nothing about the player is sent.
 **Four spaces, one top folder each**: `engine/` (the simulation), `npc/` (what agents decide and do), `user/` (the hero and the
 screens) and `story/` (the scenario, quests and cast); what each holds is in `docs/review.md`. The dependencies point down: a
 script names no class from a space after its own, and `test_architecture` fails on an upward reference. Inside a space,
-features have their own folders (`user/gun/`, `story/sage/`), with model, view and controller side by side; presentation is in a
-`view/` or `control/` folder, or named for it (`_view`, `_controller`, `_screen`, ...), and everything else is headless model.
+features have their own folders (`user/gun/`, `story/sage/`), with model, view and controller side by side. Presentation is
+what draws (a `view/` folder, or a name ending `_view`, `_screen`, ...) and what runs the scene (a node in a `control/` folder or
+named `_controller`); everything else is headless model.
 
 **Two composition roots** may name every space: `engine/world.gd` (it owns every system) and `user/control/game_controller.gd`
 (it builds the app). Everywhere else, the user space reaches the story only through shapes the user space defines:
@@ -77,11 +81,10 @@ The world holds the story's scripted cast (`World.cast`, a story `Cast`) without
 
 **Conventions that keep it honest.**
 - **Each fact is defined once.** Prices, rates and costs live in the Catalog (`engine/core/catalog.gd`); each business's levels in its
-  ladder (`MachineDef.ladder`, `Runner.LADDER`); how a field merges in its class's `MERGE` table.
-- **Money is conserved.** It enters only by the gun, the seed or the deposit on bottles, all counted in `Ledger.printed`. Every test
-  that moves money checks `total_money == ledger.printed`.
-- **Everything has a uid** (`World.mint`): `<zone>#n` while the map is seeded, `<author>/n` in play. References are uids, so
-  saves combine (`docs/coop.md`).
+  ladder (`MachineDef.ladder`, `Runner.LADDER`).
+- **Money is conserved.** New money enters only by the gun, the seed or the deposit on bottles, all counted in `Ledger.printed`
+  (passersby carry theirs in and out). Every test that moves money checks `total_money == ledger.printed`.
+- **Everything has a uid** (`World.mint`): `<zone>#n` while the map is seeded, `<author>/n` in play. References are uids.
 - **Screens never switch the controls or the mouse themselves.** They register with `ScreenStack`, which also owns Esc.
 - **Conversations are run by a controller** that sets `DialogueScreen.handler`, so two conversations never answer each other's
   screens.
@@ -90,30 +93,30 @@ The world holds the story's scripted cast (`World.cast`, a story `Cast`) without
 1. Pick its space (what it may depend on decides it), and make `<space>/<name>/` with its model (a system that takes the
    `World`), its view and its controller.
 2. In `engine/world.gd`: add a typed field and a `.new(self)`. If it ticks, add it to `_end_of_tick`. If it has state, add it to
-   `World.SAVED`. That one list is what Snapshot saves; Merge merges it by its class's `MERGE` table if it has one.
+   `World.SAVED`. That one list is what Snapshot saves.
 3. Its controller is made in `GameController`. New things it makes in play go in `World.arrivals`, and views appear for them
    (`WorldViews.add`).
 4. Run `godot --headless --path . --import` after adding a `class_name`.
 
 ## Tests
 
-	tools/test.sh                    # everything, about 26 s (the scene suite; the sim shards take under 10): all at once
+	tools/test.sh                    # everything, about 40 s: all at once
 	tools/test.sh sim --only=levels  # the sim tests whose name contains "levels", in one process
 	tools/test.sh scene | intro      # one suite
-	tools/test.sh slow               # the slow tier (test_slow_*), about 5 s
+	tools/test.sh slow               # the slow tier (test_slow_*): the long simulations
 	godot --headless --path . --script tests/run.gd -- [--only=x] [--verbose] [--update-manifest] [--shard=i/n] [--slow]
 
 - **The sim suite** (`tests/sim/test_*.gd`, and the story's own in `tests/story/`): one method per test, extending `TestCase` and
   calling `check(ok, what)`, with the builders in `tests/support/fixtures.gd`. The runner reseeds the RNG before each test, so any
   test can run alone, and prints each one's time.
-- **The slow tier**: a method named `test_slow_*` runs only with `--slow`. It holds the long simulations (a season, a hostel built
-  of scrap off the street) and the machinery the game does not call yet (merging saves, dormant towns in summary, crossing between tiles).
+- **The slow tier**: a method named `test_slow_*` runs only with `--slow`. It holds the long simulations (a season, a town in
+  summary beside one in full).
 - **`tests/expected_checks.json`** holds how many checks each test makes, both tiers. A test that dies partway fails by name. After
   adding tests, run with `--update-manifest` (and `--slow --update-manifest` for the slow tier) and read the diff.
-- **The architecture guards** (`test_architecture`): the spaces only reach down; the world building (engine/map, the city's
-  views) and the economy name no part of each other; nothing below the story reads its state (`world.quests`...) or names its
-  places (OSM ids, Frankfurt's streets). Each has a list of the debts still owed: a new one fails, and so does one paid off but
-  left on the list.
+- **The architecture guards** (`test_architecture`): the spaces only reach down, by class name and by the world's fields
+  (`world.hero`, `world.quests`...); the world building (engine/map, the city's views) and the economy name no part of each
+  other; nothing below the story names its places (OSM ids, Frankfurt's streets). Each has a list of the debts still owed: a new
+  one fails, and so does one paid off but left on the list.
 - **The scene suite** (`tests/smoke_scene.gd`, sections `tests/scene/s*.gd`) drives the real game headless, and prints its slowest
   sections. **The intro suite** (`smoke_intro.gd`) plays the helicopter crash.
 - **Timing.** Both run with `--fixed-fps 60`, so frames don't wait on the clock. Each process has a 120 s timeout, because a
@@ -121,15 +124,18 @@ The world holds the story's scripted cast (`World.cast`, a story `Cast`) without
 
 ## Tools
 
-- `tools/bench_*.gd` and `tools/epoch.gd`: the economy over days, a year, merged saves, many towns (`docs/balance.md`).
+- `tools/probe_camp.gd`, `tools/epoch.gd`, `tools/bench_*.gd`: the economy over days and a year, many towns, hills
+  (`docs/balance.md`).
 - `tools/capture*.gd`: windowed screenshots of one thing each, `-- <output dir>`. A new one extends `CaptureTool`
-  (`tools/capture_tool.gd`) and writes only its `_run()`.
+  (`tools/capture_tool.gd`) and writes only its `_run()`. **Running the game or a tool by hand writes saves**: give it its own
+  `XDG_DATA_HOME` to keep yours.
 - `tools/probe_*.gd`: one question each, asked of the model.
 - `tools/check_stages.gd`: every developer jump.
 - The story's map, from OpenStreetMap (the public Overpass API; each fetch says so first): `tools/story_map.gd` fetches its
   buildings, parts and streets and tram line 11; `tools/story_district.gd` makes `data/bahnhofsviertel.json` of them by the
   game's own importer; `tools/story_land.gd` fetches its land (water, green, street furniture, tracks).
-- `tools/make_tile.gd -- lat=… lon=… [days=N] [offline]`: fetch (or read from the cache) a tile, put its atom on it and run it.
+- `tools/make_tile.gd -- lat=… lon=… [days=N] [offline] [png=…]`: fetch (or read from the cache) a tile, put its atom on it
+  and run it; `png=` also draws its relief.
 - `tools/capture_globe.gd`, `tools/capture_newgame.gd`: the landing picker, and starting a game from the title on a tile.
 - `tools/capture_tiles.gd -- <dir> keys=…`: several tiles side by side, their seams, load time and frame rate.
 - `tools/capture_grow.gd`: a world started on one tile, saved, then grown by another.

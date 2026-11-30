@@ -1,6 +1,6 @@
 ## CONTROLLER. Getting on and off the skateboard (B) and what riding it does to the player. The rules are the model's
 ## (Skating); this reads the keys for them, shows the board and the crouch and the flip, puts the camera behind the hero in
-## third person, puts the gun away, and gets them off if they pass out or sit on the bus.
+## third person, puts the gun away, and gets them off if they pass out or sit down in a vehicle.
 class_name SkateController
 extends Node
 
@@ -166,7 +166,7 @@ func _grade() -> float:
 func _physics_process(delta: float) -> void:
 	if not world.skating.mounted:
 		return
-	# off the board if they pass out, or sit down on the bus, or are moved by a script
+	# off the board if they pass out, or sit down in a vehicle, or are moved by a script
 	if world.player.care != "" or player.is_seated() or player.scripted:
 		get_off()
 		return

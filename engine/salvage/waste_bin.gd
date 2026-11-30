@@ -27,7 +27,7 @@ static var KINDS := {
 	# starve however hard they collect: at 60% of this rate an atom had 148 collapses in 60 days. It opens with enough for
 	# everyone short at the start: a broke medic lost the first day's race for 15.)
 	"recycling": {"item": "recyclables", "rate": 0.83, "per_head": true, "cap": 50, "start": 30, "label": "bottles", "map": "recycling", "station": true, "point": true, "share": 0.5},
-	# (as much as the food bank gave of what leftovers stand for, flour 3.6 + sugar 3.0 + protein 0.8, and of bottled water)
+	# (the organics' and the fountain's rates: what an atom's food and drink stalls are fed by, with some to spare)
 	# (further out, a public waste basket has food thrown in it too: few places map an organics bin)
 	"organics": {"item": "leftovers", "rate": 7.4, "cap": 60, "start": 20, "label": "leftovers", "map": "organics", "station": true, "far": ["organics", "bin"], "point": true, "share": 0.1},
 	"fountain": {"item": "water", "rate": 3.0, "cap": 30, "start": 10, "label": "water", "map": "fountain", "far": ["fountain"], "every": 130.0, "share": 0.25},

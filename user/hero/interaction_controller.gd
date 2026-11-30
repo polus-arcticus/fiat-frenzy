@@ -10,10 +10,10 @@ extends Node
 
 ## Q at someone who will talk to you (Mr. Nobody, or the banker with the letter), close enough.
 signal talk_requested(who: Drone)
-## E at the bus or the shuttle, when the game says the hero may get on.
+## E at a vehicle's door, when the game says the hero may get on.
 signal board_requested
 signal place_requested(item: String)  # a tent or a barrel fire from the bag: to put down (see PlacementController)
-## Set by the game: what the prompt says about getting on something right now ("E   board the bus"), or "" if nothing can be
+## Set by the game: what the prompt says about getting on something right now ("E   board tram 11"), or "" if nothing can be
 ## boarded.
 var board_prompt := func() -> String: return ""
 
@@ -128,7 +128,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("inventory"):
 		if screen.visible:
 			screen.close()
-		elif player.controls_enabled or player.is_seated():  # (the bag can be opened from a seat on the bus too: to eat and drink on the way)
+		elif player.controls_enabled or player.is_seated():  # (the bag can be opened from a seat in a vehicle too: to eat and drink on the way)
 			open_player()
 		get_viewport().set_input_as_handled()
 	elif e.is_action_pressed("interact") and screen.visible:
