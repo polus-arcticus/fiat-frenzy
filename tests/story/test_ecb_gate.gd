@@ -48,7 +48,8 @@ func test_nothing_mapped_stands_between_the_tram_and_the_doorman_or_in_the_carts
 				if Geometry2D.segment_intersects_segment(leg[0], leg[1], l.pts[k], l.pts[k + 1]) != null:
 					barred += 1
 	check(sc.district.street.lines.size() > 100 and barred == 0, "no hedge, wall or fence across any of it (%d), and the rest of the town keeps its own" % barred)
-	check(sc.district.green.trees.size() < Fixtures.district().green.trees.size(), "nor a tree in the way, in the story's own copy of the map: the map as loaded keeps its own")
+	var read: Dictionary = TileLanding.join(Fixtures.story_tiles().values())
+	check(sc.district.green.trees.size() < read.green.trees.size(), "nor a tree in the way, in the story's own copy of the map (%d of %d left): the tiles as read keep theirs" % [sc.district.green.trees.size(), read.green.trees.size()])
 
 
 func test_the_gate_and_its_pieces_stand_on_open_ground() -> void:

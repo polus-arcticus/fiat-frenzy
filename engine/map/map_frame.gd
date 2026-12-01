@@ -2,8 +2,7 @@
 ## name its dice are seeded with. Two kinds:
 ## - a **tile** (`tile`): region metres (TileKey.local), owning the tile's square: what every landing uses, so neighbours line up;
 ## - **around an origin** (`around`): metres east and south of a fixed point, flat (x = Δlon · 111320 · cos lat₀, y = -Δlat ·
-##   110574), owning a box. The story's Frankfurt is in these (tools/story_district.gd), so its land layer is brought into the same metres as its
-##   buildings and streets.
+##   110574), owning a box. The square the story's extracts are fetched over is said in these (tools/story_tiles.gd).
 ## The importers (OsmWater, OsmDressing, StreetThings) take a frame; their `tile` functions are the tile frame's shorthand.
 class_name MapFrame
 extends RefCounted
@@ -36,12 +35,6 @@ static func around(lat: float, lon: float, box: Rect2, name: String) -> MapFrame
 	f.kx = KX_EQUATOR * cos(deg_to_rad(lat))
 	f.rect = box
 	return f
-
-
-## The frame of a district file (tools/story_district.gd): around its origin, owning its bounds.
-static func of_district(district: Dictionary, name: String) -> MapFrame:
-	var b: Array = district.bounds
-	return around(float(district.origin.lat), float(district.origin.lon), Rect2(b[0], b[1], b[2] - b[0], b[3] - b[1]), name)
 
 
 ## A point on the planet, in this frame's metres.

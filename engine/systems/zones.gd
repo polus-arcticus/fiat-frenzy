@@ -15,6 +15,8 @@ const COARSE_STEP := 10.0  # a dormant zone's businesses run in jumps of this ma
 
 const HOME := "district"  # the zone of the starting town, and where the hero is when they are in no region
 
+## The zone whose depot keeps the fund for a town with none of its own (Deposit.fund). Told by whoever lays the map out.
+var home_town := HOME
 var active: Array[String] = []
 ## Zones nobody has been to yet: they do not run at all (so their people are fresh, and fed, when the hero arrives) until the
 ## hero's own zone is one of them (see `wake`).

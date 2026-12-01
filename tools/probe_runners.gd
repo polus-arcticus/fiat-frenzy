@@ -5,9 +5,9 @@ extends SceneTree
 
 
 func _initialize() -> void:
-	var sc := Scenario.new(StoryGround.load_district())
+	var sc := Scenario.new(StoryGround.load_tiles())
 	var w := sc.build()
-	Atom.grow(w, sc.market)
+	Atom.grow(w, sc.market_city)
 	for m in w.machines:
 		m.working = true
 	for d in w.drones:

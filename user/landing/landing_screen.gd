@@ -1,19 +1,24 @@
-## VIEW + CONTROLLER (a menu is both). New Game's first question, as in Planet Crafter: where do you land?
-## - **Frankfurt: Bahnhofsviertel**, the story.
-## - **Anywhere on Earth**: pick a place on the planet, a globe you turn and zoom (or, toggled, a flat map over the north pole),
-##   with the game's tile grid over it (TileKey: everyone who picks a place in the same tile lands in the same tile, with the
-##   same market, so their saves fit together). Click to choose, or type "lat, lon".
-## It says which landing (`chosen`, a Landing spec) and the title screen starts it. The planet's pictures are OpenStreetMap's
-## (MapTiles, fetched by MapTileFetchController and kept); the projection is PlanetProjection, drawn by planet.gdshader.
+## VIEW + CONTROLLER (a menu is both). The map a world is made on: the planet, a globe you turn and zoom (or, toggled, a flat
+## map over the north pole), with the game's tile grid over it (TileKey: everyone who picks a place in the same tile gets the
+## same streets and the same market, so their saves fit together).
+## - **A new world:** click tiles to choose them and again to take them off (up to WorldStore.MAX_PICK, in one region), or
+##   type "lat, lon"; or **Start the story**, which shows the story's own tiles. Name it, create it.
+## - **Adding to a world** (`world` set): its tiles are shown, and the ones chosen join it.
+## It says which world (`chosen`, a WorldStore record) and the title screen starts it. The planet's pictures are
+## OpenStreetMap's (MapTiles, fetched by MapTileFetchController and kept); the projection is PlanetProjection, drawn by
+## planet.gdshader.
 class_name LandingScreen
 extends Control
 
-signal chosen(spec: Dictionary)
+signal chosen(world: Dictionary)
 signal back
 
+const STORY_TILES := "res://data/story_tiles/tiles.json"  # (the keys of the story's tiles: tools/story_tiles.gd)
+const PICK_FROM_PX := 12.0  # a click with tiles drawn smaller than this flies closer instead of choosing one
+
 const PANEL := 420.0
-const STORY := Vector2(50.1086307, 8.6687641)  # the story's Frankfurt (its map's origin: tools/story_district.gd)
-const STORY_K := 120000.0  # how close the planet comes to the story (its region about 500 px across)
+const STORY := Vector2(50.1086307, 8.6687641)  # the story's Frankfurt (the middle of its station: tools/story_tiles.gd's origin)
+const STORY_TILE_PX := 40.0  # how big the story's tiles are drawn when it is chosen (15 of them across)
 const PICK_TILE_PX := 140.0  # how big a game tile is drawn when a typed place is flown to
 const CLICK_SLOP := 5.0  # pixels a press may move and still be a click
 const SHADER := preload("res://assets/shaders/planet.gdshader")
@@ -25,8 +30,9 @@ const GREEN := TitleScreen.GREEN
 
 var proj := PlanetProjection.new()
 var fetcher := MapTileFetchController.new()
-var story := true            # the story, or a tile of the player's own
-var pick := Vector2.INF      # the place chosen (lat, lon), for a tile
+var world := {}              # the world being added to ({}: a new one is being made). Set before it enters the tree.
+var story := false           # the new world is to be the story
+var picks: Array = []        # the tiles chosen, in order: [{key, lat, lon}]
 var hover := Vector2.INF     # the place under the pointer
 
 var _planet: ColorRect
@@ -43,9 +49,10 @@ var _goal := {}                        # {at, k}: where the view is flying
 var _press := Vector2.INF              # where the left button went down
 var _dragged := false
 var _mapped: Array[String] = []
+var _story_keys: Array = []
 
+var _name: LineEdit
 var _story_b: Button
-var _tile_b: Button
 var _where: LineEdit
 var _info: Label
 var _view_b: Button
@@ -59,6 +66,8 @@ func _ready() -> void:
 	add_child(fetcher)
 	fetcher.arrived.connect(_on_arrived)
 	_mapped = TileSource.mapped()
+	var listed: Variant = JSON.parse_string(FileAccess.get_file_as_string(STORY_TILES))
+	_story_keys = listed if listed is Array else []
 	_planet = ColorRect.new()
 	_planet.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_planet.offset_left = PANEL
@@ -79,6 +88,9 @@ func _ready() -> void:
 	proj.k = proj.whole()
 	proj.look_at(Vector2(STORY.x - 15.0, STORY.y))  # the whole planet, Europe facing
 	_refresh()
+	if not world.is_empty() and not world.tiles.is_empty():  # (there, at its tiles)
+		var at := Vector2(float(world.tiles[0].lat), float(world.tiles[0].lon))
+		_fly(at, _k_for_tile_px(PICK_TILE_PX * 0.5, at.x))
 
 
 ## The title screen couldn't start the landing: say why, and let them pick again.
@@ -109,9 +121,21 @@ func _build_panel() -> void:
 	col.size = Vector2(PANEL - 56, 0)
 	col.add_theme_constant_override("separation", 12)
 	add_child(col)
-	col.add_child(_label("WHERE DO YOU LAND?", 30, GOLD))
-	_story_b = _option(col, "Frankfurt · Bahnhofsviertel", "The story: the bank, the station, and a gun that prints money.", _choose_story)
-	_tile_b = _option(col, "Anywhere on Earth", "A tile of your own: its streets from OpenStreetMap, a tent city and a market. No story yet.", _choose_tile_mode)
+	var adding := not world.is_empty()
+	col.add_child(_label("ADD TILES" if adding else "NEW WORLD", 30, GOLD))
+	_name = LineEdit.new()
+	_name.custom_minimum_size = Vector2(0, 42)
+	_name.add_theme_font_size_override("font_size", 18)
+	_name.visible = not adding
+	col.add_child(_name)
+	_story_b = _button(col, "Start the story", toggle_story, GOLD)
+	_story_b.toggle_mode = true
+	_story_b.visible = not adding
+	var says := _label("Frankfurt: the bank, the station, and a gun that prints money.", 15, Color(CREAM, 0.8))
+	says.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	says.custom_minimum_size = Vector2(PANEL - 56, 0)
+	says.visible = not adding
+	col.add_child(says)
 	_where = LineEdit.new()
 	_where.placeholder_text = "lat, lon   (or click the map)"
 	_where.custom_minimum_size = Vector2(0, 42)
@@ -123,7 +147,7 @@ func _build_panel() -> void:
 	_info.custom_minimum_size = Vector2(PANEL - 56, 150)
 	col.add_child(_info)
 	_view_b = _button(col, "Flat map (north pole)", _toggle_view, CREAM)
-	_go = _button(col, "Begin the story", _on_go, GOLD)
+	_go = _button(col, "Create world", _on_go, GOLD)
 	_button(col, "Back", func(): back.emit(), PINK)
 	_error = _label("", 16, PINK)
 	_error.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -150,81 +174,79 @@ func _button(parent: Control, text: String, action: Callable, accent: Color) -> 
 	return b
 
 
-## A landing to choose: a toggle with a line under it saying what it is.
-func _option(parent: Control, title: String, says: String, action: Callable) -> Button:
-	var b := _button(parent, title, action, GOLD)
-	b.toggle_mode = true
-	var l := _label(says, 15, Color(CREAM, 0.8))
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size = Vector2(PANEL - 56, 0)
-	parent.add_child(l)
-	return b
-
-
-func _choose_story() -> void:
-	story = true
-	_refresh()
-	_fly(STORY, STORY_K)
-
-
-func _choose_tile_mode() -> void:
-	story = false
-	_refresh()
-	if pick != Vector2.INF:
-		_fly(pick, maxf(proj.k, _k_for_tile_px(PICK_TILE_PX, pick.x)))
-
-
-## Chooses the place `at` (lat, lon) for a tile of one's own.
-func choose(at: Vector2) -> void:
-	pick = Vector2(clampf(at.x, -85.0, 85.0), wrapf(at.y, -180.0, 180.0))
-	story = false
-	_where.text = "%.5f, %.5f" % [pick.x, pick.y]
+## The new world is to be the story (and its tiles are shown), or not after all.
+func toggle_story() -> void:
+	story = not story
 	_error.hide()
 	_refresh()
+	if story and not _story_keys.is_empty():  # (all of its tiles in sight)
+		var mid := Vector2.ZERO
+		for k in _story_keys:
+			var ll: Array = TileKey.middle(k)
+			mid += Vector2(ll[0], ll[1]) / _story_keys.size()
+		_fly(mid, _k_for_tile_px(STORY_TILE_PX, mid.x))
 
 
-## What starting now would land on (a Landing spec).
-func spec() -> Dictionary:
-	if story or pick == Vector2.INF:
-		return {"kind": "story"}
-	return {"kind": "tile", "key": TileKey.of(pick.x, pick.y), "lat": pick.x, "lon": pick.y}
+## Chooses the tile at `at` (lat, lon), or takes it off if it is chosen already.
+func choose(at: Vector2) -> void:
+	var p := Vector2(clampf(at.x, -85.0, 85.0), wrapf(at.y, -180.0, 180.0))
+	var key := TileKey.of(p.x, p.y)
+	story = false
+	_where.text = "%.5f, %.5f" % [p.x, p.y]
+	_error.hide()
+	var had := picks.filter(func(t): return t.key == key)
+	if not had.is_empty():
+		picks.erase(had[0])
+	else:
+		var why := WorldStore.why_not(world.get("tiles", []), picks, key)
+		if why != "":
+			failed(why)
+		else:
+			picks.append({"key": key, "lat": p.x, "lon": p.y})
+	_refresh()
+
+
+## The world creating (or adding) now would play: a WorldStore record, not yet written.
+func record() -> Dictionary:
+	if not world.is_empty():
+		return WorldStore.with_tiles(world, picks)
+	return WorldStore.fresh(_name.text, story, picks)
 
 
 func _refresh() -> void:
+	var adding := not world.is_empty()
 	_story_b.set_pressed_no_signal(story)
-	_tile_b.set_pressed_no_signal(not story)
-	_where.editable = true
+	_name.placeholder_text = "name it (%s)" % ("The story" if story else "World")
 	if story:
-		_info.text = "Frankfurt am Main, the Bahnhofsviertel: the streets between the station and the bank.\n\nOr choose anywhere on Earth: click the map."
-		_go.text = "Begin the story"
+		_info.text = "The story's %d tiles: Frankfurt am Main, from the station past the bank to the harbour. Their maps are in the game.\n\nClick the map to choose tiles of your own instead." % _story_keys.size()
+		_go.text = "Create the story"
 		_go.disabled = false
 		return
-	if pick == Vector2.INF:
-		_info.text = "Click the map to choose where you land, or type a latitude and longitude.\n\nDrag to turn the planet; scroll to zoom in until the tile grid shows."
-		_go.text = "Land here"
-		_go.disabled = true
-		return
-	var key := TileKey.of(pick.x, pick.y)
-	var region := TileKey.region_of(key)
-	var lines := [
-		"Tile %s  ·  about %d m across" % [key, roundi(TileKey.size_m(region))],
-		"in region %s" % region,
-		"",
-		("Its map is here already." if TileSource.ready(key) else "Its streets and water come from OpenStreetMap when you land."),
-		"Anyone who lands in this tile gets the same streets and the same market: your saves fit together.",
-	]
-	_info.text = "\n".join(lines)
-	_go.text = "Land here"
-	_go.disabled = false
+	var more := "Add %d and play" % picks.size() if not picks.is_empty() else "Add tiles and play"
+	_go.text = more if adding else "Create world"
+	_go.disabled = picks.is_empty()
+	var lines: Array = []
+	if adding:
+		lines.append("%s has %d tile%s (green)." % [world.name, world.tiles.size(), "" if world.tiles.size() == 1 else "s"])
+	if picks.is_empty():
+		lines.append("Click the map to choose tiles, or type a latitude and longitude. Drag to turn the planet; scroll to zoom until the tile grid shows.")
+	else:
+		var lacking := picks.filter(func(t): return not TileSource.ready(t.key)).size()
+		lines.append("%d of %d tiles chosen, about %d m across each. Click one again to take it off." % [picks.size(), WorldStore.MAX_PICK, roundi(TileKey.size_m(TileKey.region_of(picks[0].key)))])
+		lines.append("Their maps are here already." if lacking == 0 else "%d to fetch: streets and water from OpenStreetMap, hills from the public elevation tiles." % lacking)
+		if not adding:
+			lines.append("You land on the last one chosen.")
+	_info.text = "\n\n".join(lines)
 
 
 func _on_typed(text: String) -> void:
 	var at := parse_lat_lon(text)
 	if at == Vector2.INF:
-		_error.text = "That isn't a place: type a latitude and a longitude, like 50.1109, 8.6821."
-		_error.show()
+		failed("That isn't a place: type a latitude and a longitude, like 50.1109, 8.6821.")
 		return
-	choose(at)
+	var key := TileKey.of(at.x, at.y)
+	if not picks.any(func(t): return t.key == key):
+		choose(at)
 	_fly(at, _k_for_tile_px(PICK_TILE_PX, at.x))
 
 
@@ -248,7 +270,7 @@ func _toggle_view() -> void:
 
 func _on_go() -> void:
 	_error.hide()
-	chosen.emit(spec())
+	chosen.emit(record())
 
 
 # ---------------------------------------------------------------- the planet
@@ -270,7 +292,10 @@ func _on_planet_input(event: InputEvent) -> void:
 				if not _dragged and _press != Vector2.INF:
 					var at := proj.lat_lon_at(mb.position)
 					if at != Vector2.INF:
-						choose(at)
+						if proj.tile_px(TileKey.ZOOM) < PICK_FROM_PX:  # (tiles too small to mean one: go closer first)
+							_fly(at, _k_for_tile_px(PICK_TILE_PX, at.x))
+						else:
+							choose(at)
 				_press = Vector2.INF
 	elif event is InputEventMouseMotion:
 		var mm := event as InputEventMouseMotion
@@ -321,7 +346,7 @@ func _feed_shader() -> void:
 	var t := MapTiles.tile_xy(mid.x, mid.y, TileKey.ZOOM)
 	var anchor := Vector2i(floori(t[0]), floori(t[1]))
 	_mat.set_shader_parameter("grid_anchor", MapTiles.anchor(TileKey.ZOOM, anchor.x, anchor.y))
-	_mat.set_shader_parameter("chosen", _offset(pick, anchor) if not story else Vector2(1e9, 1e9))
+	_mat.set_shader_parameter("chosen", Vector2(1e9, 1e9))  # (the chosen tiles are drawn over it: _draw_tile)
 	_mat.set_shader_parameter("hovered", _offset(hover, anchor))
 	var on := _patch_at.x > MapTiles.ATLAS_ZOOM
 	_mat.set_shader_parameter("patch_tiles", float(MapTiles.PATCH) if on else 0.0)
@@ -445,13 +470,22 @@ func _draw_overlay() -> void:
 		if p != Vector2.INF:
 			_overlay.draw_rect(Rect2(p - Vector2(4, 4), Vector2(8, 8)), GREEN)
 			_overlay.draw_rect(Rect2(p - Vector2(4, 4), Vector2(8, 8)), INK, false, 1.5)
+	for t in world.get("tiles", []):
+		_draw_tile(t.key, GREEN)
+	if story:
+		for k in _story_keys:
+			_draw_tile(k, GOLD)
+	else:
+		for t in picks:
+			_draw_tile(t.key, PINK)
 	var s := proj.screen_of(STORY.x, STORY.y)
-	if s != Vector2.INF:
+	if s != Vector2.INF and world.is_empty():
 		_pin(s, GOLD, "THE STORY: FRANKFURT", story)
-	if not story and pick != Vector2.INF:
-		var p := proj.screen_of(pick.x, pick.y)
+	if not story and not picks.is_empty():
+		var last: Dictionary = picks.back()
+		var p := proj.screen_of(float(last.lat), float(last.lon))
 		if p != Vector2.INF:
-			_pin(p, PINK, "YOU LAND HERE  ·  " + TileKey.of(pick.x, pick.y), true)
+			_pin(p, PINK, "NEW" if not world.is_empty() else "YOU LAND HERE", true)
 	if hover != Vector2.INF:
 		var line := "%.4f, %.4f" % [hover.x, hover.y]
 		if proj.tile_px(TileKey.ZOOM) > 6.0:
@@ -468,6 +502,24 @@ func _draw_overlay() -> void:
 	var w := font.get_string_size(credit, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 	_overlay.draw_rect(Rect2(proj.size.x - w - 16, proj.size.y - 26, w + 16, 26), Color(1, 1, 1, 0.75))
 	_overlay.draw_string(font, Vector2(proj.size.x - w - 8, proj.size.y - 8), credit, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, INK)
+
+
+# A tile's square on the planet, washed and edged in `color` (nothing where it is round the back, or too small to see).
+func _draw_tile(key: String, color: Color) -> void:
+	if proj.tile_px(TileKey.ZOOM) < 2.0:
+		return
+	var region := TileKey.region_of(key)
+	var r := TileKey.rect(key)
+	var corners := PackedVector2Array()
+	for m in [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]:
+		var ll: Array = TileKey.lat_lon(m, region)
+		var p := proj.screen_of(ll[0], ll[1])
+		if p == Vector2.INF:
+			return
+		corners.append(p)
+	_overlay.draw_colored_polygon(corners, Color(color, 0.35))
+	corners.append(corners[0])
+	_overlay.draw_polyline(corners, color, 2.0)
 
 
 func _pin(at: Vector2, color: Color, text: String, loud: bool) -> void:

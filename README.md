@@ -23,15 +23,15 @@ gun is a curse (see `docs/story.md`).
 	~/app-port/Godot_v4.7.2-stable_linux.x86_64 --path .                   # the game (Space skips the intro)
 	~/app-port/Godot_v4.7.2-stable_linux.x86_64 --path . -- --skip-intro   # start with the gun in hand
 	~/app-port/Godot_v4.7.2-stable_linux.x86_64 --path . -- --skip-intro --stage=gate   # jump ahead (docs/story.md)
-	~/app-port/Godot_v4.7.2-stable_linux.x86_64 --path . -- --tiles=16/x/y,16/x/y       # a new world on cached tiles
-	~/app-port/Godot_v4.7.2-stable_linux.x86_64 --path . -- --load=autosave --add=16/x/y  # add a cached tile to a saved world
+	~/app-port/Godot_v4.7.2-stable_linux.x86_64 --path . -- --tiles=16/x/y,16/x/y       # a new game on cached tiles, no world
 
 The keys are in `docs/player.md`: WASD, the mouse to spray, E to use a stand or tent, Tab for the bag, Q to talk, M for the map,
 F3 for the inspector.
 
-**Where you land.** New Game asks: the story's Frankfurt, or anywhere on Earth. Anywhere is picked on a globe (or a flat map
-over the north pole) with the game's tile grid on it (`TileKey`: zoom-16 tiles, about 390 m across at Frankfurt). Everyone
-who picks a place in the same tile gets the same streets, and the same point in it the same market. The game uses the network
+**Worlds.** The game opens on your worlds, each with its own saves (`user://worlds`): play one, load another of its saves,
+add tiles to it or delete it, or create a new one. A new world is the story, or up to nine tiles chosen on a globe (or a flat
+map over the north pole) with the game's tile grid on it (`TileKey`: zoom-16 tiles, about 390 m across at Frankfurt).
+Everyone who picks a place in the same tile gets the same streets, and the same point in it the same market. The game uses the network
 for three things, all public services:
 - the picker's map pictures, from `https://tile.openstreetmap.org/{z}/{x}/{y}.png`, two at a time, only where you look, kept
   in `user://maptiles`;
@@ -100,9 +100,9 @@ The world holds the story's scripted cast (`World.cast`, a story `Cast`) without
 
 ## Tests
 
-	tools/test.sh                    # everything, about 40 s: all at once
+	tools/test.sh                    # everything, about 35 s: all at once
 	tools/test.sh sim --only=levels  # the sim tests whose name contains "levels", in one process
-	tools/test.sh scene | intro      # one suite
+	tools/test.sh scene | intro | menu  # one suite
 	tools/test.sh slow               # the slow tier (test_slow_*): the long simulations
 	godot --headless --path . --script tests/run.gd -- [--only=x] [--verbose] [--update-manifest] [--shard=i/n] [--slow]
 
@@ -118,7 +118,10 @@ The world holds the story's scripted cast (`World.cast`, a story `Cast`) without
   other; nothing below the story names its places (OSM ids, Frankfurt's streets). Each has a list of the debts still owed: a new
   one fails, and so does one paid off but left on the list.
 - **The scene suite** (`tests/smoke_scene.gd`, sections `tests/scene/s*.gd`) drives the real game headless, and prints its slowest
-  sections. **The intro suite** (`smoke_intro.gd`) plays the helicopter crash.
+  sections. **The intro suite** (`smoke_intro.gd`) plays the helicopter crash. **The menu suite** (`smoke_menu.gd`) creates,
+  plays, grows and deletes worlds through the title and the map.
+- **The story in tests** is littered with bins in its towns only (`LeanStory`, `Fixtures.scenario`), which is much quicker;
+  `Fixtures.full_story` and the intro suite build it as the game does.
 - **Timing.** Both run with `--fixed-fps 60`, so frames don't wait on the clock. Each process has a 120 s timeout, because a
   script that does not compile leaves Godot waiting instead of quitting.
 
@@ -132,10 +135,10 @@ The world holds the story's scripted cast (`World.cast`, a story `Cast`) without
 - `tools/probe_*.gd`: one question each, asked of the model.
 - `tools/check_stages.gd`: every developer jump.
 - The story's map, from OpenStreetMap (the public Overpass API; each fetch says so first): `tools/story_map.gd` fetches its
-  buildings, parts and streets and tram line 11; `tools/story_district.gd` makes `data/bahnhofsviertel.json` of them by the
-  game's own importer; `tools/story_land.gd` fetches its land (water, green, street furniture, tracks).
+  buildings, parts and streets and tram line 11, `tools/story_land.gd` its land (water, green, street furniture, tracks),
+  and `tools/story_tiles.gd` cuts them into its tiles, `data/story_tiles/` (no network).
 - `tools/make_tile.gd -- lat=… lon=… [days=N] [offline] [png=…]`: fetch (or read from the cache) a tile, put its atom on it
   and run it; `png=` also draws its relief.
-- `tools/capture_globe.gd`, `tools/capture_newgame.gd`: the landing picker, and starting a game from the title on a tile.
+- `tools/capture_globe.gd`, `tools/capture_newgame.gd`: the map a world is made on, and the menu walked through.
 - `tools/capture_tiles.gd -- <dir> keys=…`: several tiles side by side, their seams, load time and frame rate.
 - `tools/capture_grow.gd`: a world started on one tile, saved, then grown by another.

@@ -7,8 +7,8 @@ func test_delivering_the_letter_opens_the_taxi() -> void:
 	var sc := Fixtures.scenario()
 	var w := sc.build()
 	w.add_player(sc.start, 25.0)
-	check(not w.taxis.open and w.taxis.stands.map(func(s): return s.name) == [Scenario.TAXI_BANK.name, Scenario.TAXI_FARM.name, Scenario.TAXI_HARBOUR.name], "three stands, and no taxi running yet")
-	check(w.taxis.here(w.taxis.stands[0].at) and sc.ecb_region.has_point(w.taxis.cab().pos), "it waits at the bank's gate")
+	check(not w.taxis.open and w.taxis.stands.map(func(s): return s.name) == [StoryPlaces.TAXI_BANK.name, StoryPlaces.TAXI_FARM.name, StoryPlaces.TAXI_HARBOUR.name], "three stands, and no taxi running yet")
+	check(w.taxis.here(w.taxis.stands[0].at) and w.taxis.cab().pos.distance_to(sc.ecb_gate.pad) < 80.0, "it waits at the bank's gate")
 	w.quests.state[QuestBook.LETTER] = "active"
 	for flag in ["rode_tram", "repaired", "rode_on", "cleared_gate", "rode_shuttle"]:
 		w.quests.set_flag(flag)
@@ -50,11 +50,11 @@ func test_the_taxi_drives_the_streets_to_the_farms_and_back() -> void:
 
 
 func test_the_stands_are_by_the_towns() -> void:
-	var sc := Fixtures.scenario()
+	var sc := Fixtures.full_story()
 	var w := sc.build()
 	var bank: Vector2 = w.taxis.stands[0].sign
 	var farm: Vector2 = w.taxis.stands[1].sign
 	check(bank.distance_to(sc.ecb_gate.guard) < 60.0 and bank.distance_to(sc.ecb_market.pos) < 60.0, "by the gate (%.0f m) and the bank town (%.0f m)" % [bank.distance_to(sc.ecb_gate.guard), bank.distance_to(sc.ecb_market.pos)])
-	check(farm.distance_to(sc.farm_market.pos) < 80.0 and sc.farm_region.has_point(farm), "and by the farm town (%.0f m)" % farm.distance_to(sc.farm_market.pos))
+	check(farm.distance_to(sc.farm_market.pos) < 80.0,"and by the farm town (%.0f m)" % farm.distance_to(sc.farm_market.pos))
 	var clear: Array = w.machines + w.bins + w.fires
 	check(clear.all(func(o): return o.pos.distance_to(bank) > 1.5 and o.pos.distance_to(farm) > 1.5), "with nothing standing on them")

@@ -1,6 +1,7 @@
-## VIEW + CONTROLLER (a menu is both). The welcome screen: the game's name over a drifting shower of bills, and what to do
-## about it: Continue (the newest save), New Game, Load Game (every slot, with how far it got) and Quit. It never touches the
-## game: it only says which slot to start (see Launch), and the loading cinematic does the rest.
+## VIEW + CONTROLLER (a menu is both). The welcome screen: the game's name over a drifting shower of bills, and the player's
+## worlds (WorldStore), the one played last first: play one from its newest save, load another of its saves, add tiles to it
+## or delete it; or create a new one (LandingScreen). It never touches the game: it only says which world and save to start
+## (see Launch), and the loading cinematic does the rest.
 class_name TitleScreen
 extends Control
 
@@ -10,8 +11,11 @@ const GOLD := Color("#ffcf3a")
 const PINK := Color("#ff4f81")
 const GREEN := Color("#58c26a")
 
-var _saves: Array[Dictionary] = []
+const PAGE := 5  # worlds, or saves, on one page of the list (nothing is hidden in a scroll)
+
 var _menu: VBoxContainer
+var _page := 0
+var _doomed := ""  # the world whose Delete has been pressed once: the next press does it
 var _bills: Array[Dictionary] = []
 var _t := 0.0
 var _busy := false
@@ -26,12 +30,13 @@ func _ready() -> void:
 		_bills.append({"x": rng.randf(), "y": rng.randf(), "speed": rng.randf_range(30.0, 90.0), "rot": rng.randf() * TAU,
 			"spin": rng.randf_range(-1.2, 1.2), "size": rng.randf_range(0.7, 1.7), "sway": rng.randf() * TAU})
 	_menu = VBoxContainer.new()
-	_menu.add_theme_constant_override("separation", 12)
+	_menu.add_theme_constant_override("separation", 10)
 	_menu.set_anchors_preset(Control.PRESET_CENTER)
 	_menu.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_menu.grow_vertical = Control.GROW_DIRECTION_BOTH
-	_menu.offset_top = 90
-	_menu.offset_bottom = 90
+	_menu.offset_top = 105
+	_menu.offset_bottom = 105
+	_menu.alignment = BoxContainer.ALIGNMENT_CENTER
 	add_child(_menu)
 	_show_main()
 
@@ -100,44 +105,105 @@ static func style(b: Button, accent := CREAM) -> void:
 	b.add_theme_color_override("font_pressed_color", INK)
 
 
+# The worlds: a row each (play, its saves, add tiles, delete), the one played last first.
 func _show_main() -> void:
 	_clear()
-	_saves = SaveStore.list()
+	var worlds := WorldStore.list()
+	_page = clampi(_page, 0, maxi(0, (worlds.size() - 1) / PAGE))
 	var first: Button = null
-	if not _saves.is_empty():
-		var newest: Dictionary = _saves[0]
-		first = _button("Continue   ·   %s" % _describe(newest), func(): _start(newest.slot), GOLD)
-	var fresh := _button("New Game", _show_landing)
-	if first == null:
-		first = fresh
-	var load_b := _button("Load Game", _show_saves)
-	load_b.disabled = _saves.is_empty()
+	for entry in worlds.slice(_page * PAGE, (_page + 1) * PAGE):
+		var world: Dictionary = entry.world
+		var row := _row()
+		var play := _in_row(row, "%s   ·   %s" % [world.name, _of_world(entry)], 500, func(): _play(entry), GOLD)
+		if first == null:
+			first = play
+		_in_row(row, "Saves", 90, func():
+			_page = 0
+			_show_saves(world)).disabled = entry.saves.is_empty()
+		var tiles := _in_row(row, "Tiles", 90, func(): _show_landing(world))
+		tiles.disabled = world.story
+		tiles.tooltip_text = "The story's tiles are its own" if world.story else "Add tiles to this world"
+		_in_row(row, "Sure?" if _doomed == world.id else "Delete", 90, func():
+			if _doomed == world.id:
+				WorldStore.delete(world.id)
+				_doomed = ""
+			else:
+				_doomed = world.id
+			_show_main(), PINK)
+	_pager(worlds.size(), _show_main)
+	var fresh := _button("Create new world", func(): _show_landing())
 	_button("Quit", func(): get_tree().quit(), PINK)
-	first.grab_focus()
+	(first if first != null else fresh).grab_focus()
 
 
-func _show_saves() -> void:
+# A world's saves: load one, or delete it.
+func _show_saves(world: Dictionary) -> void:
 	_clear()
-	_saves = SaveStore.list()
-	for entry in _saves:
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 8)
-		_menu.add_child(row)
+	_doomed = ""
+	var dir := WorldStore.saves_dir(world.id)
+	var saves := SaveStore.list(dir)
+	_page = clampi(_page, 0, maxi(0, (saves.size() - 1) / PAGE))
+	for entry in saves.slice(_page * PAGE, (_page + 1) * PAGE):
 		var slot: String = entry.slot
-		var go := Button.new()
-		go.text = "%s   ·   %s" % [_slot_name(entry), _describe(entry)]
-		go.custom_minimum_size = Vector2(500, 50)
-		go.add_theme_font_size_override("font_size", 20)
-		go.pressed.connect(func(): _start(slot))
-		row.add_child(go)
-		var del := Button.new()
-		del.text = "Delete"
-		del.custom_minimum_size = Vector2(90, 50)
-		del.pressed.connect(func():
-			SaveStore.delete(slot)
-			_show_saves())
-		row.add_child(del)
-	_button("Back", _show_main, PINK)
+		var row := _row()
+		_in_row(row, "%s   ·   %s" % [_slot_name(entry), _describe(entry)], 600, func(): _start(world, slot), GOLD)
+		_in_row(row, "Delete", 90, func():
+			SaveStore.delete(slot, dir)
+			_show_saves(world), PINK)
+	_pager(saves.size(), func(): _show_saves(world))
+	_button("Back", func():
+		_page = 0
+		_show_main(), PINK).grab_focus()
+
+
+func _row() -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_menu.add_child(row)
+	return row
+
+
+func _in_row(row: HBoxContainer, text: String, width: int, action: Callable, accent := CREAM) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.clip_text = true
+	b.custom_minimum_size = Vector2(width, 48)
+	b.add_theme_font_size_override("font_size", 20)
+	style(b, accent)
+	b.pressed.connect(action)
+	row.add_child(b)
+	return b
+
+
+# Buttons to turn the page of a list of `count`, where one page doesn't hold it.
+func _pager(count: int, again: Callable) -> void:
+	if count <= PAGE:
+		return
+	var row := _row()
+	_in_row(row, "‹  Newer", 150, func():
+		_page -= 1
+		again.call()).disabled = _page == 0
+	_in_row(row, "Older  ›", 150, func():
+		_page += 1
+		again.call()).disabled = (_page + 1) * PAGE >= count
+
+
+## "Day 3  ·  $42.50  ·  2 min ago" for the world's newest save.
+func _of_world(entry: Dictionary) -> String:
+	var tiles: int = entry.world.tiles.size()
+	var parts := PackedStringArray()
+	if not entry.world.story:
+		parts.append("%d tile%s" % [tiles, "" if tiles == 1 else "s"])
+	elif not str(entry.world.name).to_lower().contains("story"):  # (its name doesn't say what it is)
+		parts.append("the story")
+	parts.append("not saved yet" if entry.saves.is_empty() else _describe(entry.saves[0]))
+	return "  ·  ".join(parts)
+
+
+# Plays a world from its newest save, or from the start where it has none.
+func _play(entry: Dictionary) -> void:
+	_start(entry.world, "" if entry.saves.is_empty() else entry.saves[0].slot)
 
 
 ## "Day 3  ·  $42.50  ·  saved 2 minutes ago"
@@ -164,25 +230,38 @@ func _ago(then: float) -> String:
 	return "%d days ago" % (secs / 86400)
 
 
-## New Game: where to land (LandingScreen), over the title.
-func _show_landing() -> void:
+## The map (LandingScreen), over the title: for a new world, or, for `world`, to add tiles to it (then it is played from its
+## newest save, with the new tiles joining it).
+func _show_landing(world := {}) -> void:
+	_doomed = ""
 	var picker := LandingScreen.new()
+	picker.world = world
 	add_child(picker)
 	_menu.hide()
 	picker.back.connect(func():
 		picker.queue_free()
 		_menu.show()
 		_show_main())
-	picker.chosen.connect(func(spec: Dictionary): _start("", spec, picker))
+	picker.chosen.connect(func(record: Dictionary):
+		var saves := SaveStore.list(WorldStore.saves_dir(record.id))
+		_start(record, "" if saves.is_empty() else saves[0].slot, picker))
 
 
-## Starts a slot, or a new game on `landing` (Launch). If the landing's map can't be fetched, the picker says why and stays.
-func _start(slot: String, landing := {}, picker: LandingScreen = null) -> void:
+## Starts `world` from its save `slot`, or anew (Launch). If its map can't be fetched, whoever asked says why and stays.
+func _start(world: Dictionary, slot: String, picker: LandingScreen = null) -> void:
 	if _busy:
 		return
 	_busy = true
 	Launch.skip_intro = false
-	var error: String = await Launch.begin(get_tree(), slot, landing)
+	var error: String = await Launch.begin(get_tree(), world.duplicate(true), slot)
 	_busy = false
-	if error != "" and picker != null:
+	if error == "":
+		return
+	if picker != null:
 		picker.failed(error)
+	else:
+		var l := Label.new()
+		l.text = error
+		l.add_theme_color_override("font_color", PINK)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_menu.add_child(l)

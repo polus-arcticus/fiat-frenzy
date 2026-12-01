@@ -1,16 +1,13 @@
-## The story's map: reading it in (its district, with its land, as a tile gets its), and clearing what it has standing where
-## the story needs the ground. Where the story's places are is the scenario's to say (Scenario).
+## The story's map: its tiles, read like any world's (TileSource), and what the story changes on them: the paving it lays on
+## the forecourt, the lamps and the tram's colour the map leaves out, and the hedges, walls and trees it takes away where it
+## needs the ground. Where the story's places are is StoryPlaces'.
 class_name StoryGround
 extends RefCounted
 
-## The story's map: its buildings and streets (tools/story_district.gd, from tools/story_map.gd's extract), and its land, as
-## Overpass gave it (tools/story_land.gd).
-const DISTRICT := "res://data/bahnhofsviertel.json"
-const LAND := "res://data/raw/story_land.json"
-const LAND_KEY := "story"  # what its frame's dice are named (the trees)
-## The station forecourt's paving, between the station's front and the road (x, y pairs).
-const FORECOURT_PAVING := [-446, 100, -420, 62, -394, 52, -365, 62, -342, 77, -322, 95, -304, 113, -290, 133, -278, 156, -272, 180,
-	-268, 205, -268, 235, -305, 245, -345, 180, -406, 84]
+## The story's tiles, cut from the map extracts in the repo (tools/story_tiles.gd): a file a tile and layer, and their list.
+const TILES := "res://data/story_tiles"
+## The tile the story begins on: the station forecourt's. It is first in every list of the story's tiles.
+const HOME_TILE := "16/34345/22195"
 
 const GATE_CLEAR := Rect2(-27.0, -12.0, 54.0, 29.0)  # in the gate's frame (u, v): out to the road, and in past the barriers
 const WAY_CLEAR := 2.5                              # metres either side of the shuttle's way
@@ -18,25 +15,63 @@ const TOWN_CLEAR := 3.0                             # metres round a town's stri
 const STAND_CLEAR := 12.0                           # metres either way round a taxi stand
 
 
-## The story's district: its buildings and streets, and, when its land has been fetched, its water (solid), its farm land, its
-## green and trees, and its street furniture, brought into the district's metres the way a tile's are (TileSource.district).
-static func load_district(path := DISTRICT, land := LAND) -> Dictionary:
-	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
-	for b in d.buildings:  # (colours are kept as HTML strings in the file: tools/story_district.gd)
-		for o in [b] + b.get("parts", []):
-			if o.has("colour"):
-				o["colour"] = Color.from_string(str(o.colour), Color.WHITE)
-	for r in d.get("routes", []):
-		if str(r.ref) == Scenario.TRAM:
-			r["colour"] = Scenario.TRAM_COLOUR  # (coloured along its track: RailBuilder)
-	if not d.has("squares"):
-		d["squares"] = []
-	d.squares.append({"poly": FORECOURT_PAVING.duplicate(), "surface": "paving_stones"})  # (the map has no area for it)
-	d["lamps_unmapped"] = true  # (it says nothing of lamps: StreetThings lights its streets)
-	if FileAccess.file_exists(land):
-		var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(land))
-		OsmImport.add_land(d, raw, MapFrame.of_district(d, LAND_KEY))  # (no rails until the land is fetched with them: tools/story_land.gd)
-	return d
+## The story's tiles, the station's first.
+static func keys() -> Array:
+	var out: Array = JSON.parse_string(FileAccess.get_file_as_string(TILES.path_join("tiles.json")))
+	out.erase(HOME_TILE)
+	out.push_front(HOME_TILE)
+	return out
+
+
+## Each tile's map, by key, as any world reads it (TileSource.district). Read on worker threads: there are many.
+static func load_tiles(dir := TILES) -> Dictionary:
+	var wanted := keys()
+	var read: Array = []
+	read.resize(wanted.size())
+	var group := WorkerThreadPool.add_group_task(func(i: int): read[i] = TileSource.district(wanted[i], dir), wanted.size())
+	WorkerThreadPool.wait_for_group_task_completion(group)
+	var out := {}
+	for i in wanted.size():
+		out[wanted[i]] = read[i]
+	return out
+
+
+## Tram line 11 as the story's tiles have it, joined up across them: its routes (OsmRoute), coloured. (The map gives the line
+## no colour: the story's choice.)
+static func tram_routes(maps: Dictionary) -> Array:
+	var answers: Array = maps.values().map(func(d): return d.get("transit", {}))
+	var names: Array = []
+	for a in answers:
+		names.append_array(a.get("elements", []).filter(func(e): return e.get("type", "") == "node"))
+	var keys_all: Array = maps.keys()
+	var rect := TileKey.rect(keys_all[0])
+	for k in keys_all:
+		rect = rect.merge(TileKey.rect(k))
+	var routes := OsmRoute.of(OsmRoute.merged(answers), {"elements": names},
+		func(lat: float, lon: float) -> Vector2: return StoryPlaces.at(lat, lon), rect)  # (the line is whole: no stretch of it lies off these tiles)
+	var out: Array = routes.filter(func(r): return str(r.ref) == Scenario.TRAM)
+	for r in out:
+		r["colour"] = Scenario.TRAM_COLOUR  # (coloured along its track: RailBuilder)
+	return out
+
+
+## Tile `key`'s map with what the story adds to it (the map as read is left as it is).
+static func amended(map: Dictionary, key: String, routes: Array) -> Dictionary:
+	var out := map.duplicate()
+	out["routes"] = routes
+	out["lamps_unmapped"] = true  # (it says nothing of lamps: StreetThings lights its streets)
+	var paving := PackedVector2Array()
+	for p in StoryPlaces.FORECOURT_PAVING:
+		paving.append(StoryPlaces.at(p[0], p[1]))
+	var middle := Vector2.ZERO
+	for p in paving:
+		middle += p / paving.size()
+	if TileKey.at(StoryPlaces.REGION, middle) == key:  # (a square belongs to the tile its middle is in, as any: OsmImport)
+		var flat: Array = []
+		for p in paving:
+			flat.append_array([p.x, p.y])
+		out["squares"] = map.get("squares", []) + [{"poly": flat, "surface": "paving_stones"}]
+	return out
 
 
 ## Where a town laid out on `site` stands: its tent city (first), and the places its workers and bins take along the street,
@@ -50,12 +85,11 @@ static func town_places(site: Dictionary) -> Array:
 	return out
 
 
-## `district` with what the map has standing where the story needs the ground (hedges, walls, fences, trees) taken out: where
-## its towns stand (`sites`), round the bank town's camp and along the gate's frontage (the gate is the story's own barrier
-## there, and the hero walks up to it from the tram) and the shuttle's way (with a `gate`: SecurityGate.plan), and round the
-## taxi's `stands`. The story's own copy: the map as loaded stays as the map has it.
-static func cleared(district: Dictionary, sites: Array, gate: Dictionary, stands: Array) -> Dictionary:
-	var cuts: Array = []
+## The ground the story needs clear: where its towns stand (`sites`), round the bank town's camp and along the gate's frontage
+## (the gate is the story's own barrier there, and the hero walks up to it from the tram) and the shuttle's way (with a
+## `gate`: SecurityGate.plan), and round the taxi's `stands`.
+static func cuts(sites: Array, gate: Dictionary, stands: Array) -> Array:
+	var out: Array = []
 	for site in sites:
 		var places := town_places(site)
 		var along: Vector2 = site.along
@@ -69,30 +103,36 @@ static func cleared(district: Dictionary, sites: Array, gate: Dictionary, stands
 		for corner in [[from - TOWN_CLEAR, float(site.width) * 0.5 - TOWN_CLEAR], [to + TOWN_CLEAR, float(site.width) * 0.5 - TOWN_CLEAR],
 				[to + TOWN_CLEAR, float(site.line) + 1.0], [from - TOWN_CLEAR, float(site.line) + 1.0]]:
 			strip.append((site.point as Vector2) + along * corner[0] + (site.out as Vector2) * corner[1])
-		cuts.append(strip)
+		out.append(strip)
 	if not gate.is_empty():
-		cuts.append(_square(Scenario.BANK_CAMP, TOWN_CLEAR * 2.0))
-		_cut_the_banks_way(gate, cuts)
+		out.append(_square(StoryPlaces.BANK_CAMP, TOWN_CLEAR * 2.0))
+		_cut_the_banks_way(gate, out)
 	if not sites.is_empty():  # (and round the taxi's stands: nothing between the pavement and the car)
 		for stand in stands:
-			cuts.append(_square(stand.near, STAND_CLEAR))
-	var street: Dictionary = district.get("street", {})
-	var lines: Array = street.get("lines", [])
-	for cut in cuts:
-		var left: Array = []
-		for l in lines:
-			for piece in Geometry2D.clip_polyline_with_polygon(l.pts, cut):
-				left.append({"kind": l.kind, "pts": piece})
-		lines = left
-	var out := district.duplicate()
+			out.append(_square(stand.near, STAND_CLEAR))
+	return out
+
+
+## `map` with what stands on the ground the story needs (`clear`: cuts) taken out: hedges, walls, fences and trees. The map
+## as given is left as it is.
+static func cleared(map: Dictionary, clear: Array) -> Dictionary:
+	var out := map.duplicate()
+	var street: Dictionary = map.get("street", {})
 	if street.has("lines"):
+		var lines: Array = street.lines
+		for cut in clear:
+			var left: Array = []
+			for l in lines:
+				for piece in Geometry2D.clip_polyline_with_polygon(l.pts, cut):
+					left.append({"kind": l.kind, "pts": piece})
+			lines = left
 		out["street"] = street.duplicate()
 		out.street["lines"] = lines
 	var green: Dictionary = out.get("green", {})
 	if green.has("trees"):
 		var kept := PackedVector2Array()
 		for p in green.trees:
-			if not cuts.any(func(cut): return Geometry2D.is_point_in_polygon(p, cut)):
+			if not clear.any(func(cut): return Geometry2D.is_point_in_polygon(p, cut)):
 				kept.append(p)
 		out["green"] = green.duplicate()
 		out.green["trees"] = kept
@@ -104,14 +144,14 @@ static func _square(at: Vector2, half: float) -> PackedVector2Array:
 	return Transform2D(0.0, at) * PackedVector2Array([Vector2(-1, -1) * half, Vector2(1, -1) * half, Vector2(1, 1) * half, Vector2(-1, 1) * half])
 
 
-# The ground the gate and the shuttle need, added to `cuts`.
-static func _cut_the_banks_way(gate: Dictionary, cuts: Array) -> void:
+# The ground the gate and the shuttle need, added to `out`.
+static func _cut_the_banks_way(gate: Dictionary, out: Array) -> void:
 	var frontage := PackedVector2Array()
 	for corner in Geo.rect_poly(GATE_CLEAR):
 		frontage.append(SecurityGate.world_of(gate, corner))
-	cuts.append(frontage)
+	out.append(frontage)
 	var way := PackedVector2Array([gate.pad]) + (gate.route as PackedVector2Array) + PackedVector2Array([gate.entrance])
 	for k in way.size() - 1:
 		var d := (way[k + 1] - way[k]).normalized() * WAY_CLEAR
 		var n := Vector2(-d.y, d.x)
-		cuts.append(PackedVector2Array([way[k] - d + n, way[k + 1] + d + n, way[k + 1] + d - n, way[k] - d - n]))
+		out.append(PackedVector2Array([way[k] - d + n, way[k + 1] + d + n, way[k + 1] + d - n, way[k] - d - n]))

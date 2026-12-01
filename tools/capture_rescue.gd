@@ -12,7 +12,7 @@ func _configure() -> void:
 func _run() -> void:
 	await _frames(20)
 	var w: World = game.world
-	Atom.grow(w, game.scenario.market, -1, ["first_aid"])
+	Atom.grow(w, game.scenario.market_city, -1, ["first_aid"])
 	await _frames(5)
 	var h: Hospital = w.hospitals[0]
 	var street: Vector2 = game.scenario.street_dir()

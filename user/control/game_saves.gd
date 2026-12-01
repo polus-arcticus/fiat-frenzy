@@ -7,6 +7,7 @@ const AUTOSAVE_EVERY := 240.0  # real seconds between autosaves
 
 ## The game controller: its world, hero, HUD, gun, goals, sky and landing.
 var game: Node
+var dir := SaveStore.DIR  # the world's own saves folder (WorldStore.saves_dir)
 ## () -> the chapter the story has reached (a save slot of `chapters`, or ""). Unset off the story: no checkpoints.
 var chapter := Callable()
 var chapters := {}  # save slot -> what its checkpoint is called (the story's)
@@ -44,7 +45,7 @@ func save(slot: String) -> bool:
 	if not can_save():
 		game.hud.notify("Not now.")
 		return false
-	var ok := SaveStore.write(slot, game.world, hero_state(), SaveStore.DIR, game.landing.spec())
+	var ok := SaveStore.write(slot, game.world, hero_state(), dir, game.landing.spec())
 	if ok and slot != SaveStore.AUTOSAVE:
 		game.hud.notify("Game saved.")
 	return ok
@@ -53,7 +54,7 @@ func save(slot: String) -> bool:
 ## Lays a save over the freshly built town. The scenario made everything that is always there; the save says what has changed
 ## (see Snapshot), and the views that were made from the fresh world are brought up to date.
 func load_slot(slot: String) -> bool:
-	var doc := SaveStore.read(slot)
+	var doc := SaveStore.read(slot, dir)
 	if doc.is_empty():
 		return false
 	var world: World = game.world
@@ -89,5 +90,5 @@ func tick(delta: float) -> void:
 	var reached: String = chapter.call()
 	if reached != "" and not _chapters_written.has(reached):
 		_chapters_written[reached] = true
-		SaveStore.write(reached, game.world, hero_state(), SaveStore.DIR, game.landing.spec(), chapters[reached])
+		SaveStore.write(reached, game.world, hero_state(), dir, game.landing.spec(), chapters[reached])
 		game.hud.notify("Checkpoint: %s" % chapters[reached])

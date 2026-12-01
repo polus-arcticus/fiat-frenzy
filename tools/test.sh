@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Runs every test suite at once, each in its own process (the sim suite split into SHARDS processes), and prints one summary
 # line per process. The scene and intro suites run with --fixed-fps 60: each frame is 1/60 s of game time however fast the
-# machine draws it, so they never wait on the clock. About 12 s in all (the scene suite is the longest).
-#   tools/test.sh            all three
+# machine draws it, so they never wait on the clock. About half a minute in all (the scene suite is the longest).
+#   tools/test.sh            all of them
 #   tools/test.sh sim        just the model tests   (extra arguments go to tests/run.gd, e.g. --only=rescue; with them, one
 #                            process)
-#   tools/test.sh scene|intro
+#   tools/test.sh scene|intro|menu
 #   tools/test.sh slow       the slow tier (test_slow_*: long simulations), in shards
 set -u
 cd "$(dirname "$0")/.."
@@ -46,12 +46,14 @@ case "$suite" in
     wait ;;
   scene) run scene tests/smoke_scene.gd ;;
   intro) run intro tests/smoke_intro.gd ;;
+  menu)  run menu tests/smoke_menu.gd ;;
   all)
     sim "$@" &
     run scene tests/smoke_scene.gd &
     run intro tests/smoke_intro.gd &
+    run menu tests/smoke_menu.gd &
     wait ;;
-  *) echo "usage: tools/test.sh [sim|scene|intro|slow|all]"; exit 2 ;;
+  *) echo "usage: tools/test.sh [sim|scene|intro|menu|slow|all]"; exit 2 ;;
 esac
 
 for f in "$out"/*.txt; do

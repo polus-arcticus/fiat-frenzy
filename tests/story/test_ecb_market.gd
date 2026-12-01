@@ -39,26 +39,28 @@ func test_the_towns_are_found_with_only_their_keepers() -> void:
 	for pair in [[Scenario.ECB_ZONE, sc.ecb_market], [Scenario.FARM_ZONE, sc.farm_market], [Scenario.HARBOUR_ZONE, sc.harbour_market]]:
 		var zone: String = pair[0]
 		var city: Machine = pair[1]
-		check(city != null and w.zones.drones_in(zone).size() == 1 and w.zones.machines_in(zone) == [city] and city.working, "the %s town: a standing tent city and its keeper, nobody else" % zone)
-		check(w.zones.bins_in(zone).size() == 4 and w.zones.fires_in(zone).size() >= 1, "with its bins, fountain and fire")
-		check(w.zones.regions[zone].has_point(city.pos) and w.zones.asleep.has(zone), "a zone of its own, asleep")
-	check(not sc.ecb_region.intersects(sc.farm_region) and not sc.ecb_region.intersects(sc.harbour_region) and not sc.farm_region.intersects(sc.harbour_region), "and they are apart")
+		check(city != null and w.lodging.housed(city).size() == 1 and w.zones.machines_in(zone) == [city] and city.working, "the %s town: a standing tent city and its keeper, nobody else" % zone)
+		check(w.zones.bins_in(zone).filter(func(b): return b.source != "litter").size() == 4 and w.zones.fires_in(zone).size() >= 1, "with its bins, fountain and fire (and the tile's litter besides)")
+		check(zone == Scenario.zone_at(city.pos) and w.zones.asleep.has(zone), "a zone of its own (the tile its tents stand on), asleep")
+	var zones := [StoryGround.HOME_TILE, Scenario.ECB_ZONE, Scenario.FARM_ZONE, Scenario.HARBOUR_ZONE]
+	check(zones.all(func(z): return zones.count(z) == 1), "and no two towns share a tile (%s)" % [zones])
 	check(w.lodging.room_for(sc.harbour_market) == Scenario.HARBOUR_ROOM - 1 and w.lodging.room_for(sc.farm_market) < Scenario.HARBOUR_ROOM - 1, "the harbour's has room for a works town")
 
 
 func test_the_bank_town_is_by_the_cart_and_the_tram_stop() -> void:
 	var sc := _scenario()
 	var w := sc.build()
-	check(sc.ecb_region.has_point(sc.ecb_stop.at) and sc.ecb_region.has_point(sc.ecb.door) and sc.ecb_region.has_point(sc.ecb_gate.pad) and sc.ecb_region.has_point(sc.ecb_gate.entrance), "its zone covers the stop, the gate, the shuttle's pad and the door")
+	var near := w.zones.around(Scenario.ECB_ZONE) + ([Scenario.ECB_ZONE] as Array[String])
+	check([sc.ecb_stop.at, sc.ecb.door, sc.ecb_gate.guard, sc.ecb_gate.pad, sc.ecb_gate.entrance].all(func(p): return Scenario.zone_at(p) in near), "the stop, the gate, the shuttle's pad and the door are on its tile or the ones round it, which run with it")
 	var east := w.transit.vehicle(Scenario.TRAM_QUEST).line
 	var breaks: Vector2 = east.stops[east.stop_called(Scenario.TRAM_BREAKS_AT)].at
-	check(not sc.ecb_region.has_point(sc.start) and not sc.ecb_region.has_point(breaks) and not sc.ecb_region.has_point(sc.sage_house.door), "and not the first market, nor where the tram breaks down, nor Mr. Nobody's house")
+	check([sc.start, breaks, sc.sage_house.door].all(func(p): return Scenario.zone_at(p) != Scenario.ECB_ZONE), "its tile is not the first market's, nor where the tram breaks down, nor Mr. Nobody's house")
 	var to_pad := sc.ecb_market.pos.distance_to(sc.ecb_gate.pad)
 	check(to_pad < 40.0 and sc.ecb_market.pos.distance_to(sc.ecb_stop.at) < 80.0, "the tent city is %.0f m from the cart's pad and %.0f m from the tram's stop" % [to_pad, sc.ecb_market.pos.distance_to(sc.ecb_stop.at)])
 	w.lodging.add_tent(sc.ecb_market, "scrap_camp")
 	var keeper := w.lodging.arrive(sc.ecb_market)
 	var camp := w.machine_of(keeper)
-	check(camp.pos == Scenario.BANK_CAMP and camp.pos.distance_to(sc.ecb_gate.pad) < 12.0, "and a camp keeper chosen for it sets up beside the cart (%.0f m)" % camp.pos.distance_to(sc.ecb_gate.pad))
+	check(camp.pos == StoryPlaces.BANK_CAMP and camp.pos.distance_to(sc.ecb_gate.pad) < 12.0, "and a camp keeper chosen for it sets up beside the cart (%.0f m)" % camp.pos.distance_to(sc.ecb_gate.pad))
 
 
 func test_the_towns_stand_clear_of_the_buildings_and_the_water() -> void:
@@ -67,7 +69,8 @@ func test_the_towns_stand_clear_of_the_buildings_and_the_water() -> void:
 	var way := PackedVector2Array([sc.ecb_gate.pad]) + (sc.ecb_gate.route as PackedVector2Array)
 	for city in [sc.ecb_market, sc.farm_market, sc.harbour_market]:
 		Atom.grow(w, city)
-		var things: Array = w.zones.machines_in(city.zone) + w.zones.bins_in(city.zone) + w.zones.hospitals_in(city.zone) + w.zones.fires_in(city.zone) \
+		var things: Array = w.zones.machines_in(city.zone) + w.zones.bins_in(city.zone).filter(func(b): return b.source != "litter") + w.zones.hospitals_in(city.zone) \
+			+ w.zones.fires_in(city.zone).filter(func(f): return not f in sc.route_fires) \
 			+ w.bottle_depots.filter(func(o): return o.zone == city.zone)
 		for i in Atom.size() * 2:
 			things.append({"pos": city.residence.bed_pos(city, i)})
@@ -97,25 +100,27 @@ func test_the_farm_town_has_farm_land_in_reach() -> void:
 	w.lodging.add_tent(city, "farmer")
 	var farmer := w.lodging.arrive(city)
 	var m := w.machine_of(farmer)
-	check(farmer != null and m.def().by_area and sc.farm_region.has_point(m.pos) and farmer.zone == Scenario.FARM_ZONE, "and comes: %s, a %s of %d plots" % [farmer.label, m.display_name().to_lower(), m.plots])
-	check(w.lodging.why_not(sc.market, "farmer") != "" and w.lodging.why_not(sc.ecb_market, "farmer") != "", "while the station and the bank have none in reach")
+	check(farmer != null and m.def().by_area and m.zone == Scenario.FARM_ZONE and farmer.zone == Scenario.FARM_ZONE,"and comes: %s, a %s of %d plots" % [farmer.label, m.display_name().to_lower(), m.plots])
+	check(w.lodging.why_not(sc.market_city, "farmer") != "" and w.lodging.why_not(sc.ecb_market, "farmer") != "", "while the station and the bank have none in reach")
 
 
 func test_the_way_to_the_farms_has_fires_along_it() -> void:
-	_check_the_way("farm town", _scenario().routes.farm_way(), 600.0, 2000.0)
+	_check_the_way("farm town", "farm_way", 600.0, 2000.0)
 
 
 func test_the_way_to_the_harbour_has_fires_along_it() -> void:
-	_check_the_way("harbour town", _scenario().routes.harbour_way(), 1200.0, 2500.0)
+	_check_the_way("harbour town", "harbour_way", 1200.0, 2500.0)
 
 
 func test_the_walk_from_the_tram_down_to_the_harbour_has_a_fire() -> void:
-	_check_the_way("harbour town from the tram", _scenario().routes.harbour_stop_way(), 300.0, 700.0)
+	_check_the_way("harbour town from the tram", "harbour_stop_way", 300.0, 700.0)
 
 
-func _check_the_way(to: String, way: PackedVector2Array, shortest: float, longest: float) -> void:
+# The way `which` of StoryTransit's gives (by the world's streets, so once it is built).
+func _check_the_way(to: String, which: String, shortest: float, longest: float) -> void:
 	var sc := _scenario()
 	var w := sc.build()
+	var way: PackedVector2Array = sc.routes.call(which)
 	var fires: Array = w.fires.map(func(f): return f.pos)
 	var since := 0.0
 	var worst := 0.0
@@ -135,7 +140,7 @@ func _check_the_way(to: String, way: PackedVector2Array, shortest: float, longes
 	check(worst <= Scenario.ROUTE_FIRE_GAP + 40.0, "never more than %.0f m from the last fire" % worst)
 	var cold := Cold.spans().x / (1.0 - Catalog.item("old_coat").insulation)
 	check(Scenario.ROUTE_FIRE_GAP <= cold * Cold.WALK + 20.0, "which is a walk in an old coat by day (%.0f m)" % (cold * Cold.WALK))
-	var road: Array = w.fires.filter(func(f): return f.zone == Scenario.ROUTE_ZONE)
+	var road: Array = sc.route_fires
 	check(not road.is_empty() and road.all(func(f): return _clearance(sc, f.pos) > 0.5 and not OsmWater.wet(sc.district.water, f.pos)), "%d fires of its own along the road, on open ground" % road.size())
 
 
@@ -154,11 +159,11 @@ func test_the_heros_zone_follows_where_they_are() -> void:
 	var sc := _scenario()
 	var w := sc.build()
 	w.add_player(sc.start, 25.0)
-	check(w.player.zone == Zones.HOME, "at the start, home")
-	for pair in [[sc.ecb_stop.at, Scenario.ECB_ZONE], [sc.ecb.door, Scenario.ECB_ZONE], [sc.farm_market.pos, Scenario.FARM_ZONE], [sc.start, Zones.HOME]]:
+	check(w.player.zone == StoryGround.HOME_TILE, "at the start, the station's tile")
+	for pair in [[sc.ecb_market.pos, Scenario.ECB_ZONE], [sc.ecb.door, Scenario.zone_at(sc.ecb.door)], [sc.farm_market.pos, Scenario.FARM_ZONE], [sc.start, StoryGround.HOME_TILE]]:
 		w.player.pos = pair[0]
 		w.tick(0.1)
-		check(w.player.zone == pair[1], "in the %s zone there" % pair[1])
+		check(w.player.zone == pair[1], "in the zone of the tile stood on there (%s)" % pair[1])
 
 
 func test_the_first_markets_people_do_not_go_to_the_banks_stands() -> void:
@@ -204,7 +209,7 @@ func test_money_put_into_the_banks_stands_starts_the_economy_there() -> void:
 	check(stand.sold_total > 0 or stand.crafted_total > 0, "it makes lemonade (%d made, %d sold)" % [stand.crafted_total, stand.sold_total])
 	check(visitors.any(func(v): return v.bars.thirst > 0.3), "and a thirsty visitor has had a drink (%s)" % [visitors.map(func(v): return snappedf(v.bars.thirst, 0.01))])
 	# (The first market's owners may have mended their stands meanwhile, on the deposit on their bottles: but nothing of the hero's.)
-	var first_market_untouched := w.zones.drones_in(Zones.HOME).filter(func(d): return d.kind == "vendor" and d.label != "" and not d.needless).all(func(d): return d.growth.xp == 0.0)
+	var first_market_untouched := w.zones.drones_in(StoryGround.HOME_TILE).filter(func(d): return d.kind == "vendor" and d.label != "" and not d.needless).all(func(d): return d.growth.xp == 0.0)
 	check(first_market_untouched, "and none of what the hero put in at the bank reached the first market: the zones do not mix")
 
 
@@ -212,7 +217,7 @@ func test_money_the_hero_prints_at_the_bank_is_for_the_banks_people() -> void:
 	var s := _grown_bank()
 	var sc: Scenario = s[0]
 	var w: World = s[1]
-	w.add_player(sc.ecb_stop.at + Vector2(2, 2), 25.0)
+	w.add_player(sc.ecb_market.pos + Vector2(2, 2), 25.0)
 	w.tick(0.1)
 	var visitor: Drone = sc.cast.ecb_runners[0]  # (one of the bank town's people, who picks up loose money)
 	var before := visitor.wallet
@@ -223,7 +228,7 @@ func test_money_the_hero_prints_at_the_bank_is_for_the_banks_people() -> void:
 		w.tick(1.0)
 	check(visitor.wallet > before or not b.loose, "and a visitor there picks it up (wallet $%.2f -> $%.2f)" % [before, visitor.wallet])
 	var far: Drone = sc.cast.tent
-	check(far.zone == Zones.HOME and far.wallet == 0.0, "while the first market's people did not take it")
+	check(far.zone == StoryGround.HOME_TILE and far.wallet == 0.0, "while the first market's people did not take it")
 
 
 func test_the_banks_people_wait_fresh_until_the_hero_arrives() -> void:
@@ -236,9 +241,9 @@ func test_the_banks_people_wait_fresh_until_the_hero_arrives() -> void:
 	for i in 600:
 		w.tick(1.0)
 	check(range(visitors.size()).all(func(i): return visitors[i].bars == before[i]) and not w.is_active(Scenario.ECB_ZONE), "before the hero comes, the bank's people have not aged a second")
-	w.player.pos = sc.ecb_stop.at
+	w.player.pos = sc.ecb_market.pos
 	w.tick(1.0)
 	check(w.is_active(Scenario.ECB_ZONE), "and the zone runs from the moment the hero is in it")
 	w.player.pos = sc.start
 	w.tick(1.0)
-	check(w.is_active(Scenario.ECB_ZONE), "and stays running when they leave")
+	check(not w.zones.asleep.has(Scenario.ECB_ZONE) and not w.is_active(Scenario.ECB_ZONE), "and stays awake when they leave: in summary from far off, as any tile")

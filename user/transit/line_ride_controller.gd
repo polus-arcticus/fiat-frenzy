@@ -12,7 +12,7 @@ var player: PlayerController
 var rides: RideController
 var view: VehicleView
 var model: Vehicle
-## Says whether the landing has this vehicle for itself just now (Landing.held): then there is no getting on it here.
+## Says whether the landing has this vehicle for itself just now (TileLanding.held): then there is no getting on it here.
 var held: Callable
 
 

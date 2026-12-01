@@ -51,6 +51,7 @@ func hit(b: Bill, d: Drone) -> Dictionary:
 ## cash, joining a pile if one is right there. Returns
 ## the bill that is now lying there.
 func land(b: Bill, pos: Vector2) -> Bill:
+	b.zone = _w.zones.zone_for(pos, b.zone)  # (it belongs where it comes down, which may be over a tile's line)
 	if _w.nav.unreachable(b.zone, pos):
 		pos = _w.nav.nearest_open(b.zone, pos)  # it came down on a roof or in a stand: it ends up in the street, where it can be picked up
 	for o in _w.bills:

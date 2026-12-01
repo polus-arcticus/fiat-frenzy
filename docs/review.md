@@ -78,5 +78,5 @@ What is still owed is listed in the test; a new debt fails it, and so does one p
 
 ## Tests
 
-`tools/test.sh` runs the sim, story, scene and intro suites at once in about 40 s; the sim runs in four shards. The slow tier
+`tools/test.sh` runs the sim, story, scene, intro and menu suites at once in about 35 s; the sim runs in four shards. The slow tier
 (`test_slow_*`, `tools/test.sh slow`) holds the long simulations. `tests/expected_checks.json` counts both.

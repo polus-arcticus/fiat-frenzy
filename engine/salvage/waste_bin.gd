@@ -13,14 +13,14 @@ extends RefCounted
 
 ## kind -> {item, rate (a minute; a resident's, `per_head`), cap, start, label (what its heap is called over it), map (the kind
 ## of street thing that is one on the map, StreetThings; "" if the map never has them), station (one of the atom's own, where
-## the map has none near: World.add_bin_station), far (the street things further out that give it to a runner whose rig reaches them: World.open_round)}.
+## the map has none near: World.add_bin_station).
 ## point (one of the three that stand together at a litter point, one at least in every block of a tile: MapLitter), every
 ## (metres a side of the squares each of which has at least one of a kind on its own), share (what a littered one gives)}.
 ## A bin **littered** over a tile (`source` "litter") is supply on top of the town's own, and light: its `share` of its
 ## kind's rate (`litter`), so a tile with more of them has more to grow into. The bottles are where new money comes from, so
 ## a tile's littered ones give their `share` of a head's worth **between them**, for each resident, however many there are.
 static var KINDS := {
-	"garbage": {"item": "scrap", "rate": 1.0, "cap": 30, "start": 10, "label": "scrap", "map": "bin", "station": true, "far": ["bin"], "point": true, "share": 0.1},
+	"garbage": {"item": "scrap", "rate": 1.0, "cap": 30, "start": 10, "label": "scrap", "map": "bin", "station": true, "point": true, "share": 0.1},
 	# (the town's income: what its residents spend at the stalls comes back through the depot as deposits, about $7 a resident
 	# a day, so about 7 bottles each at Deposit.DEPOSIT. A fixed trickle didn't do: too little left an atom's fund full and its
 	# people broke, and what kept an atom going left a block of 13 collapsing daily, its fund piling up. Cut further, people
@@ -28,14 +28,9 @@ static var KINDS := {
 	# everyone short at the start: a broke medic lost the first day's race for 15.)
 	"recycling": {"item": "recyclables", "rate": 0.83, "per_head": true, "cap": 50, "start": 30, "label": "bottles", "map": "recycling", "station": true, "point": true, "share": 0.5},
 	# (the organics' and the fountain's rates: what an atom's food and drink stalls are fed by, with some to spare)
-	# (further out, a public waste basket has food thrown in it too: few places map an organics bin)
-	"organics": {"item": "leftovers", "rate": 7.4, "cap": 60, "start": 20, "label": "leftovers", "map": "organics", "station": true, "far": ["organics", "bin"], "point": true, "share": 0.1},
-	"fountain": {"item": "water", "rate": 3.0, "cap": 30, "start": 10, "label": "water", "map": "fountain", "far": ["fountain"], "every": 130.0, "share": 0.25},
+	"organics": {"item": "leftovers", "rate": 7.4, "cap": 60, "start": 20, "label": "leftovers", "map": "organics", "station": true, "point": true, "share": 0.1},
+	"fountain": {"item": "water", "rate": 3.0, "cap": 30, "start": 10, "label": "water", "map": "fountain", "every": 130.0, "share": 0.25},
 }
-## A bin out on a round is more of the town's supply, on top of its own: this share of its kind's rate each, and so many of
-## a kind at most.
-const FAR_SHARE := 0.6
-const FAR_MOST := 3
 const BLOCK := 80.0        # metres a side of a block of a tile: each has a litter point at least
 ## The most all of a tile's littered bins of a kind give together, in towns' worth (an ordinary town's own supply is one).
 const LITTER_MOST := 4.0
@@ -96,15 +91,6 @@ static func station_kinds() -> Array:
 	return KINDS.keys().filter(func(k): return KINDS[k].get("station", false))
 
 
-## What a round may take in, as SiteFinder.rounds looks for it: kind -> [StreetThings kinds], the scarcest first.
-static func far_kinds() -> Dictionary:
-	var out := {}
-	for k in ["organics", "fountain", "garbage"]:
-		if KINDS.has(k):
-			out[k] = KINDS[k].get("far", [])
-	return out
-
-
 ## What a heap of `kind` is called over it.
 static func label_of(kind: String) -> String:
 	return str(KINDS.get(kind, {}).get("label", kind))
@@ -118,7 +104,7 @@ var front := Vector2(0, 1)  # (where a runner stands to gather from it: see Logi
 var output := Inventory.new()
 var rate := 1.0    # its item a minute here, or a resident's (KINDS per_head) (a tile's bins of a kind share the one bin's)
 var source := ""   # "map" (a real bin there), "litter" (one of a tile's, all over it: MapLitter) or "" (laid out by an atom)
-var far := 0.0     # metres from the market, for one out on a round (only a rig that reaches it fetches there); 0: the town's own
+var mapped := false  # it stands at a bin the map has, whose container the city draws (StreetThings): from the map, not saved
 var _progress := 0.0
 
 

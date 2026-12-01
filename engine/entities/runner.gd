@@ -9,13 +9,13 @@
 class_name Runner
 extends RefCounted
 
-## A hauler's levels. Stats: the speed they go (metres a second), the units they hold, how far from the market they reach for
-## bins beyond walking (World.open_round; 0: the town's own only), and how far from a stall a business they can keep it supplied
-## from may be (`shelf`: Levels.short_supply).
+## A hauler's levels. Stats: the speed they go (metres a second), the units they hold, how far from home they go for a littered
+## bin (`litter`: FreightBoard), and how far from a stall a business they can keep it supplied from may be (`shelf`:
+## Levels.short_supply).
 static var LADDER := Ladder.new(
-	{"name": "shopping cart", "keeper": "Cart runner", "look": "cart", "stats": {"speed": 1.9, "load": 16, "reach": 0.0, "shelf": 200.0, "litter": 200.0}},
+	{"name": "shopping cart", "keeper": "Cart runner", "look": "cart", "stats": {"speed": 1.9, "load": 16, "shelf": 200.0, "litter": 200.0}},
 	[{"name": "pedal bike with a trailer", "keeper": "Bike courier", "look": "bike", "materials": {"old_bike": 1},
-		"stats": {"speed": 4.5, "load": 40, "reach": 350.0, "shelf": 600.0, "litter": 600.0}}])
+		"stats": {"speed": 4.5, "load": 40, "shelf": 600.0, "litter": 600.0}}])
 
 var rank := Rank.new()
 var cart := Inventory.new()  # what is in it (salvaged goods on their way, goods bought off a shelf, a runner's bottles)
@@ -27,10 +27,10 @@ var fees_earned := 0.0       # what the deliveries paid in fees (the heroes' sha
 var equity := Equity.new()   # the heroes' shares of its fees
 
 
-## What they haul with now: {name, keeper, look, speed, load, reach, shelf}.
+## What they haul with now: {name, keeper, look, speed, load, shelf, litter}.
 func rig() -> Dictionary:
 	var out := {"name": LADDER.at(rank.level, "name"), "keeper": LADDER.at(rank.level, "keeper"), "look": LADDER.at(rank.level, "look")}
-	for key in ["speed", "load", "reach", "shelf", "litter"]:
+	for key in ["speed", "load", "shelf", "litter"]:
 		out[key] = LADDER.stat(rank.level, key)
 	return out
 

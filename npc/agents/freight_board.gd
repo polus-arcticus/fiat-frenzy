@@ -53,7 +53,6 @@ func _on_the_way(w: World, except: Drone, zone: String) -> Dictionary:
 
 func _read_offers(w: World, d: Drone, zone: String) -> void:
 	var rig: Dictionary = d.runner.rig()
-	var reach := float(rig.reach)
 	var tent := w.thing(d.bed) as Machine
 	var home: Vector2 = tent.pos if tent != null else (d.home if d.home.is_finite() else d.pos)
 	var far: float = float(rig.litter) * float(rig.litter)
@@ -64,11 +63,8 @@ func _read_offers(w: World, d: Drone, zone: String) -> void:
 	for bin in bins:
 		if not requests.has(bin.item) or not bin.offers(bin.item):
 			continue
-		# (a littered bin is a runner's if it is within their rig's reach of home; any other, by how far out its round is)
-		if bin.source == "litter" and zone == d.zone:
-			if home.distance_squared_to(bin.pos) <= far:
-				offers.append([bin, bin.item, 0.0])
-		elif bin.far <= reach:
+		# (a littered bin of their own zone is a runner's only if it is within their rig's reach of home)
+		if bin.source != "litter" or zone != d.zone or home.distance_squared_to(bin.pos) <= far:
 			offers.append([bin, bin.item, 0.0])
 	for s in w.zones.machines_in(zone):
 		if not s.working or s.owner == "":

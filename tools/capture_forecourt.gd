@@ -13,7 +13,7 @@ func _run() -> void:
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	cam.size = 130.0
 	cam.far = 2000.0
-	cam.position = Vector3(-350, 600, 110)
+	cam.position = _story3(-350, 600, 110)
 	cam.rotation = Vector3(-PI / 2.0, 0, 0)
 	game.add_child(cam)
 	cam.make_current()
@@ -24,7 +24,7 @@ func _run() -> void:
 	var start: Vector2 = game.scenario.start
 	_stand(start, start + Vector2.from_angle(-game.scenario.start_yaw - PI / 2.0) * 10.0, 2.0)
 	await _shot("1_start", 60)
-	_stand(Vector2(-320, 85), Vector2(-370, 115), 6.0)
+	_stand(_story(-320, 85), _story(-370, 115), 6.0)
 	await _shot("2_toward_station", 40)
 	var sc: Scenario = game.scenario
 	var at: Vector2 = sc.start
@@ -40,7 +40,7 @@ func _run() -> void:
 	var hospital: Vector2 = sc.hospital.pos
 	_stand(sc.offset_on_street(hospital, 4.0, 13.0), hospital, 1.5)
 	await _shot("4_hospital", 40)
-	var town: Vector2 = sc.market.pos
+	var town: Vector2 = sc.market_city.pos
 	_stand(sc.offset_on_street(town, -22.0, -16.0), town, 3.0)
 	await _shot("5_market", 40)
 	quit()

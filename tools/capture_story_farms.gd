@@ -3,19 +3,20 @@
 ##   godot --path . --script tools/capture_story_farms.gd -- [out dir]
 extends CaptureTool
 
-const GARDENS := Vector2(3330.0, 480.0)  # the middle of Im Bärengarten's allotments and glasshouses
+var gardens := Vector2.ZERO  # the middle of Im Bärengarten's allotments and glasshouses
 
 
 func _run() -> void:
 	await _frames(30)
 	var w: World = game.world
 	var sc: Scenario = game.scenario
+	gardens = _story(3330.0, 480.0)
 	w.player.make_needless()
 	w.clock.time = 0.3 * Clock.DAY_SECONDS  # (by day)
 	await _wait_for_dressing()
 	game.hud.visible = false
 	var posted: Array = w.farms.filter(func(f): return (f.post as Vector2).is_finite())
-	posted.sort_custom(func(a, b): return GARDENS.distance_squared_to(a.post) < GARDENS.distance_squared_to(b.post))
+	posted.sort_custom(func(a, b): return gardens.distance_squared_to(a.post) < gardens.distance_squared_to(b.post))
 	var farm: Dictionary = posted[0]
 	var post: Vector2 = farm.post
 	var front: Vector2 = farm.front
@@ -26,10 +27,10 @@ func _run() -> void:
 	cam.far = 4000.0
 	game.add_child(cam)
 	cam.current = true
-	cam.look_at_from_position(Ground.at(GARDENS + Vector2(-40.0, 230.0), 190.0), Ground.at(GARDENS))
+	cam.look_at_from_position(Ground.at(gardens + Vector2(-40.0, 230.0), 190.0), Ground.at(gardens))
 	await _shot("2_baerengarten", 30)
 	var from: Vector2 = sc.ecb.door
-	var half := from.lerp(GARDENS, 0.5)
+	var half := from.lerp(gardens, 0.5)
 	cam.look_at_from_position(Ground.at(half + Vector2(-100.0, 800.0), 700.0), Ground.at(half))
 	await _shot("3_bank_to_gardens", 30)
 	cam.current = false

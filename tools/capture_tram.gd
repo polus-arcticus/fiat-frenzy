@@ -27,7 +27,7 @@ func _run() -> void:
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	cam.size = 260.0
 	cam.far = 2000.0
-	cam.position = Vector3(-250, 600, 120)
+	cam.position = _story3(-250, 600, 120)
 	cam.rotation = Vector3(-PI / 2.0, 0, 0)
 	game.add_child(cam)
 	cam.make_current()

@@ -1,4 +1,4 @@
-## Windowed screenshots of the new-game screen (LandingScreen): the globe, the flat map over the north pole, and both zoomed
+## Windowed screenshots of the new-world map (LandingScreen): the globe, the flat map over the north pole, and both zoomed
 ## in on a chosen tile with the grid showing. It fetches the map pictures it lacks from tile.openstreetmap.org (MapTiles),
 ## unless `offline`.
 ##   godot --path . --script tools/capture_globe.gd -- <out dir> [offline]

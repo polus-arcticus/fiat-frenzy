@@ -1,13 +1,23 @@
-## Windowed screenshots of a world growing: run once to start a world on a tile and save it, then again to load it with a tile
-## added (the game's own --load and --add), both from the cache (tools/make_tile.gd). Writes the save slot "grow": give it a
-## XDG_DATA_HOME of its own.
-##   godot --path . --script tools/capture_grow.gd -- <out dir> --tiles=16/x/y
-##   godot --path . --script tools/capture_grow.gd -- <out dir> --load=grow --add=16/x/y
+## Windowed screenshots of a world growing: run once to start a world on a tile and save it, then again to add a tile to it and
+## load it, both from the cache (tools/make_tile.gd). Writes the world "capture-grow": give it an XDG_DATA_HOME of its own.
+##   godot --path . --script tools/capture_grow.gd -- <out dir> tile=16/x/y
+##   godot --path . --script tools/capture_grow.gd -- <out dir> add=16/x/y
 extends CaptureTool
+
+const ID := "capture-grow"
 
 
 func _configure() -> void:
 	grown = false
+	var key := _arg("add", _arg("tile"))
+	var middle: Array = TileKey.middle(key)
+	var tile := {"key": key, "lat": middle[0], "lon": middle[1]}
+	var world := WorldStore.read(ID) if _arg("add") != "" else {"id": ID, "name": "Capture", "story": false, "tiles": [], "created": 0.0, "played": 0.0}
+	world = WorldStore.with_tiles(world, [tile])
+	WorldStore.write(world)
+	game.record = world
+	if _arg("add") != "":
+		Launch.slot = "grow"
 
 
 func _run() -> void:
@@ -18,7 +28,7 @@ func _run() -> void:
 		print("not a world of tiles")
 		quit(1)
 		return
-	var added := Array(OS.get_cmdline_user_args()).any(func(a): return a.begins_with("--add="))
+	var added := _arg("add") != ""
 	var called := "2_added" if added else "1_new"
 	var place := tiled.newest()
 	var hero: Vector2 = game.player.ground_pos()

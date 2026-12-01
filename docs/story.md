@@ -23,7 +23,7 @@ the Main to the allotments and glasshouses of Im Bärengarten (farm land, `OsmFa
 East of the bank it takes in the harbour round Franziusstraße as far as the recycling firms and compost works (about 5 km from
 the station), and north to Hanauer Landstraße:
 - 6,964 buildings (102 mapped in parts, the station's halls among them), from OpenStreetMap through `tools/story_map.gd` and
-  `tools/story_district.gd` into `data/bahnhofsviertel.json`; the Römerberg's houses and fountain styled by hand
+  `tools/story_tiles.gd` into 90 tiles (`data/story_tiles/`); the Römerberg's houses and fountain styled by hand
   (`LandmarkStyles`);
 - the origin is pinned, so growing the map never moves anything already in it;
 - streets carry their pavement width (`pave`) and bike lanes.
@@ -101,13 +101,13 @@ is sound, and runs a quest made of data alone. The tutorial's goals are a separa
 ## The towns further out (`Scenario._add_towns`)
 
 Three more tent cities, each found with only its keeper, its bins and a fire: **who lives there is the hero's to choose**. Each is a
-zone of its own (a rectangle in `Zones.regions`), asleep until the hero gets there, so one town's people never trek to another.
-- **The bank town** (`"ecb"`), in the grounds just east of the shuttle's pad: 34 m from where the cart waits, 70 m from the
-  tram's stop. A camp keeper chosen for it sets up right beside the pad (`Scenario.BANK_CAMP`). The golf cart runs its own line
+tile of its own, and the tile is its zone, asleep until the hero gets there, so one town's people never trek to another.
+- **The bank town** (`Scenario.ECB_ZONE`), in the grounds just east of the shuttle's pad: 34 m from where the cart waits, 70 m from the
+  tram's stop. A camp keeper chosen for it sets up right beside the pad (`StoryPlaces.BANK_CAMP`). The golf cart runs its own line
   from there to the bank's door and back.
-- **The farm town** (`"gardens"`), by the road through the allotments and glasshouses of Im Bärengarten, over the Main by the
+- **The farm town** (`Scenario.FARM_ZONE`), by the road through the allotments and glasshouses of Im Bärengarten, over the Main by the
   Osthafen's bridge: about 1.4 km from the bank's gate, with farms within a farmer's walk, grain and cotton.
-- **The harbour town** (`"harbour"`), on Lindleystraße by the city's recycling centre, among the recycling firms and steel
+- **The harbour town** (`Scenario.HARBOUR_ZONE`), on Lindleystraße by the city's recycling centre, among the recycling firms and steel
   traders: about 1.6 km east of the bank's gate, and a walk of some 450 m down from tram 11's stop at **Riederhöfe**, the
   line's last on this map, along Hanauer Landstraße. Its tent city holds 12 tents (`HARBOUR_ROOM`), for the works to come.
 - **The ways there** have barrel fires beside the road (`StoryTransit.add_route_fires`, one at most every

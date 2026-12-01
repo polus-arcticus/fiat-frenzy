@@ -14,10 +14,6 @@ var build_zone := "district"
 var fires: Array[BarrelFire] = []
 var bins: Array[WasteBin] = []  # the town's base inputs: its garbage, recycling and organics bins, and its fountains
 var hospitals: Array[Hospital] = []
-## Where more bins are to be had further out than anyone walks, by the map: [{zone, kind, at, front, walk (metres from the
-## market)}] (SiteFinder.rounds). From the map, not saved: built again with it. A round is opened by a runner whose rig
-## reaches it (open_round).
-var rounds: Array = []
 var bottle_depots: Array[BottleDepot] = []  # where bottles are worth their deposit, and the town's fund (see Deposit)
 var vehicles: Array[Vehicle] = []  # what the hero can ride: trams, trains and buses, the golf cart, the taxi (Transit; each by its name)
 var ambulances: Array[Ambulance] = []
@@ -377,29 +373,6 @@ func add_bin(kind: String, at: Vector2, start := -1) -> WasteBin:
 	bins.append(b)
 	zones.invalidate()
 	return b
-
-
-## Puts down the bins of `zone`'s round within `reach` metres of its market that aren't there yet: more supply, for whoever
-## can get out to it. Returns them (the views are told: arrivals).
-func open_round(zone: String, reach: float) -> Array[WasteBin]:
-	var out: Array[WasteBin] = []
-	var was := build_zone
-	build_zone = zone
-	for r in rounds:
-		if r.zone != zone or float(r.walk) > reach or bins.any(func(b): return b.pos.distance_to(r.at) < ROUND_APART):
-			continue
-		var b := add_bin(r.kind, r.at)
-		b.front = r.front
-		b.far = r.walk
-		b.rate = float(WasteBin.KINDS[r.kind].rate) * WasteBin.FAR_SHARE
-		b.source = "map"
-		arrivals.append(b)
-		out.append(b)
-	build_zone = was
-	return out
-
-
-const ROUND_APART := 3.0  # metres: a bin this near a place on a round is that place's already
 
 
 ## The bins of every kind side by side: the atom's own, where the map has none near (Atom.LAYOUT "bins"), along `along` from

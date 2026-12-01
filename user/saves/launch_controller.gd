@@ -1,5 +1,6 @@
-## What the title screen tells the game it is about to start: a saved slot to load, or "" for a new game. The game reads it
-## once, in its _ready, and clears it. Tests and tools that make the game themselves never set it, so they start fresh.
+## What the title screen tells the game it is about to start: a world (WorldStore), and the save of it to load, or "" for a new
+## game of it. The game reads them once, in its _ready, and clears them. Tests and tools that make the game themselves never
+## set them, so they start fresh.
 class_name Launch
 extends RefCounted
 
@@ -10,20 +11,19 @@ static var slot := ""
 static var skip_intro := false
 
 
-## Where a new game lands (Landing.spec): {} or {kind: "story"} for Frankfurt, {kind: "tile", key, lat, lon} for a tile (its map
-## already in the cache: TileSource).
-static var landing := {}
+## The world to play (its record: WorldStore). {} for none: the story, saved in SaveStore.DIR.
+static var world := {}
 
 ## The loading picture while a game is being built from here (the game counts its steps on it: GameController.STEPS); null
 ## otherwise, and then the game builds all at once.
 static var loading: LoadingScreen
 
 
-## Takes the pending landing (and forgets it).
-static func take_landing() -> Dictionary:
-	var l := landing
-	landing = {}
-	return l
+## Takes the pending world (and forgets it).
+static func take_world() -> Dictionary:
+	var w := world
+	world = {}
+	return w
 
 
 ## Takes the pending slot (and forgets it).
@@ -35,37 +35,22 @@ static func take_slot() -> String:
 
 ## Shows the loading cinematic over everything, builds the game behind it step by step, and lets the cinematic play out. The
 ## screen is a layer on the tree's root, so it outlives the change of scene.
-## A new game lands on `new_landing` (a Landing spec; {} is the story). A tile whose map isn't in the cache is fetched first
-## (TileFetchController, with backoff), under the cinematic; if that fails nothing starts, and the reason is returned ("" when
-## all is well).
-static func begin(tree: SceneTree, saved_slot := "", new_landing := {}) -> String:
-	slot = saved_slot
-	landing = new_landing
+## Plays `record` (a world; {} for none) from `saved_slot` of it, or anew. Whatever of its tiles' maps isn't in the cache is
+## fetched first (TileFetchController, one request at a time, with backoff), under the cinematic; then the world's record is
+## written. If either fails nothing starts, nothing is written, and the reason is returned ("" when all is well).
+static func begin(tree: SceneTree, record := {}, saved_slot := "") -> String:
 	var screen := LoadingScreen.new()
 	tree.root.add_child(screen)
-	if new_landing.get("kind", "story") == "tile" and not TileSource.ready(new_landing.key):
-		screen.holding = true
-		var fetcher := TileFetchController.new()
-		fetcher.waiting.connect(func(s: float, _a: int): screen.caption = "THE MAP SERVER IS BUSY: ASKING AGAIN IN %d S..." % ceili(s))
-		tree.root.add_child(fetcher)
-		for layer in TileSource.BEFORE_LANDING:  # (one after another: the server is asked one thing at a time)
-			screen.caption = ("FETCHING THE STREETS OF %s..." if layer == "osm" else "FETCHING THE WATER AND PARKS OF %s...") % new_landing.key
-			var got: Dictionary = await fetcher.fetch(new_landing.key, TileSource.CACHE, layer)
-			if not got.ok:
-				fetcher.queue_free()
-				screen.queue_free()
-				landing = {}
-				return "The map of %s couldn't be fetched: %s." % [new_landing.key, got.error]
-		if not TileSource.relief_missing(new_landing.key).is_empty():  # (the lie of the land: where its market goes depends on it)
-			screen.caption = "FETCHING THE HILLS OF %s..." % new_landing.key
-			var got: Dictionary = await fetcher.fetch_relief(new_landing.key)
-			if not got.ok:
-				fetcher.queue_free()
-				screen.queue_free()
-				landing = {}
-				return "The hills of %s couldn't be fetched: %s." % [new_landing.key, got.error]
-		fetcher.queue_free()
-		screen.caption = LoadingScreen.PRINTING
+	var why := await _fetch(tree, screen, record)
+	if why == "" and not record.is_empty():
+		record.played = Time.get_unix_time_from_system()
+		if not WorldStore.write(record):
+			why = "The world couldn't be written to disk."
+	if why != "":
+		screen.queue_free()
+		return why
+	slot = saved_slot
+	world = record
 	screen.holding = false
 	ResourceLoader.load_threaded_request(MAIN)
 	var started := Time.get_ticks_msec()
@@ -86,3 +71,35 @@ static func begin(tree: SceneTree, saved_slot := "", new_landing := {}) -> Strin
 	loading = null
 	screen.release()
 	return ""
+
+
+# Fetches what the cache lacks of the maps of `record`'s tiles (none for the story, whose tiles come with the game). "" when
+# all of them are there.
+static func _fetch(tree: SceneTree, screen: LoadingScreen, record: Dictionary) -> String:
+	var lacking: Array = record.get("tiles", []).filter(func(t): return not TileSource.ready(t.key))
+	if lacking.is_empty():
+		return ""
+	screen.holding = true
+	var fetcher := TileFetchController.new()
+	fetcher.waiting.connect(func(s: float, _a: int): screen.caption = "THE MAP SERVER IS BUSY: ASKING AGAIN IN %d S..." % ceili(s))
+	tree.root.add_child(fetcher)
+	var why := ""
+	for i in lacking.size():
+		var key: String = lacking[i].key
+		var which := "%s (%d OF %d)" % [key, i + 1, lacking.size()] if lacking.size() > 1 else key
+		for layer in TileSource.BEFORE_LANDING:  # (one after another: the server is asked one thing at a time)
+			screen.caption = ("FETCHING THE STREETS OF %s..." if layer == "osm" else "FETCHING THE WATER AND PARKS OF %s...") % which
+			var got: Dictionary = await fetcher.fetch(key, TileSource.CACHE, layer)
+			if not got.ok:
+				why = "The map of %s couldn't be fetched: %s." % [key, got.error]
+				break
+		if why == "" and not TileSource.relief_missing(key).is_empty():  # (the lie of the land: where its market goes depends on it)
+			screen.caption = "FETCHING THE HILLS OF %s..." % which
+			var got: Dictionary = await fetcher.fetch_relief(key)
+			if not got.ok:
+				why = "The hills of %s couldn't be fetched: %s." % [key, got.error]
+		if why != "":
+			break
+	fetcher.queue_free()
+	screen.caption = LoadingScreen.PRINTING
+	return why

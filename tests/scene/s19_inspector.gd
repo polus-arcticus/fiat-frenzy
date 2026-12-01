@@ -17,7 +17,7 @@ func run() -> void:
 	var d: Drone = w.drones[0]
 	for cand in w.drones:
 		var in_the_way := w.drones.any(func(o): return o != cand and absf(o.pos.x - cand.pos.x) < 1.5 and o.pos.y > cand.pos.y - 0.5 and o.pos.y < cand.pos.y + 8.0)
-		if cand.zone == "district" and cand.care == "" and not in_the_way and cand.pos.distance_to(Vector2(p.global_position.x, p.global_position.z)) < 60.0:
+		if cand.zone == StoryGround.HOME_TILE and cand.care == "" and not in_the_way and cand.pos.distance_to(Vector2(p.global_position.x, p.global_position.z)) < 60.0:
 			d = cand
 			break
 	ic._cam.global_position = Vector3(d.pos.x, 3.0, d.pos.y + 6.0)

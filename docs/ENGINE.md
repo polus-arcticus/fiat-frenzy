@@ -225,14 +225,13 @@ street has them, and a fountain, each gathering its item at its rate (a minute),
 - **fountain**: water, the lemonade stand's.
 
 `WasteBin.KINDS` is the table of the town's raw sources: each row its item, rate, cap, label, the street thing that is one on
-the map, whether it is in the atom's own station, what a littered one gives and how far out a round of it may be. A new raw
+the map, whether it is in the atom's own station and what a littered one gives. A new raw
 good is a Catalog item and a row here (`WasteBin.add_kind`); the Catalog marks what the rows give as salvaged.
 `tests/sim/test_chains.gd` adds wood, a carpenter and a joiner this way and runs the chain.
 
 Bins come to a town in three ways:
 - **its own**: an atom lays out a station of the three and a fountain (`Atom.add_bins`). It is what the town lives on;
-- **littered** over a tile (`MapLitter`, §8.2): supply on top, for the towns and upgrades to grow into;
-- **rounds** (§4.4): bins further out that only a better rig reaches.
+- **littered** over a tile (`MapLitter`, §8.2): supply on top, for the towns and upgrades to grow into.
 
 A bin at a mapped one draws only what has gathered in front of it: the city draws the container (`StreetThings`).
 
@@ -249,13 +248,9 @@ whatever the load; the fee is the runner's income.
 - **A runner is a business** (`Drone.runner`, a `Runner`: its rank, load, deliveries, fees and `equity`), worth by its level
   like a stand. The hero can invest in it (§5.4); every fee is then split, the heroes' shares into their pockets.
 - **Its levels** (`Runner.LADDER`): the shopping cart (1.9 m/s, holds 16) and, at level 2, the pedal bike with a trailer
-  (4.5 m/s, holds 40, reaches 350 m), which asks $50 and an old bike (§2.3: $120 saved to start, of which $60 is the bike). Their
+  (4.5 m/s, holds 40, goes 600 m from home for a littered bin, a cart 200 m), which asks $50 and an old bike (§2.3: $120 saved to start, of which $60 is the bike). Their
   fees alone barely keep them fed, and a camp doesn't make bikes by itself, so the hero funds both. Next in mind: a moped, a tuk
   tuk, a delivery vehicle: a row and a seller each.
-- **Rounds.** Past walking distance the map has more to be had (`SiteFinder.rounds`: the nearest waste baskets, organics bins
-  and fountains by turns, food and water first; `WasteBin.far_kinds`). A level whose rig reaches them puts bins there
-  (`World.open_round`), each filling at `FAR_SHARE` of its kind's rate on top of the town's own; only a rig that reaches a bin
-  fetches from it. It is how the town's supply grows past its station of bins.
 - How much a shop holds of each input is `MachineDef.stock_crafts` crafts' worth (6; the lemonade stand 16, a cartload: its
   goods come on separate trips, and at six of each the stand sold out all day), one more a level.
 - Scrap goes to whatever has room for it: a camp's input, or an order's (§2.3). The keeper pays only the fee.
@@ -366,8 +361,8 @@ point must be a stand, so a call from anywhere to anywhere is the same two calls
 the hero stands and picks a point on the map; a fare; more taxis. For now there is one, free.)* The hero's side is
 `TaxiController` (`user/transit/`): at the taxi or its stand E rides to the other stand, or with more than one to go to, the
 number keys pick from the prompt's list; at a stand it is away from, E calls it over.
-A landing may keep a vehicle to itself: wholly (`Landing.own_rides`: the story's golf cart), or while it says so
-(`Landing.held`: the story's tram, until the letter quest has used it). `Transit.ride` takes it to its next stop, or straight
+A landing may keep a vehicle to itself: wholly (`TileLanding.own_rides`: the story's golf cart), or while it says so
+(`TileLanding.held`: the story's tram, until the letter quest has used it). `Transit.ride` takes it to its next stop, or straight
 through to a named one.
 Arriving is a signal (`Transit.arrived`) with the vehicle's `flag`; the composition root gives it to the story's quests. The
 hero's side (the door, the walk in, the seat, the walk off) is one `RideController` for every ride; a line's vehicles are
@@ -381,7 +376,7 @@ where it is grain or cotton; else glasshouses cotton, a trial under glass, and f
 edge nearest a street. A plot mapped
 inside another of its kind is not counted again. Greenhouse buildings outside any farm area, taken together where they stand
 close, are glasshouses too. A small building on an allotment is a low garden hut (`OsmFarms.lower_huts`). The shapes are asked
-for whole (`TileSource.land_query`). The story's Frankfurt has its farm land and posts too (`StoryGround.load_district`).
+for whole (`TileSource.land_query`). The story's tiles have their farm land and posts as any do.
 
 Land is worked once someone is chosen for it: a **farmer** is a tent's worker (§3.5) who takes up the nearest free farm
 within walking reach, with a stand at its post (`World.add_farm`, a `Machine` of `grain_farm` or `cotton_farm`) and a plot for
@@ -441,7 +436,7 @@ it). Several tiles, and adding one to a save, are by launch option until the men
    and its hills into a `Landform`.
 3. **Laid out** (`TileLanding`). `SiteFinder.pick` finds the street for the atom: a quiet, straight, level stretch with room
    for its layout, as near the point chosen as can be (the same for the same point, so a save lays over a fresh build). Then
-   `build`: the kerbs (`Landing.kerbs`), the street graph, walls and water, parks, farms and passersby of every tile; then each
+   `build`: the kerbs (`TileLanding.kerbs`), the street graph, walls and water, parks, farms and passersby of every tile; then each
    tile's seed, its atom and the bins littered over it; then the lines.
 4. **Littered** (`MapLitter`): over the tile, the supply that further towns and upgrades grow into. In **every block** (80 m
    square) garbage, recycling and organics stand together, at a mapped bin where the block has one; every other mapped bin is
@@ -457,8 +452,8 @@ it). Several tiles, and adding one to a save, are by launch option until the men
    - each tile lays its own ground, and the empty squares round the world get bare ground, each once (`TileBake.grounds`);
    - how high it is anywhere is the tile's landform that holds the place (`Landform.joined`), with one height origin.
 
-   The kerbs drawn are the world's own: what a skateboard grinds (`World.kerbs`). The story's Frankfurt is built by its own
-   landing (`Scenario`) and baked as one piece.
+   The kerbs drawn are the world's own: what a skateboard grinds (`World.kerbs`). The story's Frankfurt is 90 tiles built the
+   same way: its landing (`Scenario`, a `TileLanding`) says which tiles have a town and what it changes on them.
 6. **Joined.** The tiles of one world share:
    - *streets*: map points shared across a line connect, and a tile's walkers know the walls within 60 m over its edge;
    - *how they run*: the hero's tile and the up to eight round it in full detail, the rest in summary (`Zones.focus`);
@@ -468,9 +463,9 @@ it). Several tiles, and adding one to a save, are by launch option until the men
      joins them (`OsmRoute.merged`) and runs four lines at most, trams first, a stretch broken where it jumps over 150 m (a tile
      not owned). Without routes: a train on the railway and a bus between the stops. A line's car keeps the stop it stood at as
      the line grows;
-   - *the map screen*: the whole world (`Landing.map_district`).
-7. **Added to.** Adding a tile to a saved world builds the old tiles, lays the save over them, then seeds the new one
-   (`TileLanding.settle`): nothing there is touched.
+   - *the map screen*: the whole world (`TileLanding.map_district`).
+7. **Added to.** A world (`WorldStore`: its tiles and its own saves) may hold tiles a save of it hasn't. The game builds the
+   save's tiles, lays the save over them, then seeds the others (`TileLanding.of_spec`, `settle`): nothing there is touched.
 
 Not yet: a world is held to one 25 km region, positions are not re-centred on the hero (tiles lie up to about 26 km from the
 origin, further than Godot advises for first person), and every tile is loaded and drawn at once.
@@ -484,7 +479,7 @@ origin, further than Godot advises for first person), and every tile is loaded a
   and what a business is worth also rises tenfold a level, so a stake is bought back up at each (§5.4). The town's own money
   comes round by the bottle deposit, which keeps people fed but under the price of a level.
 - **Supply** is the ceiling: a town lives on what its bins give. A second tent city beside the first brings no bins. More comes
-  from a runner's better rig (further litter, and the rounds' bins), and later from supply chains (farms, more tiles).
+  from a runner's better rig (further litter), and later from supply chains (farms, more tiles).
 - **Distance**: haulers work inside a zone, but for the carts over a border. A town far from the hero runs in summary (§6.2).
 
 **8.4 Its balance** (`docs/balance.md`). With bottles at $1 and the recycling filling per resident, a funded atom runs 120 days

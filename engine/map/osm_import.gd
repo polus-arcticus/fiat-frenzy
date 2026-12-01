@@ -6,7 +6,7 @@
 ## A building belongs to the tile its middle is in (so two tiles never both have it); a street is kept whole if it comes near the
 ## tile. The same answer always gives the same district.
 ##
-## The story's Frankfurt is made by the same rules, in its own frame (tools/story_district.gd: `area`).
+## The story's tiles go through the same (data/story_tiles, cut by tools/story_tiles.gd).
 ##
 ## A building mapped in parts (`building:part` ways: a station's halls, a tower and its nave) keeps them, as `parts`, when they
 ## cover enough of its outline: the city draws the parts, and everything else walks and collides with the outline as ever.
@@ -274,8 +274,9 @@ static func _road(tags: Dictionary, pts: PackedVector2Array, rect: Rect2) -> Dic
 	if not ROAD_WIDTH.has(cls):
 		return {}
 	var near := rect.grow(STREET_REACH)
-	if rect.has_area() and not Array(pts).any(func(p): return near.has_point(p)):
-		return {}
+	if rect.has_area() and not Array(pts).any(func(p): return near.has_point(p)) \
+			and Geometry2D.intersect_polyline_with_polygon(pts, Geo.rect_poly(near)).is_empty():
+		return {}  # (a long straight stretch may cross the tile with no point near it: kept, or its bridge is not cut from the water)
 	var rounded := PackedVector2Array()
 	for p in pts:
 		rounded.append(Vector2(_r(p.x), _r(p.y)))

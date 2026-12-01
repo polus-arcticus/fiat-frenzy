@@ -18,6 +18,10 @@ varying vec3 world_pos;
 varying vec3 world_normal;
 
 void vertex() {
+	// A heap repeated in a MultiMesh (BinsView): its pieces are numbered in UV.x, and each instance shows those up to its count.
+	if (INSTANCE_CUSTOM.y > 0.5 && UV.x > INSTANCE_CUSTOM.x) {
+		VERTEX = vec3(0.0);
+	}
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	world_normal = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }

@@ -1,11 +1,15 @@
-## A landing anywhere on the planet, and the world that grows from it: **a list of tiles** (TileKey), each with its map from
-## OpenStreetMap (OsmImport), the first the one the game began on. Every tile starts the same way (`_seed`): a tent keeper's
-## camp (an atom: its keeper, its bins and fountain) with a fire on the street nearest the point the player chose, where the
-## hero sets foot, and bins littered over the rest of it (MapLitter). Nothing else: who lives there is the player's to choose. Passersby come and go as busy as its map says
-## (MapBusy). A tile can be added to a world already played (`add`, then `settle` once the save is laid over the rest), and
-## nothing already there is touched. No story: no cast, quests or opening crash; the money gun is in hand from the start.
+## Where a game begins and the world that grows from it: **a list of tiles** (TileKey), each with its map from OpenStreetMap
+## (OsmImport), the first the one the game began on. Every tile starts the same way (`_seed`): a tent keeper's camp (an atom:
+## its keeper, its bins and fountain) with a fire on the street nearest the point the player chose, where the hero sets foot,
+## and bins littered over the rest of it (MapLitter). Nothing else: who lives there is the player's to choose. Passersby come and
+## go as busy as its map says (MapBusy). A tile can be added to a world already played (`add`, then `settle` once the save is
+## laid over the rest), and nothing already there is touched. No cast, quests or opening crash; the money gun is in hand from
+## the start.
+##
+## The story is such a world too (Scenario): its own tiles, with what it changes of them said by overriding the methods for it
+## (`_site`, `_seed`, `_crowd`, `_run_lines`, `_start`, `openings`).
 class_name TileLanding
-extends Landing
+extends RefCounted
 
 const STARTS_AT := 1.0 / 24.0  # of a day: 07:00 (the clock's day begins at 06:00)
 ## What the hero brings: a little food and drink (Commerce.START_KIT) and a barrel fire to put down if the market is far off,
@@ -27,19 +31,32 @@ var lon := 0.0
 var site := {}       # where its camp stands (SiteFinder.pick)
 var market := Vector2.ZERO
 var landform: Landform  # the shape of its land (TileSource.landform): sites keep off the slopes, walkers climb
-## Every tile of the world, the first first: [{key, lat, lon, district, landform, site, market, spawn, pending}]. `pending`:
-## added to a world that was saved without it, so not seeded until the save is in (`settle`).
+var district := {}   # the first tile's map (the story's: all of its tiles', joined)
+var facing := {}     # a thing in the world -> the yaw it faces (for its view)
+var start := Vector2.ZERO  # where the hero begins
+var start_yaw := 0.0
+## Every tile of the world, the first first: [{key, lat, lon, district, landform, site, market, spawn, pending, kerbs}].
+## `pending`: added to a world that was saved without it, so not seeded until the save is in (`settle`). `site`, `market` and
+## `spawn` are those of its camp ({} and unused for a tile with none).
 var places: Array = []
+var _kerbs: Kerbs
 
 
 ## `district` is the tile's map (OsmImport.tile of the tile that holds lat, lon); `land` the shape of its land (none: flat, as
-## the headless tests have it).
-func _init(tile_key: String, map: Dictionary, at_lat: float, at_lon: float, land: Landform = null) -> void:
-	var first := add(tile_key, map, at_lat, at_lon, land)
-	key = tile_key
-	district = map
-	lat = at_lat
-	lon = at_lon
+## the headless tests have it). With no `tile_key`, a world with no tiles yet: whoever makes it adds them, then calls `_first`.
+func _init(tile_key := "", map := {}, at_lat := 0.0, at_lon := 0.0, land: Landform = null) -> void:
+	if tile_key != "":
+		add(tile_key, map, at_lat, at_lon, land)
+		_first()
+
+
+# The world's first tile is the one it is called after.
+func _first() -> void:
+	var first: Dictionary = places[0]
+	key = first.key
+	district = first.district
+	lat = first.lat
+	lon = first.lon
 	landform = first.landform
 	site = first.site
 	market = first.market
@@ -49,13 +66,20 @@ func _init(tile_key: String, map: Dictionary, at_lat: float, at_lon: float, land
 ## it joins is a save that doesn't have it yet. Returns its place.
 func add(tile_key: String, map: Dictionary, at_lat: float, at_lon: float, land: Landform = null, pending := false) -> Dictionary:
 	var shape: Landform = land if land != null else Landform.new()
-	var chosen := TileKey.local(at_lat, at_lon, TileKey.region_of(tile_key))
-	var camp := SiteFinder.pick(map, tile_key, Atom.LAYOUT, shape, chosen)
+	var camp := _site(map, tile_key, shape, TileKey.local(at_lat, at_lon, TileKey.region_of(tile_key)))
 	var place := {"key": tile_key, "lat": at_lat, "lon": at_lon, "district": map, "landform": shape, "site": camp,
-		"market": StreetFrame.spot(camp, 0.0, "kerb", 0.6), "spawn": StreetFrame.spot(camp, SPAWN_ALONG, "kerb", SPAWN_OFF), "pending": pending}
+		"market": Vector2.ZERO, "spawn": Vector2.ZERO, "pending": pending}
+	if not camp.is_empty():
+		place.market = StreetFrame.spot(camp, 0.0, "kerb", 0.6)
+		place.spawn = StreetFrame.spot(camp, SPAWN_ALONG, "kerb", SPAWN_OFF)
 	places.append(place)
 	_kerbs = null  # (the world's are longer now)
 	return place
+
+
+# Where a tile's camp stands: the street nearest the point chosen that has room for it.
+func _site(map: Dictionary, tile_key: String, shape: Landform, chosen: Vector2) -> Dictionary:
+	return SiteFinder.pick(map, tile_key, Atom.LAYOUT, shape, chosen)
 
 
 ## `add` a tile from the cache (`dir`: TileSource). False if its map isn't there, it is in another region (TileKey) than the
@@ -78,8 +102,9 @@ func newest() -> Dictionary:
 
 
 ## The world a save or a new game asks for ({kind: "world", tiles: [{key, lat, lon}]}, or one {kind: "tile", ...}), from the
-## cache; null if the first tile isn't there or any of the others.
-static func of_spec(spec: Dictionary, dir := TileSource.CACHE) -> TileLanding:
+## cache; null if the first tile isn't there or any of the others. `saved`: the tiles of the save about to be laid over it
+## (empty for a new game); any it lacks has joined the world since, and is `pending` (`settle`).
+static func of_spec(spec: Dictionary, dir := TileSource.CACHE, saved: Array = []) -> TileLanding:
 	var list: Array = spec.get("tiles", [spec])
 	var first: Dictionary = list[0]
 	if not TileSource.ready(first.key, dir):
@@ -87,7 +112,8 @@ static func of_spec(spec: Dictionary, dir := TileSource.CACHE) -> TileLanding:
 	var map := TileSource.district(first.key, dir)
 	var landing := TileLanding.new(first.key, map, float(first.lat), float(first.lon), TileSource.landform(first.key, map, dir))
 	for t in list.slice(1):
-		if not landing.add_cached(t.key, float(t.lat), float(t.lon), false, dir):
+		var since: bool = not saved.is_empty() and not saved.any(func(s): return s.key == t.key)
+		if not landing.add_cached(t.key, float(t.lat), float(t.lon), since, dir):
 			return null
 	return landing
 
@@ -111,13 +137,21 @@ func datum() -> float:
 	return 0.0 if landform.flat else landform.height_at(market)
 
 
-## Every tile's, each cut to its square, and joined (each tile's own is kept on its place).
+## Which buildings get a door cut into them (CityBuilder): {building id: {edge, t, width, height}}.
+func openings() -> Dictionary:
+	return {}
+
+
+## The raised pavements and kerb lines of every tile, each cut to its square, and joined (each tile's own is kept on its place):
+## the world's (what a board grinds and rolls rough on), and what the views draw and stand things on. Made once. (May be asked
+## first on the thread that bakes the city, before the world is built.)
 func kerbs() -> Kerbs:
 	if _kerbs == null:
-		_kerbs = Kerbs.of_tiles(places)
+		_kerbs = Kerbs.of_tiles(places, openings())
 	return _kerbs
 
 
+## The world on these tiles, as it is when the game begins.
 func build() -> World:
 	var w := World.new()
 	w.kerbs = kerbs()
@@ -134,10 +168,15 @@ func build() -> World:
 		if not place.pending:
 			_seed(w, place)
 	_run_lines(w)
+	_start()
+	return w
+
+
+# The hero begins beside the camp of the tile last landed on.
+func _start() -> void:
 	var here: Dictionary = places.filter(func(p): return not p.pending).back()
 	start = here.spawn
 	start_yaw = _facing_camp(here)
-	return w
 
 
 ## Seeds the tiles added since the save `w` now holds was made, as a new game seeds a tile, and says what is new to the views
@@ -176,24 +215,52 @@ func _ground(w: World, place: Dictionary) -> void:
 	for r in map.roads:
 		w.roads.add_polyline(MapSites.pts(r.pts), STREET_POINTS)  # (a street on two tiles' maps shares its points: one network)
 	w.zones.add_tile(place.key)
-	walls_and_parks(w, map, func(outline: PackedVector2Array): w.nav.add_static(place.key, outline))
+	walls_and_parks(w, map, func(outline: PackedVector2Array): w.nav.add_static(place.key, outline), openings())
 	w.farms.append_array(map.get("farms", []))
-	var crowd := MapBusy.of(map, place.key)
+	_crowd(w, place)
+
+
+## What `map` gives `w` that walkers and the cold read: every outline nobody walks through (its buildings, but for the `hollow`
+## ones, then its water: over a river by the bridges, which are streets cut out of it) goes to `wall`, and its parks (cold for
+## the hero, and where a camp may go) to the world.
+static func walls_and_parks(w: World, map: Dictionary, wall: Callable, hollow := {}) -> void:
+	for b in map.buildings:
+		if hollow.is_empty() or not hollow.has(int(b.id)):
+			wall.call(MapSites.pts(b.poly))
+	for piece in map.get("water", {}).get("pieces", []):
+		wall.call(piece)
+	for area in map.get("green", {}).get("areas", []):
+		if area.kind == "green":
+			w.parks.append(area.poly)
+
+
+# Who passes through a tile: as many as its map says, from its stops and where its streets leave it (MapBusy).
+func _crowd(w: World, place: Dictionary) -> void:
+	var crowd := MapBusy.of(place.district, place.key)
 	w.passersby.busy[place.key] = crowd.factor
 	for gate in crowd.gates:
 		w.passersby.gates.append({"zone": place.key, "at": gate.at, "kind": gate.kind})
 
 
 # A tile's start: the camp (a tent keeper, standing, and a fire, with a place along the street kept for each who may come:
-# Atom), and the bins all over it, clear of the camp, the places it keeps and its tent row, and the spot the hero lands.
+# Atom), and the bins all over it, clear of the camp and the spot the hero lands.
 func _seed(w: World, place: Dictionary) -> void:
 	var city := Atom.seed(w, place.key, place.site.point, place.site)  # (with its own bins: what one town lives on)
-	var taken: Array = [place.spawn]
-	taken.append_array(w.zones.standing_in(place.key).map(func(o): return o.pos))
+	_litter(w, place, [place.spawn] + _around(w, city))
+
+
+# What a bin littered round the camp of `city` keeps clear of: what stands there, the places it keeps and its tent row.
+func _around(w: World, city: Machine) -> Array:
+	var taken: Array = w.zones.standing_in(city.zone).map(func(o): return o.pos)
 	for i in range(int(Catalog.machine("tent").ladder.stat(Catalog.machine("tent").ladder.top(), "cap", 0)) + 1):
 		taken.append(city.residence.bed_pos(city, i))
 	for role in city.residence.slots:  # (and where its workers will set up: Workers)
 		taken.append(city.residence.slots[role].at)
+	return taken
+
+
+# Bins all over a tile (MapLitter), clear of `taken` and of its farms' posts.
+func _litter(w: World, place: Dictionary, taken: Array) -> void:
 	for f in place.district.get("farms", []):
 		if (f.post as Vector2).is_finite():
 			taken.append(f.post)
@@ -207,6 +274,7 @@ func _seed(w: World, place: Dictionary) -> void:
 		var b := w.add_bin(f.kind, f.at, WasteBin.litter_start(f.kind, count[f.kind]))
 		b.front = f.front
 		b.source = "litter"
+		b.mapped = f.mapped
 		if not made.has(f.kind):
 			made[f.kind] = []
 		made[f.kind].append(b)
@@ -266,11 +334,12 @@ func _free_stop(w: World, line: Line) -> int:
 func _walls_across(w: World, place: Dictionary) -> void:
 	var reach := TileKey.rect(place.key).grow(BORDER_WALLS)
 	var round := w.zones.around(place.key)
+	var hollow := openings()
 	for other in places:
 		if other.key in round:
 			for b in other.district.buildings:
 				var poly := MapSites.pts(b.poly)
-				if reach.has_point(poly[0]):
+				if reach.has_point(poly[0]) and not hollow.has(int(b.id)):
 					w.nav.add_static(place.key, poly)
 
 
@@ -278,26 +347,38 @@ func _walls_across(w: World, place: Dictionary) -> void:
 func map_district() -> Dictionary:
 	if places.size() == 1:
 		return district
-	var out := {"bounds": district.bounds.duplicate(), "buildings": [], "roads": [], "squares": [], "farms": [],
+	return join(places.map(func(p): return p.district))
+
+
+## The districts of several tiles as one: their buildings (each once), streets, squares, farms, water, greens and their trees,
+## street furniture and rail, and the box round them all. (What lies in two tiles' margins is there twice.)
+static func join(maps: Array) -> Dictionary:
+	var out := {"bounds": maps[0].bounds.duplicate(), "buildings": [], "roads": [], "squares": [], "farms": [],
 		"water": {"pieces": [], "edges": []}, "green": {"areas": [], "trees": PackedVector2Array()}, "rail": {"tracks": [], "stops": []},
-		"street": district.get("street", {})}
+		"street": {"points": [], "lines": []}}
 	var seen := {}
-	for p in places:
-		var d: Dictionary = p.district
+	for d: Dictionary in maps:
 		for b in d.buildings:
 			if not seen.has(b.get("id", b.poly)):
 				seen[b.get("id", b.poly)] = true
 				out.buildings.append(b)
 		for list in ["roads", "squares", "farms"]:
 			out[list].append_array(d.get(list, []))
-		for pair in [["water", "pieces"], ["green", "areas"], ["rail", "tracks"]]:
-			out[pair[0]][pair[1]].append_array(d.get(pair[0], {}).get(pair[1], []))
+		for pair in [["water", "pieces"], ["water", "edges"], ["green", "areas"], ["green", "trees"], ["rail", "tracks"], ["rail", "stops"],
+				["street", "points"], ["street", "lines"]]:
+			var more: Variant = d.get(pair[0], {}).get(pair[1])
+			if more != null:
+				var all: Variant = out[pair[0]][pair[1]]
+				all.append_array(more)
+				out[pair[0]][pair[1]] = all  # (a packed array is a copy: put it back)
 		for k in 2:
 			out.bounds[k] = minf(out.bounds[k], d.bounds[k])
 			out.bounds[k + 2] = maxf(out.bounds[k + 2], d.bounds[k + 2])
 	return out
 
 
+## The places the map screen marks: [{pos, label, kind (MapScreen.MARKS: how it is coloured)}], with a `color` of its own
+## where the place has one.
 func landmarks(w: World) -> Array:
 	var marks: Array = places.map(func(p): return {"pos": p.market, "label": "market", "kind": "market"})
 	for m in w.machines:
@@ -322,10 +403,29 @@ func landmarks(w: World) -> Array:
 	return marks
 
 
+## What the map screen calls the place.
 func title() -> String:
 	var street := str(site.get("street", ""))
 	return "Tile %s%s" % [key, "  ·  the market on " + street if street != "" else ""]
 
 
+## Whether this is the story (its cast, quests, rides and opening crash are built), or a sandbox.
+func story() -> bool:
+	return false
+
+
+## The vehicles (by name: Vehicle.name) that are wholly the world's own: its controllers draw and ride them (the story's golf
+## cart).
+func own_rides() -> Array:
+	return []
+
+
+## Is the vehicle called `called` the world's own to ride just now, so nobody gets on it at its door (a quest has it: the
+## story's tram)?
+func held(_w: World, _called: String) -> bool:
+	return false
+
+
+## What a save needs to build this world again: {kind: "world", tiles: [{key, lat, lon}]}, or {kind: "story"}.
 func spec() -> Dictionary:
 	return {"kind": "world", "tiles": places.map(func(p): return {"key": p.key, "lat": p.lat, "lon": p.lon})}

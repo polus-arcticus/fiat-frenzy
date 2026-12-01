@@ -1,4 +1,4 @@
-## Windowed screenshots of the story's Frankfurt with its land (StoryGround.load_district): from the hero's eyes where the story
+## Windowed screenshots of the story's Frankfurt with its land (StoryGround): from the hero's eyes where the story
 ## begins, from above the park nearest the start, and from above the European Central Bank on the Main.
 ##   godot --path . --script tools/capture_story_land.gd -- <output dir>
 extends CaptureTool

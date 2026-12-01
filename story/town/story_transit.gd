@@ -31,7 +31,9 @@ func add_trams(w: World) -> void:
 		line.number = Scenario.TRAM
 		line.colour = Scenario.TRAM_COLOUR
 		var called := Scenario.TRAM_QUEST if eastbound(r) else "tram_west"
-		w.transit.add_on(called, "tram", line, maxi(0, line.stop_called(Scenario.TRAM_WAITS[called])))
+		var at := maxi(0, line.stop_called(Scenario.TRAM_WAITS[called]))
+		w.build_zone = Scenario.zone_at(line.stops[at].at)
+		w.transit.add_on(called, "tram", line, at)
 
 
 ## The tram's stops by the station, one each way: where passersby come and go.
@@ -62,19 +64,20 @@ func add_shuttle(w: World) -> void:
 	cart.prev_heading = cart.heading
 
 
-## The taxi's stands on this map, the bank's first (where the taxi waits to begin with).
+## The taxi's stands, the bank's first (where the taxi waits to begin with).
 func taxi_rows() -> Array:
-	return [Scenario.TAXI_BANK, Scenario.TAXI_FARM] + ([Scenario.TAXI_HARBOUR] if sc.harbour_region.has_area() else [])
+	return [StoryPlaces.TAXI_BANK, StoryPlaces.TAXI_FARM, StoryPlaces.TAXI_HARBOUR]
 
 
 ## The taxi between the bank's gate and the towns further out (once the story opens the service).
 func add_taxi(w: World) -> void:
-	if not sc.ecb_region.has_area() or not sc.farm_region.has_area():
+	if sc.ecb_gate.is_empty():
 		return
 	for row in taxi_rows():
 		var stand := _kerbside(row.near, row.side)
 		w.taxis.add_stand(row.name, stand.at, stand.sign)
 		if w.taxis.cab() == null:
+			w.build_zone = Scenario.zone_at(stand.at)
 			w.transit.add(Taxis.CAB, "taxi", stand.at, (stand.along as Vector2).angle())
 
 
@@ -94,30 +97,26 @@ func _kerbside(near: Vector2, side: Vector2) -> Dictionary:
 
 ## The way from the bank's gate out to the farm town, along the streets.
 func farm_way() -> PackedVector2Array:
-	if sc.ecb_gate.is_empty() or not sc.farm_region.has_area():
-		return PackedVector2Array()
 	return _from_the_gate(Scenario.FARM_SITE)
 
 
 ## The way from the bank's gate out to the harbour town, along the streets.
 func harbour_way() -> PackedVector2Array:
-	if sc.ecb_gate.is_empty() or not sc.harbour_region.has_area():
-		return PackedVector2Array()
 	return _from_the_gate(Scenario.HARBOUR_SITE)
 
 
 # Out of the bank's grounds by the gate, to the road, and along the streets to the town on `site`.
 func _from_the_gate(site: Dictionary) -> PackedVector2Array:
-	var way := PackedVector2Array([Scenario.ECB_GATE])
-	way.append_array(sc.roads.route(Scenario.ECB_GATE, StoryGround.town_places(site)[0]))
+	if sc.ecb_gate.is_empty():
+		return PackedVector2Array()
+	var way := PackedVector2Array([StoryPlaces.ECB_GATE])
+	way.append_array(sc.roads.route(StoryPlaces.ECB_GATE, StoryGround.town_places(site)[0]))
 	return way
 
 
 ## The walk from the tram's stop above the harbour down to its town: from whichever of its two platforms is the shorter way.
 func harbour_stop_way() -> PackedVector2Array:
 	var best := PackedVector2Array()
-	if not sc.harbour_region.has_area():
-		return best
 	for r in sc.district.get("routes", []):
 		for s in r.stops:
 			if str(r.ref) == Scenario.TRAM and str(s.name) == Scenario.HARBOUR_STOP:
@@ -132,13 +131,13 @@ func harbour_stop_way() -> PackedVector2Array:
 ## Barrel fires along the ways to the farms and the harbour, and from the tram's stop down to the harbour town,
 ## ROUTE_FIRE_GAP apart at most: it is a long way in the cold.
 func add_route_fires(w: World) -> void:
-	w.build_zone = Scenario.ROUTE_ZONE
+	var put: Array[Vector2] = []
 	for way in [farm_way(), harbour_way(), harbour_stop_way()]:
-		_add_fires_along(w, way)
-	w.build_zone = Zones.HOME
+		_add_fires_along(w, way, put)
 
 
-func _add_fires_along(w: World, way: PackedVector2Array) -> void:
+# Fires along `way`, but none where one of `put` (those already lit for a way) stands near.
+func _add_fires_along(w: World, way: PackedVector2Array, put: Array[Vector2]) -> void:
 	var since := 0.0  # metres since the last warm place (the bank town's fire, near the gate)
 	for k in way.size() - 1:
 		var length := way[k].distance_to(way[k + 1])
@@ -148,8 +147,12 @@ func _add_fires_along(w: World, way: PackedVector2Array) -> void:
 			from += Scenario.ROUTE_FIRE_GAP * 0.9 - since
 			since = 0.0
 			var at := _beside_the_road(way[k] + along * from, along.orthogonal())
-			if w.fires.all(func(f): return f.zone != Scenario.ROUTE_ZONE or f.pos.distance_to(at) > Scenario.ROUTE_FIRE_APART):
-				sc.facing[w.add_fire(at)] = 0.0
+			if put.all(func(p): return p.distance_to(at) > Scenario.ROUTE_FIRE_APART):
+				put.append(at)
+				w.build_zone = Scenario.zone_at(at)
+				var fire := w.add_fire(at)
+				sc.facing[fire] = 0.0
+				sc.route_fires.append(fire)
 		since += length - from
 
 

@@ -7,7 +7,16 @@ extends RefCounted
 const PHI := 1.6180339887
 const NAMES := ["tetrahedron", "cube", "octahedron", "dodecahedron", "icosahedron", "cuboctahedron", "icosidodecahedron"]
 
-static var _faces := {}  # name -> [[Vector3, ...] one per face, in order round it], made once
+## name -> [[Vector3, ...] one per face, in order round it]. All made as the class loads, and only read after: several tiles'
+## dressing is baked at once on worker threads (DressingController), so nothing may be filled in as they go.
+static var _faces := _all_faces()
+
+
+static func _all_faces() -> Dictionary:
+	var out := {}
+	for name in NAMES:
+		out[name] = _hull(vertices(name))
+	return out
 
 
 ## The solid's vertices, at radius 1.
@@ -46,8 +55,6 @@ static func vertices(name: String) -> PackedVector3Array:
 
 ## The faces of the solid, each its corners in order round it (counter-clockwise seen from outside).
 static func faces(name: String) -> Array:
-	if not _faces.has(name):
-		_faces[name] = _hull(vertices(name))
 	return _faces[name]
 
 

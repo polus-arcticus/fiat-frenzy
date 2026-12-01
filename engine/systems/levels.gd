@@ -173,10 +173,8 @@ func _climb(d: Drone) -> void:
 		_equip(d)
 
 
-# A hauler's new level: faster, a bigger load, and the bins it brings within reach are there to be had.
+# A hauler's new level: faster, a bigger load, and further to go for it.
 func _equip(d: Drone) -> void:
 	var rig := d.runner.rig()
 	d.speed = rig.speed
-	var more := _w.open_round(d.zone, float(rig.reach)) if float(rig.reach) > 0.0 else []
-	_w.events.append("t=%d %s has a %s (level %d): faster, carrying %d%s" % [_w.clock.time, d.label, rig.name, d.runner.rank.level, rig.load,
-		", and %d bins further out are in reach" % more.size() if not more.is_empty() else ""])
+	_w.events.append("t=%d %s has a %s (level %d): faster, carrying %d" % [_w.clock.time, d.label, rig.name, d.runner.rank.level, rig.load])

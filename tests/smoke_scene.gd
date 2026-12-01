@@ -26,6 +26,7 @@ func _initialize() -> void:
 	var t0 := Time.get_ticks_msec()
 	var game: Node = load("res://main.tscn").instantiate()
 	game.skip_intro = true  # the intro has its own test (smoke_intro.gd)
+	game.landing = Fixtures.scenario()  # (littered in its towns only; the intro's test builds the story as the game does)
 	root.add_child(game)
 	await process_frame
 	await process_frame

@@ -17,7 +17,7 @@ func _run() -> void:
 	await _frames(5)
 	await _shot("1_at_the_start")
 	game.map_screen._scale = 0.36
-	game.map_screen._center = Vector2(700, -200)
+	game.map_screen._center = _story(700, -200)
 	await _shot("2_whole_district")
 	var sage: Drone = game.scenario.cast.sage
 	game.player.teleport(Vector3(sage.pos.x - 60, 0.1, sage.pos.y + 20), PI * 0.5)  # facing west, near the sage

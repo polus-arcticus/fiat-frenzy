@@ -9,7 +9,7 @@ func _run() -> void:
 	var w: World = game.world
 	w.player.make_needless()
 	w.clock.time = 0.3 * Clock.DAY_SECONDS  # (by day)
-	var depot: BottleDepot = w.deposit.depot_in(Zones.HOME)
+	var depot: BottleDepot = w.deposit.depot_in(StoryGround.HOME_TILE)
 	var side := Vector2(-depot.front.y, depot.front.x)
 	var spot := depot.pos + depot.front * 5.5 + side * 2.5
 	_stand(spot, depot.pos)

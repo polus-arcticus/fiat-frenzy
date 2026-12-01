@@ -52,7 +52,7 @@ func run() -> void:
 func _passersby(w: World) -> void:
 	var gates: Array = game.get_meta("passersby_gates")
 	check(gates.size() >= 4 and gates.any(func(g): return g.kind == "station") and gates.any(func(g): return g.kind == "stop"), "the story's passersby come and go by the station's doors and the tram's stops (%d)" % gates.size())
-	var d := w.passersby.arrive(Zones.HOME, gates[0].at, gates[2].at)
+	var d := w.passersby.arrive(StoryGround.HOME_TILE,gates[0].at, gates[2].at)
 	game.advance(0.2)
 	await tree.process_frame
 	await tree.process_frame

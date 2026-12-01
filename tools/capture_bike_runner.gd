@@ -10,9 +10,9 @@ func _run() -> void:
 	var w: World = game.world
 	w.passersby.gates.clear()
 	w.player.make_needless()
-	Fixtures.fund(w, Zones.HOME)
+	Fixtures.fund(w, StoryGround.HOME_TILE)
 	game.sim_paused = true
-	var runner: Drone = w.zones.runners_in(Zones.HOME)[0]
+	var runner: Drone = w.zones.runners_in(StoryGround.HOME_TILE)[0]
 	await _look(runner, "1_with_the_cart")
 	var camp: Machine = w.machine_of(game.scenario.cast.camp)
 	camp.working = true  # (it starts wrecked)
@@ -46,7 +46,7 @@ func _run() -> void:
 	await create_timer(6.0).timeout
 	game.sim_paused = true
 	await _look(runner, "3_out_on_a_trip")
-	print("bins out on the round: ", w.bins.filter(func(b): return b.far > 0.0).size(), " | ", w.events.back())
+	print(w.events.back())
 	quit()
 
 

@@ -10,7 +10,7 @@ var keeper := ""      # what whoever runs it is called from here ("" keeps it)
 var bio := ""         # their line on an ID card ("" keeps it)
 var look := ""        # which model it wears (machine and cart views; "" keeps it)
 ## Numbers that change with the level, by name: a tent city's room ("cap") and warmth ("warm"); a hauler's "speed", "load",
-## "reach" and "shelf" (see Runner). A level that does not name one keeps the one below.
+## "shelf" and "litter" (see Runner). A level that does not name one keeps the one below.
 var stats := {}
 
 

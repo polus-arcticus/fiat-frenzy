@@ -92,7 +92,7 @@ The people:
 - **Owners eat from their own shelf** (`Needs._own_shelf`): the lemonade seller collapsed of thirst with money in hand.
 - **Nobody sets off on a trip they won't last** (`Needs.would_last`): runners went down on the way back from far bins.
 - **The recycling is near:** it stands in the atom's own station, since people walk there for their next meal; the runners,
-  who wheel their loads, are the ones who go further (litter and rounds).
+  who wheel their loads, are the ones who go further (litter).
 - **Beds and posts keep clear of walls, and a tent is left by its door** (`Residence.bed_pos`, `Footprint.door`): whoever woke in a
   wall's margin couldn't plan a way out and starved in place.
 

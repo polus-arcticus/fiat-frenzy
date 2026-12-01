@@ -6,13 +6,13 @@ extends SceneTree
 
 
 func _initialize() -> void:
-	var sc := Scenario.new(StoryGround.load_district())
+	var sc := Scenario.new(StoryGround.load_tiles())
 	var w := sc.build()
-	Atom.grow(w, sc.market)
+	Atom.grow(w, sc.market_city)
 	var spots := {}
-	for m in w.zones.machines_in(Zones.HOME):  # (the first market's: the other towns are kilometres off)
+	for m in w.zones.machines_in(sc.market_city.zone):  # (the first market's: the other towns are kilometres off)
 		spots[m.display_name()] = m.pos + m.front * 1.6
-	for b in w.zones.bins_in(Zones.HOME):
+	for b in w.zones.bins_in(sc.market_city.zone).filter(func(x): return x.source != "litter"):
 		spots["%s bin" % b.kind] = b.pos + b.front * 1.6
 	spots["Medical tent door"] = w.hospitals[0].solid().door
 	spots["Tram stop"] = w.transit.vehicle(Scenario.TRAM_QUEST).home

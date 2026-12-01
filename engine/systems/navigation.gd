@@ -109,11 +109,9 @@ func unreachable(zone: String, p: Vector2) -> bool:
 ## if the zone has no grid or nothing open is that near. (Where a bill that came down on a roof gets put: the street.)
 func nearest_open(zone: String, p: Vector2, radius := 40.0) -> Vector2:
 	var g := _grid(zone)
-	if g == null:
-		return p
+	if g == null or not g.inside(g.cell_of(p)):
+		return _open_round(zone, p, radius)
 	var c := g.cell_of(p)
-	if not g.inside(c):
-		return p
 	for r in range(0, int(radius / CELL) + 1):
 		var best := Vector2i(-1, -1)
 		var best_d := INF
@@ -233,6 +231,16 @@ func _grid(zone: String) -> Grid:
 		_stamp_poly(g, _placed[zone][key], 1)
 	_grids[zone] = g
 	return g
+
+
+# The same where no grid reaches (buildings far from anything placed): rings a metre apart round `p`, tried point by point.
+func _open_round(zone: String, p: Vector2, radius: float) -> Vector2:
+	for r in range(1, int(radius) + 1):
+		for k in 16:
+			var q := p + Vector2.from_angle(TAU * k / 16.0) * r
+			if not unreachable(zone, q):
+				return q
+	return p
 
 
 ## A footprint part (a box or a circle), grown by the padding, as a polygon.

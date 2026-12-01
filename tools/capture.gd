@@ -30,7 +30,7 @@ func _run() -> void:
 	_from_camera(mid + Vector3(0, 90, 70), mid)
 	await _shot("03_aerial_cast")
 
-	_from_camera(Vector3(0, 380, 330), Vector3(0, 0, 0))
+	_from_camera(_story3(0, 380, 330), _story3(0, 0, 0))
 	await _shot("04_district")
 
 	# fund everyone and let the day run

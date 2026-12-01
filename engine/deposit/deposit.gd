@@ -39,7 +39,7 @@ func fund(zone: String) -> Drone:
 		return null
 	var depot := depot_in(zone)
 	if depot == null:
-		depot = depot_in(Zones.HOME)
+		depot = depot_in(_w.zones.home_town)
 	if depot == null:
 		depot = _w.bottle_depots[0]
 	return attendant(depot)

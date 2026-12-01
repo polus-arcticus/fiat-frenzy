@@ -13,7 +13,7 @@ func run() -> void:
 		for kind in ["lemonade_stand", "bakery"]:
 			var m: Machine = null
 			for candidate in w.machines:
-				if candidate.kind == kind and candidate.zone == Zones.HOME:
+				if candidate.kind == kind and candidate.zone == StoryGround.HOME_TILE:
 					m = candidate
 			var goal: Vector2 = m.pos + m.front * 1.6
 			var d := w.add_person(sc.offset_on_street(sc.wreck_pos, spot.x, spot.y), 0.0)
@@ -32,7 +32,7 @@ func run() -> void:
 	# runners once circled it for ever: the corner they steered for was only just beside it, so the line from where they
 	# stood grazed its padding, was blocked, and the same corner was chosen again.)
 	var fire: BarrelFire = w.fires[0]
-	var bank: WasteBin = w.bins.filter(func(b): return b.kind == "organics" and b.zone == Zones.HOME)[0]
+	var bank: WasteBin = w.zones.bins_in(StoryGround.HOME_TILE).filter(func(b): return b.kind == "organics" and b.source != "litter")[0]
 	var goal: Vector2 = bank.pos + bank.front * 1.6
 	var passed := 0
 	var from_fire := [Vector2(0.6, 0.4), Vector2(0.9, 0.2), Vector2(0.4, 0.7), Vector2(1.3, -0.3), Vector2(0.7, -0.5)]

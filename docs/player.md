@@ -65,24 +65,32 @@ User space: the hero's controls, screens and vehicles. The engine's rules are in
 - Bills never end up where nobody can reach them: one that lands in a building is put on the nearest open ground
   (`Navigation.nearest_open`).
 
-## A new game: where you land (`user/landing/landing_screen.gd`)
+## Worlds (`user/saves/`, `user/landing/landing_screen.gd`)
 
-New Game opens the landing picker, as in Planet Crafter.
-- **Frankfurt · Bahnhofsviertel**: the story.
-- **Anywhere on Earth**: a tile of your own, its streets from OpenStreetMap and an atom on one of them (a tent city and its
-  keeper, its bins and a fire: the rest of the town comes as you put up tents), no story. The hero starts on the street by the
-  point chosen, facing the market.
+The game opens on **your worlds**, the one played last first. Each row plays that world from its newest save, and has:
+**Saves** (load or delete any of them: the autosave, quicksave, saved game and the story's chapters), **Tiles** (add tiles to
+it; not the story) and **Delete** (press twice: the world and its saves; its maps stay in the cache). Five to a page.
+
+**Create new world** opens the map:
+- **Start the story**: shows the story's own tiles in gold; their maps come with the game.
+- **Or choose tiles** (up to nine at once, all in one region): each gets its streets from OpenStreetMap and an atom on one of
+  them (a tent city and its keeper, its bins and a fire: the rest of the town comes as you put up tents), no story. The hero
+  starts by the last one chosen, facing its market.
 - **The planet:**
-  - drag it to turn it, scroll to zoom, and click to choose (or type "lat, lon");
+  - drag it to turn it, scroll to zoom, click a tile to choose it and again to take it off (or type "lat, lon"); zoomed too
+    far out to see the tiles, a click flies closer;
   - it is a globe, or with **Flat map** an azimuthal equidistant map over the north pole (`PlanetProjection`; both drawn by
     `assets/shaders/planet.gdshader`).
-  - Zoomed in, the game's tile grid shows (`TileKey`, zoom 16), with the regions (zoom 10) in gold. The chosen tile is pink;
-    the panel gives its key, its size, and whether its map is already here.
-  - Pins: the story's Frankfurt in gold; green squares for tiles already landed in on this machine.
+  - Zoomed in, the game's tile grid shows (`TileKey`, zoom 16), with the regions (zoom 10) in gold. Chosen tiles are pink, a
+    world's own green when adding to it; the panel counts them and the maps still to fetch.
+  - Pins: the story's Frankfurt in gold; small green squares for tiles already mapped on this machine.
+- **Tiles added** to a world are fetched, then the world is played from its newest save and they join it
+  (`TileLanding.settle`), the hero at the newest.
 - **Its pictures** are OpenStreetMap's map tiles (`MapTiles`), fetched two at a time and kept in `user://maptiles`: the whole
   world at zoom 3, and closer tiles where you look. The map is credited in the corner.
-- **Land here** fetches the tile's streets if they aren't cached ("FETCHING THE MAP OF …" over the loading picture; "THE MAP
-  SERVER IS BUSY: ASKING AGAIN IN 8 S" while it backs off). If that fails, the picker stays and says why.
+- **Create world** fetches whatever maps aren't cached, one request at a time ("FETCHING THE STREETS OF …" over the loading
+  picture; "THE MAP SERVER IS BUSY: ASKING AGAIN IN 8 S" while it backs off). If that fails, no world is made: the map stays
+  and says why.
 - **The loading picture counts the build:** "1 / 7 · READING THE MAP" up to "7 / 7 · WARMING UP" (`GameController.STEPS`). The
   city's geometry is baked on a worker thread (`CityBuilder.bake`, `OffThread`), so the picture keeps moving.
 - **Water is solid** (`engine/map/osm_water.gd`), and comes with the streets, before you land: lakes, ponds, river areas, and
@@ -111,9 +119,9 @@ New Game opens the landing picker, as in Planet Crafter.
     a newcomer comes to keep it, by its own fire (`Camp.found`).
   - **The night wind:** after dark a park has no walls to cut it: your warmth lasts 60% as long there (`Cold.PARK_NIGHT`),
     unless you're by a fire. The feed says so as you come in. (Only you: the street's people keep their own cold.)
-- **The story's Frankfurt has its land too** (`StoryGround.load_district`): its water (the Main, solid), parks and trees, and street
-  furniture, from one Overpass answer kept in `data/raw/story_land.json` (`tools/story_land.gd` fetches it again), brought into
-  the story map's own metres (`MapFrame`).
+- **The story's Frankfurt has its land too**: its water (the Main, solid), parks and trees, and street furniture, from one
+  Overpass answer kept in `data/raw/story_land.json` (`tools/story_land.gd` fetches it again), cut into the story's tiles
+  with the rest (`tools/story_tiles.gd`).
 - **The dressing comes in after you land** (`DressingController`): a tile's parks, pitches, woods and trees
   (`OsmDressing`, `DressingBuilder`; each tree's crown one of seven solids at random, the same for everyone in the tile:
   the five Platonic ones, the cuboctahedron and the icosidodecahedron, `Solids`), fetched in the background a few seconds in, baked off the main thread and laid under

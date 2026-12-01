@@ -13,8 +13,10 @@ static func spawn(parent: Node, world: World, facing: Dictionary) -> void:
 		machine_views(parent, world, m, facing.get(m, _yaw(m.front)))
 	for f in world.fires:
 		parent.add_child(FireView.new().setup(f))
-	for b in world.bins:
-		parent.add_child(WasteBinView.new().setup(b))
+	var bins := BinsView.new()  # (all of them in one: a world of many tiles has thousands)
+	bins.name = "Bins"
+	parent.add_child(bins)
+	bins.add(world.bins)
 	for f in world.farms:
 		if (f.post as Vector2).is_finite() and not world.machines.any(func(m): return m.pos == f.post):  # (a post where no stand is)
 			parent.add_child(FarmPostView.new().setup(f))
@@ -37,7 +39,7 @@ static func add(parent: Node, world: World, thing: Object) -> void:
 	elif thing is BarrelFire:
 		parent.add_child(FireView.new().setup(thing))
 	elif thing is WasteBin:
-		parent.add_child(WasteBinView.new().setup(thing))
+		(parent.get_node("Bins") as BinsView).add([thing])
 	elif thing is Hospital:
 		parent.add_child(HospitalView.new().setup(thing, _yaw(thing.front)))
 	elif thing is Ambulance:

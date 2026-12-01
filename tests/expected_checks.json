@@ -307,11 +307,10 @@
 	"rescue.the_ambulance_takes_the_collapsed_to_the_medical_tent": 9,
 	"rescue.the_hero_wakes_properly_well_and_mugged": 6,
 	"rescue.the_player_wakes_in_the_medical_tent": 4,
-	"rigs.a_pile_at_a_new_camp_leaves_the_rounds_supply_alone": 1,
-	"rigs.a_round_is_the_nearest_places_of_the_map_by_turns": 4,
-	"rigs.a_runner_saves_up_pays_and_fetches_a_bike_from_a_camp_making_them": 11,
-	"rigs.a_save_keeps_the_rig_and_the_round": 2,
-	"rigs.only_a_rig_that_reaches_a_bin_fetches_from_it": 3,
+	"rigs.a_pile_at_a_new_camp_leaves_the_littered_supply_alone": 1,
+	"rigs.a_runner_saves_up_pays_and_fetches_a_bike_from_a_camp_making_them": 9,
+	"rigs.a_save_keeps_the_rig": 1,
+	"rigs.only_a_rig_that_goes_that_far_fetches_from_a_littered_bin": 3,
 	"routes.a_coloured_route_is_a_band_along_its_track": 2,
 	"routes.a_routes_ways_are_one_way_with_its_stops": 3,
 	"routes.no_pavement_on_a_trams_track": 3,
@@ -456,5 +455,8 @@
 	"world_tiles.more_bins_are_more_supply_but_no_more_money": 12,
 	"world_tiles.passersby_come_only_where_the_hero_is": 1,
 	"world_tiles.two_tiles_share_a_street_network": 1,
-	"world_tiles.with_no_medic_the_hero_comes_round_by_a_fire": 4
+	"world_tiles.with_no_medic_the_hero_comes_round_by_a_fire": 4,
+	"worlds.a_world_is_made_listed_and_deleted_with_its_saves": 11,
+	"worlds.tiles_added_since_a_save_join_it_after_it": 5,
+	"worlds.tiles_are_chosen_from_one_region_so_many_at_once": 6
 }

@@ -39,12 +39,12 @@ func _run() -> void:
 	await _above(farm.pos.lerp(stand.pos, 0.5), 150.0, "5_farm_town_from_above")
 	_stand(stand.pos + stand.front * 6.0, stand.pos, 1.4)
 	await _shot("6_the_farmers_stand", 90)
-	var fire: BarrelFire = w.fires.filter(func(f): return f.zone == Scenario.ROUTE_ZONE)[2]
+	var fire: BarrelFire = sc.route_fires[2]
 	_stand(fire.pos + Vector2(9, 6), fire.pos, 1.4)
 	await _shot("7_a_fire_on_the_way", 90)
 	var way := sc.routes.farm_way()
 	await _above((sc.ecb_gate.pad + farm.pos) * 0.5, 850.0, "8_the_way_from_above")
-	print("the way: %.0f m, %d fires" % [range(way.size() - 1).reduce(func(t, k): return t + way[k].distance_to(way[k + 1]), 0.0), w.fires.filter(func(f): return f.zone == Scenario.ROUTE_ZONE).size()])
+	print("the way: %.0f m, %d fires" % [range(way.size() - 1).reduce(func(t, k): return t + way[k].distance_to(way[k + 1]), 0.0), sc.route_fires.size()])
 	var harbour := sc.harbour_market
 	_stand(harbour.pos + harbour.front * 14.0 - Vector2(-harbour.front.y, harbour.front.x) * 14.0, harbour.pos, 2.0)
 	game.advance(1.0)

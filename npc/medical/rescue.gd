@@ -23,7 +23,7 @@ func _init(world: World) -> void:
 func step(dt: float) -> void:
 	_collapse()
 	for a in _w.ambulances:
-		if _w.is_active(a.hospital.zone):
+		if _w.is_active(a.hospital.zone) or _out_for_the_hero(a):
 			_drive(a, dt)
 	for h in _w.hospitals:
 		if not _w.is_active(h.zone):
@@ -32,6 +32,13 @@ func step(dt: float) -> void:
 			_tend(h)
 		for d in h.step(dt):
 			_w.events.append("t=%d %s up again" % [_w.clock.time, _who(d, "are", "is")])
+
+
+# The hero is far off (their tile in full detail, the ambulance's not), down where there is nobody to look after them, or
+# aboard: the ambulance goes about it all the same.
+func _out_for_the_hero(a: Ambulance) -> bool:
+	var p := _w.player
+	return p != null and (a.patient == p or (p.care == "down" and _w.zones.hospitals_in(p.zone).is_empty()))
 
 
 ## Everyone whose bar has run out goes down.

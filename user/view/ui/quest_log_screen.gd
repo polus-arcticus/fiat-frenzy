@@ -19,6 +19,7 @@ const HEIGHT := 560.0
 var quests: Callable  # () -> the quests' entries, [{title, status, steps}] (the story's: none elsewhere)
 var tutorial: Goals
 var chapters := {}  # save slot -> what its checkpoint is called (the story's: none elsewhere)
+var save_dir := SaveStore.DIR  # where this game's checkpoints are written
 var stages: Array = []  # the developer's jumps ahead, as [id, label] pairs
 var _entries: VBoxContainer
 var _side: VBoxContainer
@@ -83,7 +84,7 @@ func refresh() -> void:
 		_entries.add_child(HSeparator.new())
 	_entry(tutorial.journal())
 	Ui.clear(_chapters)
-	var reached: Array = chapters.keys().filter(func(slot): return FileAccess.file_exists(SaveStore.path(slot)))
+	var reached: Array = chapters.keys().filter(func(slot): return FileAccess.file_exists(SaveStore.path(slot, save_dir)))
 	if not reached.is_empty():
 		Ui.label(_chapters, "Go back to a chapter", 17)
 		for slot in reached:

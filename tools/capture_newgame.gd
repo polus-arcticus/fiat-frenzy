@@ -1,10 +1,13 @@
-## Windowed screenshots of starting a new game the way a player does: the title, New Game (the landing picker), a tile chosen,
-## Land here, and the game it starts. The tile should be in the cache (tools/make_tile.gd), or it is fetched from Overpass.
-##   godot --path . --script tools/capture_newgame.gd -- <out dir> [key=16/34347/22195] [offline] [story]
+## Windowed screenshots of the menu as a player walks it: the title with no worlds, a new world on the map (two tiles chosen),
+## the game it starts, then the title with the world listed, its saves, the map to add to it, and the story chosen on the map.
+## The tiles should be in the cache (tools/make_tile.gd), or they are fetched from Overpass and the elevation server. It makes
+## worlds: give it an XDG_DATA_HOME of its own.
+##   godot --path . --script tools/capture_newgame.gd -- <out dir> [keys=16/34347/22195,16/34348/22195] [offline]
 extends SceneTree
 
 var out_dir := "/tmp/ff3d_capture"
-var key := "16/34347/22195"
+var keys := ["16/34347/22195", "16/34348/22195"]
+var offline := false
 
 
 func _initialize() -> void:
@@ -12,67 +15,71 @@ func _initialize() -> void:
 	if args.size() > 0:
 		out_dir = args[0]
 	for a in args:
-		if a.begins_with("key="):
-			key = a.trim_prefix("key=")
+		if a.begins_with("keys="):
+			keys = Array(a.trim_prefix("keys=").split(","))
+	offline = "offline" in args  # (no map pictures asked for)
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	root.size = Vector2i(1300, 750)
 	change_scene_to_file("res://title.tscn")
-	_run("offline" in args)
+	_run()
 
 
-func _run(offline: bool) -> void:
+func _run() -> void:
 	await _frames(30)
 	var title: TitleScreen = current_scene
-	await _shot("1_title")
-	title._show_landing()
-	await _frames(5)
-	var picker: LandingScreen = title.get_children().filter(func(c): return c is LandingScreen)[0]
-	picker.fetcher.online = not offline
-	var m: Array = TileKey.middle(key)
-	if "story" in OS.get_cmdline_user_args():
-		picker._choose_story()
-	else:
+	await _shot("1_title_no_worlds")
+	var picker := await _map(title, {})
+	for key in keys:
+		var m: Array = TileKey.middle(key)
 		picker.choose(Vector2(m[0], m[1]))
-		picker._fly(picker.pick, picker._k_for_tile_px(160.0, m[0]))
+	var first: Array = TileKey.middle(keys[0])
+	picker._fly(Vector2(first[0], first[1]), picker._k_for_tile_px(160.0, first[0]))
 	await _real(6.0)
-	await _shot("2_picker_tile")
+	await _shot("2_new_world_two_tiles")
 	picker._on_go()
 	var t0 := Time.get_ticks_msec()
-	var counted := {}
-	while Time.get_ticks_msec() - t0 < 60000:
-		await process_frame
-		if Launch.loading != null and not counted.has(Launch.loading.caption):  # (each step the loading picture counts)
-			counted[Launch.loading.caption] = Time.get_ticks_msec() - t0
-			if Launch.loading.caption.begins_with("2 /"):
-				await _shot("3_loading_step")
-		if current_scene != null and current_scene.get("is_built") == true:
-			break
-	for c in counted:
-		print("  %6d ms  %s" % [counted[c], c])
+	await _until_built()
 	print("built after %d ms" % (Time.get_ticks_msec() - t0))
 	await _real(6.0)
 	var game := current_scene
-	print("landed on: ", game.landing.spec(), " story: ", game.landing.story())
-	await _shot("4_landed")
-	if game.dressing != null:
-		t0 = Time.get_ticks_msec()
-		while game.dressing.node == null and Time.get_ticks_msec() - t0 < 120000:
-			await process_frame
-		print("dressing in after %d ms: %s" % [Time.get_ticks_msec() - t0, game.dressing.node != null])
-		if game.dressing.node != null:
-			for crowns in game.dressing.node.get_node("Trees").get_children():
-				print("  trees, %s: %d" % [crowns.name, crowns.multimesh.instance_count])
-			await _real(1.0)
-			await _shot("5_dressed")
-			var mid := TileKey.rect(game.landing.key).get_center()
-			var cam := Camera3D.new()
-			game.add_child(cam)
-			cam.global_position = Vector3(mid.x + 40, 260, mid.y + 330)
-			cam.look_at(Vector3(mid.x, 0, mid.y))
-			cam.current = true
-			await _real(1.0)
-			await _shot("6_dressed_above")
+	print("landed on: ", game.record.name, " ", game.landing.spec())
+	await _shot("3_landed")
+	game.saves.save("manual")
+	game._to_title()
+	await _frames(30)
+	title = current_scene
+	await _shot("4_title_with_the_world")
+	var world: Dictionary = WorldStore.list()[0].world
+	title._show_saves(world)
+	await _frames(5)
+	await _shot("5_its_saves")
+	title._show_main()
+	picker = await _map(title, world)
+	await _real(4.0)
+	await _shot("6_adding_to_it")
+	picker.back.emit()
+	await _frames(5)
+	picker = await _map(title, {})
+	picker.toggle_story()
+	await _real(6.0)
+	await _shot("7_the_story_chosen")
 	quit()
+
+
+func _map(title: TitleScreen, world: Dictionary) -> LandingScreen:
+	title._show_landing(world)
+	await _frames(5)
+	var picker: LandingScreen = title.get_children().filter(func(c): return c is LandingScreen and not c.is_queued_for_deletion())[0]
+	picker.fetcher.online = not offline
+	return picker
+
+
+func _until_built() -> void:
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 60000:
+		await process_frame
+		if current_scene != null and current_scene.get("is_built") == true and Launch.loading == null:
+			return
 
 
 func _frames(n: int) -> void:

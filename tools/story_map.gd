@@ -1,4 +1,4 @@
-## Fetches what the story's Frankfurt is re-made from, over the square it covers (tools/story_district.gd's RECT), from the public Overpass API
+## Fetches what the story's Frankfurt is re-made from, over the square it covers (tools/story_tiles.gd's RECT), from the public Overpass API
 ## (TileSource.OVERPASS) with the game's generic User-Agent and nothing about anyone, asked again with backoff while the server
 ## is busy. Two requests, each kept as it came:
 ##   district   data/raw/story_district_raw.json: every building and building part, every way you can walk or drive (footways and
@@ -8,7 +8,7 @@
 ##   godot --headless --path . --script tools/story_map.gd -- [district] [tram]
 extends SceneTree
 
-const District := preload("res://tools/story_district.gd")
+const Story := preload("res://tools/story_tiles.gd")
 const DISTRICT_OUT :="res://data/raw/story_district_raw.json"
 const TRAM_OUT := "res://data/raw/tram11_raw.json"
 const MARGIN := 60.0  # metres round the bounds (TileSource.MARGIN)
@@ -20,7 +20,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var box := MapFrame.around(District.ORIGIN[0], District.ORIGIN[1], District.RECT, "story").overpass_box(MARGIN)
+	var box := MapFrame.around(Story.ORIGIN[0], Story.ORIGIN[1], Story.RECT, "story").overpass_box(MARGIN)
 	var queries := {
 		"district": [DISTRICT_OUT, "[out:json][timeout:%d];(way[\"building\"](%s);way[\"building:part\"](%s);relation[\"building\"](%s);way[\"highway\"](%s);relation[\"highway\"](%s);way[\"place\"=\"square\"](%s);relation[\"place\"=\"square\"](%s);way[\"covered\"](%s);way[\"man_made\"~\"^(canopy|monument)$\"](%s);node[\"railway\"=\"subway_entrance\"](%s);node[\"historic\"~\"^(monument|memorial)$\"](%s););out geom;" % [TIMEOUT, box, box, box, box, box, box, box, box, box, box, box]],
 		"tram": [TRAM_OUT, "[out:json][timeout:%d];relation[\"route\"=\"tram\"][\"ref\"=\"11\"](%s);out geom;" % [TIMEOUT, box]],

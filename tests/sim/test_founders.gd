@@ -139,8 +139,8 @@ func test_a_second_tent_city_is_a_town_of_its_own() -> void:
 	check(w.bottle_depots.size() == 2 and is_equal_approx(w.total_money(), w.ledger.printed), "two depots, and the money still adds up")
 
 
-## A place throws away what it throws away: more tent cities share it. (More is to be had only further out, by better hauling:
-## World.open_round.)
+## A place throws away what it throws away: more tent cities share it. (More is to be had only further out, in the tile's
+## littered bins.)
 func test_more_tent_cities_throw_nothing_more_away() -> void:
 	var s := _atom()
 	var w: World = s[0]

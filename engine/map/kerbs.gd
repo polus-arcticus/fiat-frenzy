@@ -120,14 +120,18 @@ func _reindex() -> void:
 
 
 ## The kerbs of a world of tiles ([{key, district}]): each tile's own, made from its map with the margin round its square (what
-## its drawing is cut from), is kept on it as `kerbs`; returned are all of them cut to their squares and joined.
-static func of_tiles(tiles: Array) -> Kerbs:
-	var parts: Array = []
-	for t in tiles:
-		if not t.has("kerbs"):
-			t.kerbs = Kerbs.of(t.district)
-		parts.append((t.kerbs as Kerbs).cut(TileKey.rect(t.key)))
-	return Kerbs.join(parts)
+## its drawing is cut from), is kept on it as `kerbs`; returned are all of them cut to their squares and joined. `hollow` as
+## for `of`. The tiles that have none yet get theirs on worker threads: a world may have many.
+static func of_tiles(tiles: Array, hollow := {}) -> Kerbs:
+	var lacking: Array = tiles.filter(func(t): return not t.has("kerbs"))
+	var made: Array = []
+	made.resize(lacking.size())
+	if not lacking.is_empty():
+		var group := WorkerThreadPool.add_group_task(func(i: int): made[i] = Kerbs.of(lacking[i].district, hollow), lacking.size())
+		WorkerThreadPool.wait_for_group_task_completion(group)
+	for i in lacking.size():
+		lacking[i].kerbs = made[i]
+	return Kerbs.join(tiles.map(func(t): return (t.kerbs as Kerbs).cut(TileKey.rect(t.key))))
 
 
 ## These kerbs cut to `rect` (a tile's square), to be joined with its neighbours' (`join`). (Drawing cuts for itself: Drape.)

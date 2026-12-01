@@ -19,9 +19,9 @@ const STYLES := {
 
 ## Monuments at fixed places in the story's district: the Einheitsdenkmal (the data has only a point for it), and the
 ## Gerechtigkeitsbrunnen on the Römerberg (the map has its basin, not what stands in it).
-const PROPS := [
-	{"at": Vector2(885.2, -257.0), "kind": "monument", "label": "Einheitsdenkmal"},
-	{"at": Vector2(955.1, -198.2), "kind": "fountain_statue", "label": "Gerechtigkeitsbrunnen"},
+static var PROPS := [
+	{"at": StoryPlaces.EINHEITSDENKMAL, "kind": "monument", "label": "Einheitsdenkmal"},
+	{"at": StoryPlaces.GERECHTIGKEITSBRUNNEN, "kind": "fountain_statue", "label": "Gerechtigkeitsbrunnen"},
 ]
 
 

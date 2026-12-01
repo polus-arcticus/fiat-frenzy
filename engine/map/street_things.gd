@@ -3,7 +3,7 @@
 ## that are lit where it hasn't mapped each lamp. Only looked at (StreetThingsBuilder), but for what a skateboard or a walker
 ## bumps into (hedges and walls are solid). Each thing belongs to the tile it stands in, as its buildings do.
 ##   lamp  bus_stop  tram_stop  stop_sign  give_way  traffic_light  crossing (a zebra across the road)  bike_stand  bench
-##   bin  recycling  organics  fountain (a town's rounds reach those further out: SiteFinder.rounds)
+##   bin  recycling  organics  fountain (some of them have a bin of the sim's in front: MapLitter)
 ##   and lines: hedge  wall  fence
 class_name StreetThings
 extends RefCounted

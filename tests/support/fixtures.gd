@@ -3,19 +3,44 @@ class_name Fixtures
 extends RefCounted
 
 static var _district := {}
+static var _joined := {}
+static var _first: Scenario  # whose kerbs the rest share
 
 
-## The Frankfurt map, parsed once per test process (2,890 buildings: parsing it again in every test that needs it was most of
-## their time). Treat it as read-only.
-static func district() -> Dictionary:
+## The story's tiles, read once per test process (parsing them again in every test that needs them was most of their time).
+## Treat them as read-only.
+static func story_tiles() -> Dictionary:
 	if _district.is_empty():
-		_district = StoryGround.load_district()  # (with its land: water, green, street furniture)
+		_district = StoryGround.load_tiles()
 	return _district
 
 
-## The story's scenario on the Frankfurt map.
+## The story's scenario on its tiles, littered only where its towns are (LeanStory).
 static func scenario() -> Scenario:
-	return Scenario.new(district())
+	return _with_kerbs(LeanStory.new(story_tiles()))
+
+
+## The story as the game builds it.
+static func full_story() -> Scenario:
+	return _with_kerbs(Scenario.new(story_tiles()))
+
+
+## The story's tiles as one map (StoryGround.amended, joined), made once per test process. Read-only.
+static func district() -> Dictionary:
+	if _joined.is_empty():
+		_joined = scenario().district
+	return _joined
+
+
+# The story's kerbs are the same every time and nothing writes them: made for the first scenario, shared with the rest.
+static func _with_kerbs(sc: Scenario) -> Scenario:
+	if _first == null:
+		sc.kerbs()
+		_first = sc
+	sc._kerbs = _first.kerbs()
+	for i in sc.places.size():
+		sc.places[i].kerbs = _first.places[i].kerbs  # (each tile's own, which the city is drawn from)
+	return sc
 
 
 ## A tile with no story, offline: the zoom-16 tile round the Bahnhofsviertel, imported from the raw OpenStreetMap extract the
@@ -47,6 +72,23 @@ static func tile_landing() -> TileLanding:
 static func tile_point(fx: float, fy: float) -> Vector2:
 	var r := TileKey.rect(tile_key())
 	return r.position + r.size * Vector2(fx, fy)
+
+
+## Three neighbouring tiles of the story's, for worlds that need their maps in a cache.
+const CACHED := ["16/34345/22195", "16/34346/22195", "16/34347/22195"]
+
+
+## Puts the maps of the tiles `keys` (some of the story's) in the cache `dir` as if fetched, on flat ground: what a world
+## needs before anyone lands on it, offline.
+static func cache_tiles(keys: Array, dir := TileSource.CACHE) -> void:
+	var flat := Image.create_empty(Terrain.PIXELS, Terrain.PIXELS, false, Image.FORMAT_RGB8)
+	flat.fill(Color8(128, 0, 0))  # (Terrarium's sea level)
+	var png := flat.save_png_to_buffer()
+	for k in keys:
+		for layer in TileSource.BEFORE_LANDING:
+			TileSource.store(k, FileAccess.get_file_as_string(TileSource.path(k, StoryGround.TILES, layer)), dir, layer)
+		for t in TileSource.relief_missing(k, dir):
+			TileSource.store_relief(t, png, dir)
 
 
 ## The keys of `n` tiles in a row going east, the fixture tile first.

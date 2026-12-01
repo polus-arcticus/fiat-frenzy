@@ -83,6 +83,6 @@ func run() -> void:
 	check(not roof_hit.is_empty() and roof_hit.position.y > chosen_height - 1.0, "a ray dropped from above a building stops on its roof (%.1f m of %.1f)" % [roof_hit.position.y if not roof_hit.is_empty() else -1.0, chosen_height])
 	var printed_before: float = w.ledger.printed
 	var dropped: Bill = w.gun.land(w.gun.fire(5.0, "cash"), middle)
-	check(not w.nav.unreachable("district", dropped.pos) and dropped.pos.distance_to(middle) > 1.0, "and a bill that comes down inside it is put on open ground (%.0f m away)" % dropped.pos.distance_to(middle))
+	check(not w.nav.unreachable(dropped.zone, dropped.pos) and dropped.pos.distance_to(middle) > 1.0, "and a bill that comes down inside it is put on open ground (%.0f m away)" % dropped.pos.distance_to(middle))
 	w.bills.erase(dropped)  # (it is only for this check: take it, and what it printed, back out)
 	w.ledger.printed = printed_before

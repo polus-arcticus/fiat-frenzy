@@ -5,12 +5,12 @@ extends TestCase
 const DIR := "user://test_saves"
 
 
-func _scenario() -> Landing:
+func _scenario() -> TileLanding:
 	return Fixtures.tile_landing()
 
 
 # The tile's town grown (on both sides of a save: these are about what a save carries, not what growth adds).
-func _build(sc: Landing) -> World:
+func _build(sc: TileLanding) -> World:
 	return Fixtures.grown_tile(sc)
 
 

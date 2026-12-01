@@ -3,7 +3,6 @@
 ## knows nothing of any of this; the views only read it.
 extends Node3D
 
-const DISTRICT_PATH := StoryGround.DISTRICT
 const SIM_STEP := SimLoop.STEP
 ## What the loading picture counts through while the game is built from the title (Launch.loading); built anywhere else
 ## (tests, tools) it is built all at once, as before.
@@ -20,8 +19,12 @@ var dressing: DressingController  # the green and its trees (a tile's, or the st
 var world: World
 ## Where the game begins (see Landing). Set before the scene is added (tests, tools) or chosen on the title screen (Launch);
 ## the story's Frankfurt otherwise.
-var landing: Landing
+var landing: TileLanding
 var scenario: Scenario  # the landing, when it is the story's (else null: no cast, quests, story rides or opening crash)
+## The world being played (its record: WorldStore), chosen on the title screen (Launch) or set before the scene is added.
+## {} for none (tests, tools): the story unless `landing` says otherwise, saved in SaveStore.DIR.
+var record := {}
+var save_dir := SaveStore.DIR  # where this game's saves go: its world's own folder
 var city: Node3D
 var sky: DayNight
 var player: PlayerController
@@ -80,26 +83,22 @@ func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	var load_slot := Launch.take_slot()
 	skip_intro = skip_intro or "--skip-intro" in args or load_slot != "" or Launch.skip_intro
-	var adding := ""
-	for a in args:  # (until the menu has them: a saved game by name, a tile to add to it, or a new world of several tiles,
-		if a.begins_with("--load="):  # all from the cache: tools/make_tile.gd)
+	if record.is_empty():
+		record = Launch.take_world()
+	for a in args:  # (for a developer, with no world: a saved game by name, or a new game on tiles from the cache:
+		if a.begins_with("--load="):  # tools/make_tile.gd)
 			load_slot = a.trim_prefix("--load=")
 			skip_intro = true
-		elif a.begins_with("--add="):
-			adding = a.trim_prefix("--add=")
 		elif a.begins_with("--tiles=") and landing == null:
 			landing = TileLanding.of_keys(Array(a.trim_prefix("--tiles=").split(",")))
 			if landing == null:
 				push_warning("not every one of those tiles is in the cache: landing in the story's town")
+	if not record.is_empty():
+		save_dir = WorldStore.saves_dir(record.id)
 	if landing == null:
-		var spec: Dictionary = Launch.take_landing()
-		if load_slot != "":
-			spec = SaveStore.read(load_slot).get("landing", {"kind": "story"})  # (a save is built again on its own landing)
-		landing = _landing_of(spec)
-	if adding != "" and load_slot != "" and landing is TileLanding:
-		var at: Array = TileKey.middle(adding)
-		if not (landing as TileLanding).add_cached(adding, at[0], at[1], true):
-			push_warning("tile %s can't be added: it isn't in the cache, is outside this world's grid square, or is in it already" % adding)
+		var saved: Dictionary = SaveStore.read(load_slot, save_dir).get("landing", {}) if load_slot != "" else {}
+		# (a world says what it is made of; without one, a save is built again on its own landing)
+		landing = _landing_of(WorldStore.spec(record) if not record.is_empty() else saved, saved)
 	scenario = landing as Scenario
 	if scenario == null:
 		skip_intro = true  # (no opening crash off the story: the gun is in hand)
@@ -118,6 +117,7 @@ func _ready() -> void:
 	hub = RideHub.new().setup(world, player, hud, self, sim, landing, rides)
 	add_child(hub)
 	saves = GameSaves.new().setup(self)
+	saves.dir = save_dir
 	add_child(saves)
 	_build_hero_controllers()
 	if scenario != null:
@@ -135,7 +135,7 @@ func _ready() -> void:
 		loaded = saves.load_slot(load_slot)
 		if not loaded:
 			hud.notify("That save could not be read: starting fresh.")
-		elif landing is TileLanding and (landing as TileLanding).settle(world):  # (a tile added to it: seeded now, and the hero there)
+		elif landing.settle(world):  # (a tile added to it: seeded now, and the hero there)
 			_views_for_arrivals()
 			hub.rebuild_lines()  # (longer lines, and maybe new ones)
 			player.teleport(Ground.at(landing.start, 0.1), landing.start_yaw)
@@ -146,8 +146,7 @@ func _ready() -> void:
 		grow_town()
 	if scenario != null:
 		StoryBoot.ready_to_play(self, args, not loaded)
-	var greens: Array = (landing as TileLanding).tiles() if landing is TileLanding else [{"key": StoryGround.LAND_KEY, "district": landing.district}]
-	for t in greens:  # (a tile's greenery, each tile's own, or the story's: StoryGround.load_district)
+	for t in landing.tiles():  # (each tile's greenery)
 		if not t.district.get("green", {}).is_empty():
 			var dresser := DressingController.new().setup(t.key, t.district, city)
 			add_child(dresser)
@@ -172,40 +171,15 @@ func _step() -> void:
 	await get_tree().process_frame
 
 
-## The city's meshes: its geometry baked on a worker thread while the picture keeps moving (from the title), then made into
-## nodes here.
+## The city's meshes: each of the world's tiles baked on its own and cut at its edges (TileBake), with its floating origin at the
+## first tile's market; on worker threads while the picture keeps moving (from the title), then made into nodes here.
 func _build_city() -> void:
 	Landmarks.use(LandmarkStyles.all(), LandmarkStyles.PROPS)  # (the story's landmarks: Frankfurt's, by building, on any map of it)
-	if landing is TileLanding:
-		await _build_tiles(landing as TileLanding)
-		return
-	var district := landing.district
-	var openings := landing.openings()
-	var land := Landform.new()  # (the story's Frankfurt is flat)
-	var make := func():
-		var kerbs := landing.kerbs()  # (the model's, which the world is built with: made here, off the main thread)
-		Ground.landform = land
-		Ground.datum = 0.0
-		Ground.kerbs = kerbs  # (the street things stand on the pavements: set before they're baked)
-		var things := StreetThingsBuilder.bake(StreetThings.of(district, kerbs))
-		var rails := RailBuilder.bake(district.get("rail", {}), land, 0.0, district.get("routes", []))
-		return {"kerbs": kerbs, "city": CityBuilder.bake(district, openings, kerbs, land), "things": things, "rails": rails}
-	var baked: Dictionary = await _baked(make)
-	Ground.landform = land  # (the views stand things on the land...)
-	Ground.datum = 0.0
+	# (the kerbs are the model's, which the world is built with: made here, off the main thread)
+	var baked: Dictionary = await _baked(func(): return TileBake.bake(landing.tiles(), landing.datum(), landing.kerbs(), landing.openings()))
+	Ground.landform = baked.land  # (the views stand things on the land...)
+	Ground.datum = landing.datum()
 	Ground.kerbs = baked.kerbs  # (...and on the pavements)
-	city = CityBuilder.assemble(baked.city)
-	city.add_child(StreetThingsBuilder.assemble(baked.things))  # (lamps, stops, signs, benches, hedges: StreetThings)
-	city.add_child(RailBuilder.assemble(baked.rails))           # (the tracks: OsmRail)
-
-
-## A world of tiles: each baked on its own and cut at its edges (TileBake), with its floating origin at the first tile's
-## market.
-func _build_tiles(tiled: TileLanding) -> void:
-	var baked: Dictionary = await _baked(func(): return TileBake.bake(tiled.tiles(), tiled.datum(), tiled.kerbs()))
-	Ground.landform = baked.land
-	Ground.datum = tiled.datum()
-	Ground.kerbs = baked.kerbs
 	city = TileBake.assemble(baked)
 
 
@@ -221,19 +195,21 @@ func _baked(make: Callable) -> Dictionary:
 func grow_town() -> void:
 	if scenario == null:
 		return
-	Atom.grow(world, scenario.market)
+	Atom.grow(world, scenario.market_city)
 	_views_for_arrivals()
 
 
-## The landing a spec names ({kind: "story"}, or {kind: "tile", key, lat, lon}: its map must be in the tile cache, see
-## TileSource).
-func _landing_of(spec: Dictionary) -> Landing:
+## The landing a spec names ({} or {kind: "story"}, or {kind: "world", tiles}: their maps must be in the tile cache, see
+## TileSource). `saved`: the spec of the save about to be loaded, {} for a new game.
+func _landing_of(spec: Dictionary, saved := {}) -> TileLanding:
 	if spec.get("kind", "story") in ["tile", "world"]:
-		var tiled := TileLanding.of_spec(spec)
+		var tiled := TileLanding.of_spec(spec, TileSource.CACHE, saved.get("tiles", []))
 		if tiled != null:
 			return tiled
 		push_warning("not every tile of %s is in the cache: landing in the story's town" % [spec])
-	return Scenario.new(_load_district())
+		record = {}  # (and not saved into that world)
+		save_dir = SaveStore.DIR
+	return Scenario.new(StoryGround.load_tiles())
 
 
 ## The map, the sky and the model, and the views that draw what the model starts with.
@@ -338,6 +314,7 @@ func _build_screens() -> void:
 func _build_quest_log() -> void:
 	var story := scenario != null
 	quest_log = QuestLogScreen.new().setup(func() -> Array: return world.quests.journal() if story else [], tutorial as Goals, DevStageController.STAGES if story else [], QuestBook.CHAPTERS if story else {})
+	quest_log.save_dir = save_dir
 	add_child(quest_log)
 	screens.register(quest_log)
 	quest_log.opened.connect(func():
@@ -366,11 +343,6 @@ func _build_hero_controllers() -> void:
 	add_child(collapse)
 	inspector = InspectorController.new().setup(world, player, gun, screens, self)
 	add_child(inspector)
-
-
-func _load_district() -> Dictionary:
-	assert(FileAccess.file_exists(DISTRICT_PATH), "missing %s: run tools/story_district.gd" % DISTRICT_PATH)
-	return StoryGround.load_district(DISTRICT_PATH)
 
 
 ## Makes the view for a drone, including one that turns up later (the bankers).
@@ -461,7 +433,7 @@ func _unhandled_input(e: InputEvent) -> void:
 func _to_chapter(slot: String) -> void:
 	sim.hold("pause", false)
 	Launch.skip_intro = false
-	Launch.begin(get_tree(), slot)
+	Launch.begin(get_tree(), record, slot)
 
 
 func _to_title() -> void:

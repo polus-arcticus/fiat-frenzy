@@ -17,7 +17,7 @@ static func path(slot: String, dir := DIR) -> String:
 
 
 ## Writes a save. `hero` is whatever the controller needs to put the player back (position, which way they face).
-## `landing` is what the game began from (Landing.spec): a load builds that again before laying the save over it. `title` is
+## `landing` is what the game began from (TileLanding.spec): a load builds that again before laying the save over it. `title` is
 ## what the load screen calls it, for a save with a name of its own (a chapter's checkpoint).
 static func write(slot: String, world: World, hero: Dictionary, dir := DIR, landing := {"kind": "story"}, title := "") -> bool:
 	DirAccess.make_dir_recursive_absolute(dir)

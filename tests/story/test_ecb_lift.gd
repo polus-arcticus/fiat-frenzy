@@ -49,7 +49,7 @@ func test_the_receptionist_sends_the_hero_up_after_the_letter() -> void:
 	w.player.pos = back.pos
 	w.portals.cross(w.player, back)
 	w.tick(1.0)
-	check(w.player.zone == Scenario.ECB_ZONE, "and the lift brings them down again to the plaza")
+	check(w.player.zone == sc.lift.up.zone, "and the lift brings them down again to the plaza")
 
 
 func test_nobody_asks_for_the_gun_upstairs() -> void:

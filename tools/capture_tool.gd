@@ -93,6 +93,20 @@ func _shot(name: String, settle := 3) -> void:
 	print("saved ", name)
 
 
+## A place of the story's as its captures note them (metres east and south of the middle of its station:
+## tools/story_tiles.gd's origin), in the story world's metres.
+func _story(x: float, z: float) -> Vector2:
+	var origin: Array = load("res://tools/story_tiles.gd").ORIGIN
+	var ll := MapFrame.around(origin[0], origin[1], Rect2(), "story").lat_lon(Vector2(x, z))
+	return StoryPlaces.at(ll[0], ll[1])
+
+
+## The same, `y` metres up.
+func _story3(x: float, y: float, z: float) -> Vector3:
+	var p := _story(x, z)
+	return Vector3(p.x, y, p.y)
+
+
 ## Puts the hero at `at`, looking at `look_at` (`eye` metres up).
 func _stand(at: Vector2, look_at: Vector2, eye := 1.6) -> void:
 	var to := look_at - at

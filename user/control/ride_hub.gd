@@ -14,12 +14,12 @@ var _player: PlayerController
 var _hud: Hud
 var _host: Node  # what the views and riders are added to
 var _loop: SimLoop
-var _landing: Landing
+var _landing: TileLanding
 var _line_nodes: Array[Node] = []  # everything drawn or made for the lines (made again when they change)
 var _first: Array = []  # [{prompt: Callable, board: Callable}]
 
 
-func setup(w: World, p: PlayerController, h: Hud, host: Node, loop: SimLoop, landing: Landing, r: RideController) -> RideHub:
+func setup(w: World, p: PlayerController, h: Hud, host: Node, loop: SimLoop, landing: TileLanding, r: RideController) -> RideHub:
 	world = w
 	_player = p
 	_hud = h
