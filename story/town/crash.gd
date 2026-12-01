@@ -18,7 +18,7 @@ static func bankers(w: World, sc: Scenario) -> Array[Drone]:
 	for spot in BANKER_SPOTS:
 		var d := w.add_person(sc.offset_on_street(sc.wreck_pos, spot.x, spot.y), BANKER_CASH)
 		d.profession = "Banker"
-		d.look = Quests.GUESTS
+		d.look = QuestBook.GUESTS
 		out.append(d)
 	return out
 

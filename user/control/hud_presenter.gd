@@ -1,5 +1,5 @@
 ## CONTROLLER. Every frame, tells the HUD and the beacon what the model says: the hero's bars and cash, the clock,
-## the gun, whoever is aimed at, the objective (a quest if one is on, otherwise the tutorial's), the news feed, and
+## the gun, whoever is aimed at, the objective (Quests: a quest if one is on, otherwise a guide's), the news feed, and
 ## "picked up $N". The HUD itself only draws what it is given.
 class_name HudPresenter
 extends RefCounted
@@ -9,7 +9,6 @@ var hud: Hud
 var player: PlayerController
 var gun: GunController
 var inventory: InventoryScreen
-var tutorial: Objectives  # (the story's: the tutorial)
 var marker: MarkerView
 
 var _events_seen := 0
@@ -17,13 +16,12 @@ var _picked_up := 0.0
 var _pickup_in := 0.0
 
 
-func _init(w: World, h: Hud, p: PlayerController, g: GunController, inv: InventoryScreen, t: Objectives, m: MarkerView) -> void:
+func _init(w: World, h: Hud, p: PlayerController, g: GunController, inv: InventoryScreen, m: MarkerView) -> void:
 	world = w
 	hud = h
 	player = p
 	gun = g
 	inventory = inv
-	tutorial = t
 	marker = m
 
 
@@ -45,12 +43,12 @@ func update(delta: float, time_scale: float) -> void:
 	var aimed: Drone = null if inventory.visible else gun.aim().drone
 	hud.show_offer(world.gun.offer(aimed) if aimed != null and gun.mode == "invest" and gun.enabled and not gun.suppressed else {})
 	hud.show_target(aimed, world)
-	tutorial.update(player.ground_pos())
-	for line in tutorial.take_news():
+	world.quests.watch(player.ground_pos())
+	for line in world.quests.take_news():
 		hud.notify(line)  # what the player has just done, in words
-	var quest := world.quests.objective()
-	hud.show_objective(quest.text if not quest.is_empty() else tutorial.text())
-	var m: Variant = current_marker()
+	var now := world.quests.objective()
+	hud.show_objective(now.get("text", ""))
+	var m: Variant = now.get("at")
 	if m == null:
 		marker.hide_marker()
 	else:
@@ -60,7 +58,6 @@ func update(delta: float, time_scale: float) -> void:
 		_events_seen += 1
 
 
-## Where the beacon points: the quest's objective if there is one on, otherwise the tutorial's.
+## Where the beacon points, or null.
 func current_marker() -> Variant:
-	var quest := world.quests.objective()
-	return quest.at if not quest.is_empty() else tutorial.marker()
+	return world.quests.objective().get("at")

@@ -5,7 +5,7 @@ extends Node
 
 const AUTOSAVE_EVERY := 240.0  # real seconds between autosaves
 
-## The game controller: its world, hero, HUD, gun, goals, sky and landing.
+## The game controller: its world, hero, HUD, gun, sky and landing.
 var game: Node
 var dir := SaveStore.DIR  # the world's own saves folder (WorldStore.saves_dir)
 ## () -> the chapter the story has reached (a save slot of `chapters`, or ""). Unset off the story: no checkpoints.
@@ -69,8 +69,8 @@ func load_slot(slot: String) -> bool:
 	player.set_third_person(h.get("third_person", false))
 	game.gun.mode = h.get("gun_mode", "gift")
 	game.gun.set_enabled(world.gun_owned)
-	game.tutorial.update(world.player.pos)
-	game.tutorial.take_news()  # (what was done before the save is not news)
+	world.quests.watch(world.player.pos)
+	world.quests.take_news()  # (what was done before the save is not news)
 	game.sky.update(world.clock.fraction())
 	return true
 

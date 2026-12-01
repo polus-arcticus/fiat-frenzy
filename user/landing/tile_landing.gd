@@ -7,7 +7,7 @@
 ## the start.
 ##
 ## The story is such a world too (Scenario): its own tiles, with what it changes of them said by overriding the methods for it
-## (`_site`, `_seed`, `_crowd`, `_run_lines`, `_start`, `openings`).
+## (`_site`, `_seed`, `_crowd`, `_run_lines`, `_start`, `_quests`, `openings`).
 class_name TileLanding
 extends RefCounted
 
@@ -169,7 +169,14 @@ func build() -> World:
 			_seed(w, place)
 	_run_lines(w)
 	_start()
+	_quests(w)
 	return w
+
+
+# What the world's quests are: the way up for the town of the tile last landed on.
+func _quests(w: World) -> void:
+	var zone: String = newest().key
+	w.quests.book.add(TownQuest.id(zone), TownQuest.entry(w, zone))
 
 
 # The hero begins beside the camp of the tile last landed on.

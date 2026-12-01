@@ -44,7 +44,7 @@ func _natural_run() -> void:
 	var game: Node = await _spawn()
 	check(game.get("intro") != null and game.intro.running, "the intro starts with the game")
 	check(game.sim_paused and not game.player.controls_enabled and not game.gun.enabled, "the sim is paused, the player has no controls and no gun")
-	check(game.tutorial.text().contains("money gun"), "and the tutorial's first step is to pick up the gun")
+	check(game.world.quests.objective().text.contains("money gun"),"and the tutorial's first step is to pick up the gun")
 	check(game.intro.wreck.global_position.y > 20.0, "the helicopter is up in the sky (%.0f m)" % game.intro.wreck.global_position.y)
 	var time0: float = game.world.clock.time
 	await create_timer(1.2).timeout
@@ -72,7 +72,7 @@ func _natural_run() -> void:
 	game.intro.pickup.take()
 	await process_frame
 	await process_frame
-	check(game.gun.enabled and game.tutorial.index >= 1, "picking it up puts it in the player's hands and moves the tutorial on")
+	check(game.gun.enabled and game.world.quests.finished(QuestBook.TUTORIAL) >= 1,"picking it up puts it in the player's hands and moves the tutorial on")
 	game.queue_free()
 	await process_frame
 

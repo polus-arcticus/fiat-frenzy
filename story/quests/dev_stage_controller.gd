@@ -60,7 +60,7 @@ func _step(id: String) -> void:
 				for m in w.machines:
 					m.working = true
 				q.state[QuestBook.LETTER] = "active"
-				var bs := q.bankers()
+				var bs := q.guests()
 				q.giver = bs[0] if not bs.is_empty() else null
 				if w.player.carry.count("letter") == 0:
 					w.player.carry.add("letter", 1)

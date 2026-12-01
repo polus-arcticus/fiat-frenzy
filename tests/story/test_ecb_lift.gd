@@ -53,6 +53,6 @@ func test_the_receptionist_sends_the_hero_up_after_the_letter() -> void:
 
 
 func test_nobody_asks_for_the_gun_upstairs() -> void:
-	var lines: Array = QuestBook.quest(QuestBook.UPGRADE).technician + QuestBook.quest(QuestBook.LETTER).delivery
+	var lines: Array = QuestBook.BOOK[QuestBook.UPGRADE].technician + QuestBook.BOOK[QuestBook.LETTER].delivery
 	var said := " ".join(lines).to_lower()
 	check(not said.contains("curse") and not said.contains("hand it over to us") and not said.contains("confiscate"), "the bank never names the curse, and never takes the gun")

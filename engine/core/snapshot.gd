@@ -27,7 +27,7 @@ const VERSION := 21  # (21: the story is a world of tiles, its zones their keys;
 const SYSTEMS := World.SAVED
 ## Variables that are derived, or computed, and so are never written or read.
 const DERIVED := {"Vehicle": ["line"], "Taxis": ["stands"], "Zones": ["_index", "_dirty", "version", "regions", "home_town"], "Rescue": ["on_admitted"], "Chatter": ["_said", "voices"], "Machine": ["shelter", "level"], "Skating": ["mounted"], "Portals": ["all"],
-	"Ledger": ["player_cash", "stake_income"], "Passersby": ["gates", "busy", "near_hero"],"Equity": ["stake"], "WasteBin": ["mapped"]}
+	"Ledger": ["player_cash", "stake_income"], "Passersby": ["gates", "busy", "near_hero"],"Equity": ["stake"], "WasteBin": ["mapped"], "Quests": ["book", "_news", "_at", "_words"]}
 ## The world's lists of things, and the class each holds (a thing the save has and the fresh world lacks is made from it).
 const LISTS := {"drones": "Drone", "visitors": "Drone","machines": "Machine", "bins": "WasteBin", "fires": "BarrelFire",
 	"hospitals": "Hospital", "ambulances": "Ambulance", "bills": "Bill", "heroes": "Drone",

@@ -21,7 +21,7 @@ func _run() -> void:
 	var w: World = game.world
 	var landing: TileLanding = game.landing
 	print("tile %s, the market on %s at %s; the hero at %s (%.0f m off), %d buildings" % [landing.key, landing.site.street, landing.market, landing.start, landing.start.distance_to(landing.market), landing.district.buildings.size()])
-	print("story pieces: scenario %s, quests %s, tutorial %s" % [game.scenario, game.quest_controller, game.tutorial.get_script().get_global_name()])
+	print("story pieces: scenario %s, quest controller %s, quests %s" % [game.scenario, game.quest_controller, game.world.quests.book.ids()])
 	await _shot("1_landed", 60)
 	var site: Dictionary = landing.site
 	var view: Vector2 = landing.market - (site.out as Vector2) * 9.0 - (site.along as Vector2) * 4.0

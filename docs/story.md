@@ -54,12 +54,13 @@ choosing who comes to each (ENGINE.md §3.5), every stand wrecked and every keep
 The story knows its people by role, whoever has come so far (`Scenario.cast`). There are no street fires at the station: the
 hero has the market's one fire (see Cold); the only street fires are on the way to the farms.
 
-## The tutorial (`story/quests/tutorial.gd`)
+## The tutorial (`QuestBook.tutorial`)
 
 The tutorial follows the town as it grows: meet the tent keeper, put up tents until it has a runner, drink and food (its line
-suggests whom to choose), and fund each stand as its keeper comes (a goal opens only when there is something to fund: `ready`); then get people fed, buy into the bakery, feed
-the bankers. Goals with nothing in the way are open together; the main goal is shown with the others as "Also open", and the
-beacon points at the nearest. People who need the hero's help glow gold (`story/quests/attention.gd`).
+suggests whom to choose), and fund each stand as its keeper comes (a step opens only when there is something to fund:
+`ready`); then get people fed, buy into the bakery, feed the bankers. Steps with nothing in the way are open together; the
+first is shown with the others as "Also open", and the beacon points at the nearest. A quest of the story's takes the line
+while it is on. People who need the hero's help glow gold (`story/quests/attention.gd`).
 
 ## The shops (`story/town/scenario.gd`, `user/bike`, `user/skating`)
 
@@ -76,14 +77,17 @@ who he is, and the one thing that marks him out is that he never bends down for 
   about scarcity, trust and promises, never about what kind of people handle money; a test keeps it that way.
 - Later: his upgrades are earned by bringing him insects and building materials.
 
-## Quests (`story/quests/quest_book.gd`, `quests.gd`)
+## Quests (`story/quests/quest_book.gd`, `user/quests/`)
 
-A quest is an entry in `QuestBook`: when it is offered, who says what and what hearing them does, its objectives, its rides,
-what it watches for, what follows it, and its checkpoints. Conditions and effects are short strings ("done rode_on", "give
-letter"), listed at the top of the file. `Quests` (the rules), `QuestController` (talking, riding) and `StoryVerbs` (the Q
-prompts) read the book and name no quest. A new quest is a new entry; a new kind of condition or effect is one case in
-`Quests.holds` or `run`. A new speaker is a row in `QuestBook.SPEAKERS` and a member of the cast. `test_quests` checks the book
-is sound, and runs a quest made of data alone. The tutorial's goals are a separate list (below).
+Everything the hero is asked to do is a quest: an entry with its objectives and, as it needs them, when it is offered, who
+says what and what hearing them does, its rides, what it watches for, what follows it, and its checkpoints. Conditions and
+effects are short strings ("done rode_on", "give letter"); how an entry is written, and every word, is at the top of
+`QuestShelf`. Each world has its own shelf: a tile's holds its town's quest (`TownQuest`), the story's holds `QuestBook`'s,
+which adds the words of its own ("cast R", "sage met"). A **guide** (the tutorial, a town's quest) is on from the start and
+may have several objectives open at once. `Quests` (the rules), `QuestController` (talking, riding) and `StoryVerbs` (the Q
+prompts) read the shelf and name no quest. A new quest is a new entry; a new kind of condition or effect is one case in
+`Quests.holds` or `run`. A new speaker is a row in `QuestBook.SPEAKERS` and a member of the cast. `test_quests` checks the
+shelf is sound, and runs a quest made of data alone.
 
 1. **The letter for the bank.** Once every stand runs and each banker has eaten, the bankers ask (Q at any of them) for a letter
    to be taken to the ECB, and it goes in the bag.

@@ -31,7 +31,6 @@ var player: PlayerController
 var gun: GunController
 var hud: Hud
 var marker: MarkerView
-var tutorial: Objectives  # (Goals: the story's Tutorial, or a tile's LandingObjectives)
 var inventory: InventoryScreen
 var interaction: InteractionController
 var story_verbs: StoryVerbs
@@ -128,7 +127,7 @@ func _ready() -> void:
 	hub.build()
 	interaction.board_prompt = hub.prompt
 	interaction.board_requested.connect(hub.board)
-	presenter = HudPresenter.new(world, hud, player, gun, inventory, tutorial, marker)
+	presenter = HudPresenter.new(world, hud, player, gun, inventory, marker)
 	hud.notify("Click to capture the mouse.")
 	var loaded := false
 	if load_slot != "":
@@ -248,9 +247,8 @@ func _build_player() -> void:
 	gun.set_enabled(skip_intro)
 	world.gun_owned = skip_intro
 	if scenario != null:
-		tutorial = StoryBoot.goals(self, scenario)
+		StoryBoot.tutorial(self, scenario)
 	else:
-		tutorial = LandingObjectives.new(world, landing)
 		for item in TileLanding.KIT:
 			world.player.carry.add(item, TileLanding.KIT[item])
 	inventory = InventoryScreen.new()  # added last, so it sees input first
@@ -313,7 +311,7 @@ func _build_screens() -> void:
 ## The quest log (J): the sim waits while it is read. In the story it is also where the chapters and the developer's jumps are.
 func _build_quest_log() -> void:
 	var story := scenario != null
-	quest_log = QuestLogScreen.new().setup(func() -> Array: return world.quests.journal() if story else [], tutorial as Goals, DevStageController.STAGES if story else [], QuestBook.CHAPTERS if story else {})
+	quest_log = QuestLogScreen.new().setup(world.quests.journal, DevStageController.STAGES if story else [], QuestBook.CHAPTERS if story else {})
 	quest_log.save_dir = save_dir
 	add_child(quest_log)
 	screens.register(quest_log)

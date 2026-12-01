@@ -1,13 +1,14 @@
-## CONTROLLER (construction). What the story adds to the game, step by step as the game controller builds it: its goals, its set
+## CONTROLLER (construction). What the story adds to the game, step by step as the game controller builds it: its tutorial, its set
 ## pieces, its talks and rides and opening crash, its checkpoints and the developer's jumps. `game` is the game controller,
 ## which keeps what is made here; a tile with no story runs none of it.
 class_name StoryBoot
 extends RefCounted
 
 
-## The story's goals (Tutorial). With no gun in hand yet, they start with picking it up.
-static func goals(game: Node, scenario: Scenario) -> Objectives:
-	return Tutorial.new(game.world, func() -> Dictionary: return scenario.cast, not game.skip_intro)
+## The story's tutorial (QuestBook). With no gun in hand yet, it starts with picking it up.
+static func tutorial(game: Node, scenario: Scenario) -> void:
+	var who := func(role: String) -> Drone: return scenario.cast.get(role)
+	game.world.quests.book.add(QuestBook.TUTORIAL, QuestBook.tutorial(who, not game.skip_intro))
 
 
 ## The conversations, the story's rides and shuttle, the farmers' talk and the opening crash, once the screens are built.

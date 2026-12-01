@@ -73,7 +73,7 @@ named `_controller`); everything else is headless model.
 
 **Two composition roots** may name every space: `engine/world.gd` (it owns every system) and `user/control/game_controller.gd`
 (it builds the app). Everywhere else, the user space reaches the story only through shapes the user space defines:
-- `Objectives`, which the tutorial fills in;
+- `QuestShelf`, a world's quests as data, which the story fills with its own (`QuestBook`) and their words;
 - `InteractionController.add_verb`, which the story's talks use (`StoryVerbs`);
 - `PauseScreen.has_log` and its `log_requested`, which the story's quest log answers.
 

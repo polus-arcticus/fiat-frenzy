@@ -12,6 +12,7 @@ func _street() -> Array:
 
 func test_every_voice_has_its_lines() -> void:
 	var w := World.new()
+	QuestBook.shelve(w)
 	var all := Lines.VOICES.merged(w.chatter.voices)  # (the town's, and the story's)
 	for voice in all:
 		var v: Dictionary = all[voice]

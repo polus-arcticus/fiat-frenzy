@@ -5,6 +5,7 @@ extends TestCase
 ## A town with the three stands (the bike shop too), and a banker. The stands start wrecked.
 func _town() -> Array:
 	var w := World.new()
+	QuestBook.shelve(w)
 	var stands: Array = []
 	for kind in ["bakery", "lemonade_stand", "tent"]:
 		stands.append(w.add_vendor(kind, Vector2(stands.size() * 5, 0), 0.0, false, false))
@@ -45,6 +46,7 @@ func test_a_stand_still_wrecked_holds_the_letter_back() -> void:
 	w.tick(1.0)
 	check(not w.quests.state.has(QuestBook.LETTER), "one wrecked stand is enough to wait")
 	var empty := World.new()
+	QuestBook.shelve(empty)
 	empty.add_vendor("bike_shop", Vector2.ZERO, 0.0, true, true)
 	empty.add_player(Vector2.ZERO)
 	empty.tick(1.0)
@@ -132,7 +134,7 @@ func test_the_journal_shows_how_far_a_quest_has_got() -> void:
 	check(going.status == "active" and going.steps.map(func(s): return s.done) == [true, false], "taken on, it shows the step done and the next one, no further")
 	w.quests.finish(QuestBook.LETTER)
 	var over: Dictionary = w.quests.journal()[0]
-	check(over.status == "done" and over.steps.size() == QuestBook.quest(QuestBook.LETTER).objectives.size() and over.steps.all(func(s): return s.done), "finished, every step is ticked")
+	check(over.status == "done" and over.steps.size() == QuestBook.BOOK[QuestBook.LETTER].objectives.size() and over.steps.all(func(s): return s.done), "finished, every step is ticked")
 
 
 ## Would hearing `who` out do something now?
@@ -140,16 +142,23 @@ func _takes(w: World, who: String) -> bool:
 	return w.quests.talk_rule(who).has("do")
 
 
-## Every condition, effect and key the book names is one the rules know: a typing mistake in a quest fails here, not in play.
+## Every condition, effect and key the quests name is one the rules know: a typing mistake in a quest fails here, not in play.
+## (The story's book, its tutorial and a tile town's guide.)
 func test_the_book_is_sound() -> void:
-	var conditions := ["offered", "active", "finished", "done", "has", "zone", "cast", "sage", "running", "fed"]
+	var w := World.new()
+	QuestBook.shelve(w)
+	var shelf := w.quests.book
+	shelf.add(QuestBook.TUTORIAL, QuestBook.tutorial(func(_role): return null, true))
+	shelf.add(TownQuest.id("here"), TownQuest.entry(w, "here"))
+	var conditions := ["offered", "active", "finished", "known", "done", "has", "zone", "running", "fed", "gun", "income", "who", "near", "grown",
+		"covered", "arrived", "working", "stake", "level", "full", "sold"] + shelf.words.keys()
 	var effects := ["accept", "finish", "set", "take", "give", "news", "open"]
 	var asked: Array = []
 	var done: Array = []
 	var flags: Array = QuestBook.DERIVED.keys()
 	var missing: Array = []
-	for id in QuestBook.ids():
-		var q := QuestBook.quest(id)
+	for id in shelf.ids():
+		var q := shelf.quest(id)
 		asked.append_array(q.get("offer", {}).get("when", []))
 		asked.append_array(q.get("next", {}).get("when", []))
 		asked.append_array(q.get("smoke", {}).get("when", []))
@@ -163,16 +172,32 @@ func test_the_book_is_sound() -> void:
 				if row.has("flag"):
 					flags.append(row.flag)
 		for row in q.get("talks", []):
-			if not QuestBook.SPEAKERS.has(row.who) or not q.has(row.get("read", row.get("say", ""))):
+			if not shelf.speakers.has(row.who) or not q.has(row.get("read", row.get("say", ""))):
 				missing.append("%s: %s" % [id, row])
 	for effect in done:
 		if effect.begins_with("set "):
 			flags.append(effect.trim_prefix("set "))
-	for id in QuestBook.ids():
-		for o in QuestBook.quest(id).objectives:
-			if not o.key in flags:
+	var places := ["cast", "home", "vehicle", "role", "player", "needy", "unfed", ""]
+	for id in shelf.ids():
+		var keys: Array = shelf.quest(id).objectives.map(func(o): return o.key)
+		for o in shelf.quest(id).objectives:
+			if not o.has("done") and not o.get("closing", false) and not o.key in flags:
 				missing.append("%s: nothing sets %s" % [id, o.key])
-	var odd := asked.filter(func(c): return not c.trim_prefix("!").get_slice(" ", 0) in conditions)
+			if not o.get("after", []).all(func(k): return k in keys):
+				missing.append("%s: %s waits for what isn't there" % [id, o.key])
+			if not str(o.get("at", "")).get_slice(" ", 0) in places:
+				missing.append("%s: %s points nowhere known" % [id, o.key])
+			if shelf.quest(id).get("guide", false) and not o.has("title"):
+				missing.append("%s: %s has no title" % [id, o.key])
+			asked.append_array(o.get("ready", []))
+			asked.append_array(o.get("done", []))
+			if o.text is Array:
+				for t in o.text:
+					asked.append_array(t.get("when", []))
+	var words: Array = []
+	for c in asked:
+		words.append_array(Array(c.split(" | ")))
+	var odd := words.filter(func(c): return not c.trim_prefix("!").get_slice(" ", 0) in conditions)
 	odd.append_array(done.filter(func(e): return not e.get_slice(" ", 0) in effects))
 	check(odd.is_empty(), "every condition and effect is a known one %s" % str(odd))
 	check(missing.is_empty(), "every talk has a speaker and its lines, and every objective something that meets it %s" % str(missing))
@@ -180,7 +205,9 @@ func test_the_book_is_sound() -> void:
 
 ## A quest is its entry in the book and nothing else: one made up here is offered, talked through and finished.
 func test_a_new_quest_is_only_data() -> void:
-	QuestBook.add("errand", {"title": "An errand",
+	var w := World.new()
+	QuestBook.shelve(w)
+	w.quests.book.add("errand", {"title": "An errand",
 		"offer": {"when": ["running banker"], "giver": "banker", "titled": "Banker with an errand", "news": "An errand.", "objective": "See a banker."},
 		"on_accept": ["give grain"],
 		"objectives": [{"key": "fetched", "text": "Take the grain to the desk.", "at": "cast receptionist"}],
@@ -189,7 +216,6 @@ func test_a_new_quest_is_only_data() -> void:
 			{"who": "receptionist", "when": ["active errand", "has grain"], "read": "thanks", "do": ["take grain", "set fetched", "finish errand"]},
 		],
 		"ask": ["Grain, please."], "thanks": ["Thank you."]})
-	var w := World.new()
 	var banker := w.add_person(Vector2(0, 10), 5.0)
 	banker.look = "banker"
 	w.add_player(Vector2.ZERO)
@@ -199,4 +225,3 @@ func test_a_new_quest_is_only_data() -> void:
 	check(w.quests.speaker_of(banker) == "banker" and w.quests.hear("banker") and w.player.carry.count("grain") == 1, "heard out, it is accepted and its goods handed over")
 	check(w.quests.objective().at == desk.pos and w.quests.speaker_of(desk) == "receptionist", "its objective points where it says")
 	check(w.quests.hear("receptionist") and w.quests.state.errand == "done" and w.player.carry.count("grain") == 0, "and it is finished, with no rule written for it")
-	QuestBook.remove("errand")

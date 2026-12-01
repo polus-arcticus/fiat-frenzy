@@ -172,11 +172,11 @@ it; not the story) and **Delete** (press twice: the world and its saves; its map
 - **Names** (`engine/core/names.gd`, sources in `docs/names.md`): about half of a trade carry a surname that once meant it,
   from the languages written in Latin letters, and their ID card says what it meant.
 
-## A new tile's goals (`user/landing/landing_objectives.gd`)
+## A new tile's quest (`user/quests/town_quest.gd`)
 
-One at a time, a line in the corner, with the beacon on where to go:
+One step at a time, a line in the corner, with the beacon on where to go:
 
-| # | goal |
+| # | step |
 |---|---|
 | 1 | meet the tent keeper |
 | 2-4 | a tent each for a depot attendant, a medic, a cart runner |
@@ -187,8 +187,8 @@ One at a time, a line in the corner, with the beacon on where to go:
 | 12 | invest again |
 | 13 | grow the town (stays) |
 
-They are read off the world, so a loaded save is where it was left. The story's tutorial is built the same way
-(`user/control/town_goals.gd`).
+What is done is read off the world and kept in the save, a town at a time: a tile added to a world has its own. The story's
+tutorial is a quest of the same kind (docs/story.md).
 
 ## Farms
 

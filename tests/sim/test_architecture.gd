@@ -205,7 +205,6 @@ const WORLD_FIELDS_DEBT := [
 	"engine/systems/tile_summary.gd uses world.logistics",  # (a town in summary runs the people's errands and rules...
 	"engine/systems/tile_summary.gd uses world.needs",      # ...so it belongs with them, or they must be handed to it)
 	"engine/systems/tile_summary.gd uses world.rescue",
-	"user/control/hud_presenter.gd uses world.quests",      # (reads its objective: the Objectives stack should be handed in)
 ]
 
 

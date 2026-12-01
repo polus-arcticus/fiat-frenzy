@@ -69,11 +69,13 @@ func test_the_goals_lead_from_the_keeper_to_investing_again() -> void:
 	var w := landing.build()
 	w.add_player(landing.start)
 	w.begin_play()
-	var o := LandingObjectives.new(w, landing)
+	var q := w.quests
+	var id := TownQuest.id(landing.key)
 	var city := Fixtures.tent_city(w, landing.key)
 	var at := w.drone(city.owner).pos
-	var now := func() -> String: return o.open_goals()[0].id
-	var step := func() -> void: o.update(w.player.pos)
+	var now := func() -> String: return q.open(id)[0].key
+	var step := func() -> void: q.watch(w.player.pos)
+	var text := func() -> String: return q.objective().text
 	var until := func(id: String, seconds: int) -> bool:
 		for i in seconds:
 			w.tick(1.0)
@@ -81,20 +83,20 @@ func test_the_goals_lead_from_the_keeper_to_investing_again() -> void:
 			if now.call() != id:
 				return true
 		return false
-	o.update(at + Vector2(40, 0))
-	check(now.call() == "meet" and o.marker() == at and o.text().begins_with("1/13  This town is a tent city"), "first: meet the keeper, with the beacon on them")
-	o.update(at + Vector2(LandingObjectives.NEAR - 0.5, 0))
-	check(now.call() == "tent_bottle_depot" and o.take_news() == ["Done: Meet the keeper. Press E at the tent city to see it."], "met: the news says so, and the first tent is asked for")
-	check(o.take_news().is_empty() and o.text().contains("put up a tent ($15) for a depot attendant"), "which says how, and for whom: %s" % o.text())
+	q.watch(at + Vector2(40, 0))
+	check(now.call() == "meet" and q.objective().at == at and text.call().begins_with("1/13  This town is a tent city"), "first: meet the keeper, with the beacon on them")
+	q.watch(at + Vector2(TownQuest.NEAR - 0.5, 0))
+	check(now.call() == "tent_bottle_depot" and q.take_news() == ["Done: Meet the keeper. Press E at the tent city to see it."], "met: the news says so, and the first tent is asked for")
+	check(q.take_news().is_empty() and text.call().contains("put up a tent ($15) for a depot attendant"), "which says how, and for whom: %s" % text.call())
 	w.player.pos = landing.start
-	for role in LandingObjectives.TENTS:
-		check(now.call() == "tent_" + role and o.marker() == w.drone(city.owner).pos, "a tent for the %s" % role)
+	for role in TownQuest.TENTS:
+		check(now.call() == "tent_" + role and q.objective().at == w.drone(city.owner).pos, "a tent for the %s" % role)
 		w.lodging.add_tent(city, role)
 		step.call()
 		var d := w.lodging.arrive(city)
 		step.call()
 		if role in ["lemonade_stand", "bakery"]:
-			check(d != null and now.call() == "fund_" + role and o.marker() == d.pos, "their stand is to be mended, the beacon on them")
+			check(d != null and now.call() == "fund_" + role and q.objective().at == d.pos, "their stand is to be mended, the beacon on them")
 			w.gun.gift(d, w.machine_of(d).repair_cost + 20.0)
 			check(until.call("fund_" + role, 600), "given the money, they mend it")
 	check(now.call() == "fed", "then someone is to be fed (%s)" % now.call())
@@ -107,18 +109,21 @@ func test_the_goals_lead_from_the_keeper_to_investing_again() -> void:
 		step.call()
 	var baker := w.lodging.resident(city, "bakery")
 	var shop := w.machine_of(baker)
-	check(now.call() == "invest" and o.text().contains("$24 buys 48%"), "fed: now invest in the bakery: %s" % o.text())
+	check(now.call() == "invest" and text.call().contains("$24 buys 48%"), "fed: now invest in the bakery: %s" % text.call())
 	w.gun.invest(baker)
 	step.call()
-	check(now.call() == "level" and o.text().contains("Level 2"), "bought in: now grow it, with what it takes: %s" % o.text())
+	check(now.call() == "level" and text.call().contains("Level 2"), "bought in: now grow it, with what it takes: %s" % text.call())
 	w.gun.gift(baker, w.levels.savings_needed(baker))
 	shop.input.add("scrap", 40)
 	check(until.call("level", 600) and shop.level == 2, "given the price and the scrap, it grows")
-	check(now.call() == "again" and o.text().contains("$225 buys your share back"), "and the share is to be bought back: %s" % o.text())
+	check(now.call() == "again" and text.call().contains("$225 buys your share back"), "and the share is to be bought back: %s" % text.call())
 	w.gun.invest(baker)
 	step.call()
-	check(now.call() == "loop" and o.marker() == null and o.journal().status == "done", "done: only growing the town is left")
-	check(o.journal().steps.size() == 12 and o.journal().steps.all(func(s): return s.done), "the log has the twelve, each ticked")
-	var again := LandingObjectives.new(w, landing)
-	again.update(at + Vector2(200, 0))
-	check(again.open_goals()[0].id == "loop", "read off the world, so a loaded save is where it was left (%s)" % again.open_goals()[0].id)
+	check(now.call() == "loop" and q.objective().at == null and q.journal().back().status == "done", "done: only growing the town is left")
+	check(q.journal().back().steps.size() == 12 and q.journal().back().steps.all(func(s): return s.done), "the log has the twelve, each ticked")
+	var data: Dictionary = JSON.parse_string(JSON.stringify(Snapshot.new(w).capture()))
+	var w2 := TileLanding.new(landing.key, Fixtures.tile_district(), landing.lat, landing.lon).build()
+	w2.add_player(landing.start)
+	Snapshot.new(w2).apply(data)
+	w2.quests.watch(at + Vector2(200, 0))
+	check(w2.quests.open(id)[0].key == "loop", "a loaded save is where it was left (%s)" % w2.quests.open(id)[0].key)

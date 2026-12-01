@@ -1,37 +1,27 @@
-## The quests, as data: when each is offered, what its people say and what saying it does, its objectives in order, the rides it
-## puts on, and what happens while it is on. A new quest is a new entry here; the rules that read it are Quests and
-## QuestController, which name no quest.
-##
-## **Conditions** are strings, all of a list must hold, "!" turns one round (Quests.holds):
-##   offered Q / active Q / finished Q    a quest's state
-##   done F          flag F is set (or what DERIVED says it stands for)
-##   has I           the hero carries item I
-##   zone Z          the hero is in zone Z
+## The story's quests, as data (how a quest is written: QuestShelf): the tutorial, the letter for the bank and what follows
+## it. A new quest is a new entry here; the rules that read it are Quests and QuestController, which name no quest. To the
+## words quests are written in, the story adds (`shelve`):
 ##   cast R          the story's person or thing R is in this town (Cast)
 ##   sage met        the hero has met Mr. Nobody
-##   running G       every business in the town of group G (people by their look) is working
-##   fed G           everyone of group G has had a meal since they were hungry
-## **Effects** are strings too (Quests.run): accept Q, finish Q, set F, take I, give I, open taxi (the service starts: Taxis),
-## news TEXT (a line in the feed).
-##
-## A quest's parts, all optional but the title and the objectives:
-##   offer       {when, giver (a group), titled (what its people are then called), news, objective (the line while it waits)}
-##   on_accept   effects
-##   objectives  [{key (done when the flag is), text, at: "cast R", "home V" (a vehicle's own stop), "vehicle V" or ""}]
-##   talks       [{who (SPEAKERS), when, read: a key of lines the hero reads through, then `do` runs; or say: a key of one line
-##                said aloud; prompt: instead of "Q   talk to ..."}]: for a speaker, the first rule that holds, over all quests
-##   rides       [{id, when, vehicle, prompt, to (a stop's name; else its next), flag (set on arrival), walk, off,
-##                says: [setting off, arriving], or says_by_stop: {stop: [setting off, arriving]}}]
-##   watch       [{when, do}]: run each tick while the quest is active
-##   on          [{event, when, do}]: run when something happens (Quests.happened)
-##   next        {quest, when}: started when this one is finished
-##   smoke       {vehicle, when}: it smokes while these hold
-##   chapters    {save slot: when}: where a checkpoint is written
 class_name QuestBook
 extends RefCounted
 
 const LETTER := "letter"
 const UPGRADE := "upgrade"
+const TUTORIAL := "tutorial"
+## The room the bank's lift goes up to: a zone of its own, far off the map.
+const LIFT_ZONE := "cast.lift"
+## The group whose meals are counted: the helicopter's bankers.
+const GUESTS := "banker"
+## What a banker says (Chatter).
+const GUEST_VOICE := {
+	"near": ["Do you know who I am?", "Is this a hostile takeover?", "My helicopter..."],
+	"cash": ["Mine. Obviously."],
+	"gift": ["Acceptable."],
+	"invest": ["Pleasure doing business."],
+}
+## The needs a town must have seen to before the tutorial is done with its tents (Workers.NEEDS).
+const ESSENTIALS := ["hauling", "drink", "food"]
 ## The checkpoints the game writes by itself the first time the story reaches them (a quest's `chapters` says when), in the order
 ## of the story, by save slot. Each can be loaded again from the pause menu and the title's Load Game, to try a part again.
 const CHAPTERS := {
@@ -132,7 +122,7 @@ const BOOK := {
 			{"text": "The receptionist has sent you to the lift beside the desk. Step in: it has one button.", "key": "rode_lift", "at": "cast lift"},
 			{"text": "Someone upstairs has been expecting you. Talk to the technician (aim and press Q).", "key": "met_technician", "at": "cast technician"},
 		],
-		"watch": [{"when": ["zone " + Quests.LIFT_ZONE], "do": ["set rode_lift"]}],
+		"watch": [{"when": ["zone " + LIFT_ZONE], "do": ["set rode_lift"]}],
 		"talks": [
 			{"who": "receptionist", "when": ["active upgrade", "!done rode_lift"], "say": "lift_reminder"},
 			{"who": "technician", "when": ["!done met_technician"], "read": "technician", "do": ["set met_technician", "finish upgrade"]},
@@ -150,33 +140,60 @@ const BOOK := {
 	},
 }
 
-## Quests made elsewhere than here (a test's, or content laid out by a generator later): id -> an entry like BOOK's.
-static var _added := {}
+## Gives `w` the story's quests (but for the tutorial: `tutorial`), its speakers, its words and its bankers' voices.
+static func shelve(w: World) -> void:
+	var shelf := w.quests.book
+	for id in BOOK:
+		shelf.add(id, BOOK[id])
+	shelf.speakers = SPEAKERS
+	shelf.derived = DERIVED
+	shelf.guests = GUESTS
+	shelf.people = func(name: String) -> Variant: return w.cast.get(name)
+	shelf.words = {
+		"cast": func(name: String) -> bool: return w.cast.get(name) != null,
+		"sage": func(_met: String) -> bool: return w.sage != null and w.sage.met,
+	}
+	w.chatter.voices[GUESTS] = GUEST_VOICE
 
 
-static func add(id: String, entry: Dictionary) -> void:
-	_added[id] = entry
-
-
-static func remove(id: String) -> void:
-	_added.erase(id)
-
-
-## Every quest's id, in the order their rules are tried.
-static func ids() -> Array:
-	return BOOK.keys() + _added.keys()
-
-
-static func quest(id: String) -> Dictionary:
-	return BOOK[id] if BOOK.has(id) else _added.get(id, {})
-
-
-## Every row of `part` ("talks", "rides", ...) over all quests, each with its quest's id as "quest".
-static func rows(part: String) -> Array:
-	var out: Array = []
-	for id in ids():
-		for r in quest(id).get(part, []):
-			var row: Dictionary = r.duplicate()
-			row["quest"] = id
-			out.append(row)
-	return out
+## The tutorial: a guide to the first market as the hero brings it up, a tent at a time. `who` says who follows a role there
+## (the story's own names for them: Scenario.cast). With no gun in hand yet (`with_pickup`), it starts with picking it up.
+## Where nothing is in the way its objectives are open together, so the player can mend the stands in any order.
+static func tutorial(who: Callable, with_pickup: bool) -> Dictionary:
+	var objectives: Array = []
+	if with_pickup:
+		objectives.append({"key": "gun", "title": "Take the gun", "text": "Pick up the money gun at your feet: aim at it and press E.",
+			"at": "player", "done": ["gun"], "note": "You have the money gun. Hold left click to print money."})
+	objectives.append_array([
+		{"key": "walk", "after": ["gun"] if with_pickup else [], "title": "Meet the tent keeper",
+			"text": "Welcome to the station district. It's abandoned: all that is left is a tent city and its keeper, broke, hungry and cold. Walk over to the tent keeper. (Anyone with a gold glow needs your help.)",
+			"at": "role tent", "done": ["near tent 10"]},
+		# (the town comes a tent at a time, whoever the hero chooses; their stands open objectives of their own as they come)
+		{"key": "tent", "after": ["walk"], "title": "Put up tents", "at": "role tent",
+			"text": [{"when": ["!who tent"], "text": ""},
+				{"when": ["covered hauling", "covered drink", "covered food", "!arrived"], "text": "They are on the way to their tents."},
+				{"text": "The town is its tent city: press E at it and put up a tent (${price} of your cash, to its keeper), choosing who comes to live in it.{next} Each comes broke, with their stand wrecked."}],
+			"done": ["covered hauling", "covered drink", "covered food", "arrived"],
+			"note": "The town has what it can't do without: a cart runner, drink and food. Put up more tents for whoever else you want."},
+		{"key": "lemonade", "after": ["walk"], "ready": ["who lemonade"], "title": "Fund the lemonade seller", "at": "role lemonade",
+			"text": "Something to drink: the lemonade stand is wrecked. Aim at the seller and hold LEFT CLICK to spray $1 bills (GIFT mode). Every dollar you give fills the green bar over a head; fill it and their business levels up.",
+			"done": ["working lemonade"], "note": "The lemonade stand is running: water from the fountain and leftovers from the bins become drinks."},
+		{"key": "bakery", "after": ["walk"], "ready": ["who bakery"], "title": "Fund the baker", "at": "role bakery",
+			"text": "Something to eat: the baker's stand is wrecked too. Gift about $50 so they can bake.",
+			"done": ["working bakery"], "note": "The bakery is running: leftovers from the bins become bread."},
+		{"key": "eat", "after": ["lemonade", "bakery"], "title": "Get someone fed", "at": "needy",
+			"text": "People need money to buy food. Gift them until someone eats. Bills that miss land in the street: anyone can pick them up, and so can you. Whoever is short of cash takes bottles to the depot.",
+			"done": ["sold 3"], "note": "Customers are buying: the money you printed is moving through the town."},
+		{"key": "invest", "after": ["bakery"], "title": "Buy a share of the bakery", "at": "role bakery",
+			"text": "Scroll the mouse wheel to switch to INVEST, aim at the baker and click. The contract buys all you can of the bakery for now, just under half of what it is worth, and the money goes to the baker. When it grows a level it is worth ten times as much: invest again. A contract that misses is void.",
+			"done": ["stake bakery 0.05"], "note": "You own a share of the bakery: you get that share of everything it sells, forever."},
+		{"key": "income", "after": ["invest"], "title": "Earn from your stake",
+			"text": "Every sale now pays you a share of the takings, forever. Keep the town fed until your stake has paid you $2.",
+			"done": ["income 2"], "note": "Your first income from a stake: the money works for you now."},
+		{"key": "bankers", "after": ["walk"], "title": "Feed the bankers", "at": "unfed",
+			"text": "Keep the bankers fed ({fed} of {guests} have had a meal): fund the stands and the people who sell, until they eat. Any of them will have a favour to ask, once all have.",
+			"done": ["known " + LETTER], "note": "A banker has noticed what you have done for them, and wants a word."},
+	])
+	objectives.append({"key": "loop", "after": objectives.map(func(o): return o.key), "title": "Explore", "closing": true,
+		"text": "That's the loop. Every building in this district is waiting for someone: explore, and spray responsibly."})
+	return {"title": "Settling the station district", "guide": true, "town": who, "essentials": ESSENTIALS, "objectives": objectives}

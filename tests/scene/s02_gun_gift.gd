@@ -37,5 +37,6 @@ func run() -> void:
 	check(seller_view._caption().contains("Lv 2"), "the name over their head says Lv 2")
 	for i in 3:
 		await tree.physics_frame
-	check(game.tutorial.index >= 3, "the tutorial moved on to the customers (step %d)" % (game.tutorial.index + 1))
+	var done: int = game.world.quests.finished(QuestBook.TUTORIAL)
+	check(done >= 3, "the tutorial moved on to the customers (step %d)" % (done + 1))
 

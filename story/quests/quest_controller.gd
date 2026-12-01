@@ -51,7 +51,7 @@ func talk(who: Drone) -> void:
 	var rule := world.quests.talk_rule(speaker)
 	if rule.is_empty():
 		return
-	var quest := QuestBook.quest(rule.quest)
+	var quest := world.quests.book.quest(rule.quest)
 	if rule.has("read"):
 		_reading = speaker
 		_start_reading(who, quest[rule.read])
@@ -94,7 +94,7 @@ func can_board() -> bool:
 func boardable() -> String:
 	if not rides.can_board():
 		return ""
-	for row in QuestBook.rows("rides"):
+	for row in world.quests.book.rows("rides"):
 		if not world.quests.all(row.when):
 			continue
 		var model := world.transit.vehicle(row.vehicle)
@@ -137,7 +137,7 @@ func ride(id: String) -> void:
 
 
 func _row(id: String) -> Dictionary:
-	for row in QuestBook.rows("rides"):
+	for row in world.quests.book.rows("rides"):
 		if row.id == id:
 			return row
 	return {}
@@ -145,8 +145,8 @@ func _row(id: String) -> Dictionary:
 
 ## A broken-down vehicle smokes for as long as the book says.
 func _process(_delta: float) -> void:
-	for id in QuestBook.ids():
-		var smoke: Dictionary = QuestBook.quest(id).get("smoke", {})
+	for id in world.quests.book.ids():
+		var smoke: Dictionary = world.quests.book.quest(id).get("smoke", {})
 		if smoke.is_empty():
 			continue
 		var broken := world.quests.all(smoke.when)

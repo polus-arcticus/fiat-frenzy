@@ -7,7 +7,7 @@ func run() -> void:
 	var guard := 0
 	var w: World = game.world
 	# the letter: stands running and a fed banker, who asks (Q), and the tram that breaks down outside Mr. Nobody's house
-	var bankers := w.quests.bankers()  # (this game began with no cinematic: the crash happened all the same)
+	var bankers := w.quests.guests()  # (this game began with no cinematic: the crash happened all the same)
 	check(bankers.size() == Crash.BANKER_SPOTS.size(), "the helicopter's bankers are about (%d)" % bankers.size())
 	var banker: Drone = bankers[0]
 	banker.pos = game.scenario.start + Vector2(3, 3)

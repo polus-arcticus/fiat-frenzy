@@ -30,7 +30,7 @@ const SITE_WIDTH := 8.0
 const SITE_LINE := 12.0
 const ECB_STREET := "Sonnemannstraße"
 const ECB_BUILDING := 156432555  # the European Central Bank
-const LIFT_ZONE := Quests.LIFT_ZONE     # the room the bank's lift goes up to: a zone of its own, built far off the map
+const LIFT_ZONE := QuestBook.LIFT_ZONE    # the room the bank's lift goes up to: a zone of its own, built far off the map
 ## The towns further out, by zone: the tile each one's tents stand on (the first market's: StoryGround.HOME_TILE).
 static var ECB_ZONE := zone_at(StoryPlaces.BANK)
 static var FARM_ZONE := zone_at(StoryPlaces.FARM)
@@ -272,6 +272,10 @@ func _run_lines(_w: World) -> void:
 
 
 # (The hero begins on the forecourt: `build`.)
+func _quests(w: World) -> void:
+	QuestBook.shelve(w)  # (the letter and what follows it; the tutorial is added once it is known how the game begins: StoryBoot)
+
+
 func _start() -> void:
 	pass
 
