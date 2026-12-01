@@ -1,6 +1,42 @@
 ## What the farms grow, as data: each crop's year, stage by stage, as it really goes, squeezed into a few game days. The farm
-## works it (Crop), the farmer's talk and the stand's panel teach it, and the field is drawn by it. Every fact here has its
-## source in docs/crops.md: add the source with the fact.
+## works it (Crop), the farmer's talk and the stand's panel teach it, and the field is drawn by it.
+##
+## **A fact goes in only with its source here.** What the farmer says may be put loosely, but states nothing these don't back.
+## What the game bends: a real wheat year (about ten months) is 3 game days and cotton's (130 to 160 warm days) 2; a stage is a
+## fixed share of the year, whatever the weather; a plot (1,000 m²) gives 15 grain or 10 cotton; German allotments, mostly
+## vegetables and flowers, grow wheat here (a town's own bread); a new farm opens with last year's crop on half its shelf.
+## The cotton farm is a trial under glass, which the panel says (OsmFarms.crop_of), unless the map tags a field as cotton.
+## Not sourced, so not said anywhere: sowing depth, frost-free day counts, when cotton is sown round the Mediterranean.
+##
+## Winter wheat:
+## - sown mid-September to early November, harvested late July to early August in Germany, about 7 to 8 t/ha:
+##   https://pmc.ncbi.nlm.nih.gov/articles/PMC5861073
+## - tillering starts in autumn and finishes in spring, ears come on tillers:
+##   https://ahdb.org.uk/knowledge-library/key-development-phases-and-growth-stages-in-wheat
+##   https://cals.cornell.edu/field-crops/small-grains/growth-stages
+## - vernalisation, weeks at 0 to 3 °C (35 to 60 days) before it will flower:
+##   https://www.canr.msu.edu/resources/winter-wheat-staging-and-management-guide (and AHDB, above)
+## - nitrogen in spring as stems rise; water demand highest through stem growth, heading and grain fill: Michigan State, above
+## - self-pollinates (about 96% of florets), an ear flowers in about five days:
+##   https://extension.arizona.edu/publication/wheat-development-stages
+##   https://extension.umn.edu/agriculture/crop-production/small-grains/spring-wheat-growth-and-development-guide
+## - grain goes milk, dough, hard: https://www.fao.org/4/X8234E/x8234e05.htm (and Minnesota, above)
+## - grain has to be dry to keep:
+##   https://extension.entm.purdue.edu/newsletters/pestandcrop/article/grain-post-harvest-management-strategies-for-the-fall
+##   https://extension.umn.edu/small-grains-harvest-and-storage/storing-wheat-and-barley
+##
+## Cotton:
+## - emergence 4 to 9 days after sowing, first square about day 46, flower 67, open boll 112, harvest 153; flowering four to
+##   six weeks: https://extension.missouri.edu/publications/g4268
+## - sowing wants soil of at least about 15.5 °C, better over 18; below 13 °C seed is badly damaged:
+##   https://www.cropscience.bayer.us/articles/dad/optimum-cotton-planting-conditions-and-seed-placement
+## - a flower opens white, is pollinated that day, pink the next; mostly self-pollinated; 50 to 60 days from pink to open boll:
+##   https://edis.ifas.ufl.edu/publication/ag235  https://labs.plb.ucdavis.edu/rost/cotton/reproduction/frdevel.html
+## - a square is the flower bud, boxed by three bracts: https://labs.plb.ucdavis.edu/rost/cotton/Reproduction/fanat.html
+## - ginning parts lint from seed, more seed than lint by weight; seed gives oil and cattle feed; raw seed carries toxic
+##   gossypol: https://www.britannica.com/topic/cottonseed  https://en.wikipedia.org/wiki/Cottonseed
+## - grown in the EU in Greece, Spain and Bulgaria:
+##   https://agriculture.ec.europa.eu/farming/crop-productions-and-plant-based-products/cotton_en
 ##
 ## A crop: name; days (game days, seed to seed, if the farmer is prompt); stages, in order. A stage:
 ##   id, name

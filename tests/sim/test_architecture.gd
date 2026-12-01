@@ -1,4 +1,4 @@
-## Sim tests: the shape of the code. It is in four spaces, each a top folder holding its features (docs/review.md):
+## Sim tests: the shape of the code. It is in four spaces, each a top folder holding its features (README.md):
 ##   engine/  the simulation             (uses nothing above it)
 ##   npc/     what agents decide and do   (uses engine)
 ##   user/    the hero and the screens    (uses engine, npc)
@@ -137,7 +137,7 @@ const WORLD_DIRS := ["res://engine/map/", "res://engine/view/world/"]
 const ECONOMY_DIRS := ["res://engine/entities/", "res://engine/deposit/", "res://engine/salvage/", "res://engine/lodging/", "res://npc/agents/", "res://npc/medical/"]
 const ECONOMY_CORE := ["Equity", "Catalog", "Atom", "Stacks", "Shelter", "Growth", "MachineDef", "ItemDef", "Inventory", "Pricing", "Wealth", "Levels", "Ladder", "LevelDef", "Rank", "Heating", "Ledger", "TileSummary"]
 const SHARED := ["Ground"]
-## Where they still meet, to be undone (docs/review.md): each "file uses Class".
+## Where they still meet, to be undone (README.md, "Open"): each "file uses Class".
 const CONCERN_DEBT := []
 
 
@@ -249,7 +249,7 @@ func test_nothing_below_the_story_names_the_storys_places() -> void:
 
 
 ## The rule of the spaces: a script names no class from a space after its own (story may name anything). The composition root
-## is the one exception. A planted upward reference makes this fail (see docs/review.md).
+## is the one exception. A planted upward reference makes this fail.
 func test_no_space_reaches_up() -> void:
 	var space_of := {}  # class name -> the index of its space
 	var word := RegEx.create_from_string("\\b[A-Z][A-Za-z0-9]+\\b")

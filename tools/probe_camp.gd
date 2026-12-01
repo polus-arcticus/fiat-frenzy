@@ -1,6 +1,6 @@
 ## Probe: the atom's baseline, grown through its default workers and funded once, with or without a park camp beside it
 ## (Camp.pitch with its own fire), over many dice. The user's target: an expected value of zero collapses, and no real capital
-## formed for at least a month (docs/balance.md).
+## formed for at least a month (README.md, "Balance target").
 ##   godot --headless --path . --script tools/probe_camp.gd -- [atoms=8] [days=60] [camp=0|1] [walk=40] [founders=N] [full]
 ## In summary (away from the hero) unless `full`; `walk` is how far the camp is from the market; with `founders=N` only the
 ## first N default workers come.

@@ -120,7 +120,7 @@ static func _build_machines() -> Dictionary[String, MachineDef]:
 	thrift.tick = 0.0
 	thrift.repair = 20.0
 	thrift.flat_price = true
-	# The levels (Ladder: level 2 costs $50, each after ten times the last; docs/upgrade_trees.md). Each asks for materials,
+	# The levels (Ladder: level 2 costs $50, each after ten times the last).Each asks for materials,
 	# which the runners bring, and opens something new to make. A level is a row here: nothing else knows how many there are.
 	bakery.ladder = Ladder.new({}, [{"name": "Bake shop", "materials": {"scrap": 40}, "opens": ["grain_bread"],
 		"look": "bake_shop", "bio": "Runs the bake shop."}])

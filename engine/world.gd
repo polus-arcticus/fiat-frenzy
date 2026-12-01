@@ -1,5 +1,5 @@
 ## The model and its composition root: it holds the state, owns every system and ticks them. It knows nothing of nodes, input
-## or rendering. The rules each system owns are in docs/ENGINE.md; each system's file says what it does.
+## or rendering. The rules are in README.md; each system's file says what it does.
 class_name World
 extends RefCounted
 

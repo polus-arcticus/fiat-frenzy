@@ -59,7 +59,7 @@ static func kind_of(tags: Dictionary) -> String:
 
 
 ## What grows there: what the map says, where it is one of ours (a field it tags as cotton is believed). Otherwise glasshouses
-## grow cotton, a trial under glass (it needs a hot summer: docs/crops.md), and fields and allotments grow wheat.
+## grow cotton, a trial under glass (it needs a hot summer: Crops), and fields and allotments grow wheat.
 static func crop_of(kind: String, tags: Dictionary) -> String:
 	var mapped := str(tags.get("crop", ""))
 	if MAPPED_CROPS.has(mapped):

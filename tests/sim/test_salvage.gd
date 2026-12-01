@@ -101,6 +101,6 @@ func test_slow_runners_build_a_tent_city_up_with_scrap() -> void:
 	w.levels.give(w.drone(city.owner), 100.0)
 	w.levels.step(1.0)
 	check(city.input.caps.get("scrap", 0) == 320 + wares, "given the money, a tent city wants the scrap its hostel is built of, and its tents' and barrels' (%d)" % city.input.caps.get("scrap", 0))
-	var day := Fixtures.until(w, func(): return city.level == 2, int(Clock.DAY_SECONDS) * 60)  # (docs/balance.md)
+	var day := Fixtures.until(w, func(): return city.level == 2, int(Clock.DAY_SECONDS) * 60)
 	check(day > 0, "the runner pools it in from the street, and it is a hostel (day %d)" % (day / int(Clock.DAY_SECONDS) + 1))
 	check(w.lodging.room_for(city) == Atom.size() and Fixtures.accounted(w), "with room for an atom's worth more")
