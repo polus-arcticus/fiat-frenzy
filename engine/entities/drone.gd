@@ -12,12 +12,13 @@ extends RefCounted
 
 ## The survival bars, in one table (Maslow's lowest rung), most basic first: bar -> {cls: the class of goods or errand that answers
 ## it (ItemDef.cls, Needs.demands), seconds: how long a full bar lasts (0: its own rule, as the cold's: Needs.decay), eaten: a
-## bought item of its class is used up to refill it (Needs.eat)}. A new need is a row here; what drains, demands, eats, and
-## shows the bar reads it.
+## bought item of its class is used up to refill it (Needs.eat), levels: how many full bars it stacks to, each lasting
+## `seconds`}. Hunger's three are famished, satiated and nourished: its value runs 0 to 3, and a food only fills it as far as
+## its tier (ItemDef.tier). A new need is a row here; what drains, demands, eats, and shows the bar reads it.
 const BARS := {
-	"hunger": {"cls": "food", "seconds": 600.0, "eaten": true},
-	"thirst": {"cls": "drink", "seconds": 420.0, "eaten": true},
-	"warmth": {"cls": "warmth", "seconds": 0.0, "eaten": false},  # (fires and tent beds, by the clock and the clothes: Needs)
+	"hunger": {"cls": "food", "seconds": 600.0, "eaten": true, "levels": 3},
+	"thirst": {"cls": "drink", "seconds": 420.0, "eaten": true, "levels": 1},
+	"warmth": {"cls": "warmth", "seconds": 0.0, "eaten": false, "levels": 1},  # (fires and tent beds, by the clock and the clothes: Needs)
 }
 const NEEDS := ["hunger", "thirst", "warmth"]  # (BARS' keys, in order: a constant, so anything may name it)
 const RESERVE := 10.0  # dollars an agent keeps back for groceries before it spends on stock, repairs or a level
@@ -81,6 +82,16 @@ static func full_bars() -> Dictionary:
 	for n in NEEDS:
 		out[n] = 1.0
 	return out
+
+
+## How a bar's value shows when it stacks: the levels full behind the one it is in, and how far through that one it is (0..1).
+## It moves up only past the top of a level, so a food that tops out there leaves the bar full.
+static func full_levels(value: float) -> int:
+	return maxi(0, ceili(value) - 1)
+
+
+static func level_progress(value: float) -> float:
+	return value - full_levels(value)
 
 
 ## The class of goods (or errand) that answers each bar: {"food": "hunger", ...} (Needs.NEED_OF).

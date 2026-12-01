@@ -57,7 +57,7 @@ func step(dt: float) -> Array[Drone]:
 	var well: Array[Drone] = []
 	for d in patients:
 		for n in Drone.NEEDS:
-			d.bars[n] = minf(1.0, d.bars[n] + CARE_RATE * d.care_rate * dt)
+			d.bars[n] = maxf(d.bars[n], minf(1.0, d.bars[n] + CARE_RATE * d.care_rate * dt))  # (care fills the first level only)
 		if d.neediest() >= (d.wake_at if d.wake_at > 0.0 else WAKE_AT):
 			well.append(d)
 	for d in well:

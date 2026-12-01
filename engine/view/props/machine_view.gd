@@ -21,6 +21,7 @@ var _grown := 1.0  # how much bigger it has got, with its level
 var _loaves: Array[MeshInstance3D] = []  # bakery: the bread on the counter
 var _sacks: Array[MeshInstance3D] = []   # bakery: the flour in the back
 var _heap: MeshInstance3D  # farm: the compost it has in
+var _halo: AuraView  # the gold glow round a business whose new level waits on the player's choice
 
 
 func setup(m: Machine, w: World, facing: float) -> MachineView:
@@ -29,6 +30,10 @@ func setup(m: Machine, w: World, facing: float) -> MachineView:
 	position = Ground.at(m.pos)
 	rotation.y = facing
 	_board = Look.label3d(self, "", Vector3(0, 3.2, 0), 30, 15.0)
+	_halo = AuraView.new()
+	_halo.scale = Vector3(2.2, 1.35, 2.2)  # (wide and tall enough to take in a stall)
+	_halo.position.y = 1.7
+	add_child(_halo)
 	_build_prop()
 	var box := BoxShape3D.new()
 	box.size = Vector3(2.4, 2.4, 2.4)
@@ -210,6 +215,7 @@ func _process(delta: float) -> void:
 	var goal := 1.0 if machine.working else 0.0
 	_up = move_toward(_up, goal, delta * 0.8)
 	_apply_pose()
+	_halo.visible = machine.working and world.levels.choice_due(machine) > 0
 	_clock -= delta
 	if _clock <= 0.0:
 		_clock = 0.5

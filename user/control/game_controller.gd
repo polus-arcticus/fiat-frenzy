@@ -39,6 +39,7 @@ var intro: IntroController
 var collapse: CollapseController
 var map_screen: MapScreen
 var gun_tree_screen: GunTreeScreen  # U: the money gun's upgrades
+var upgrades: UpgradeController  # Q at the owner of a business with a new level: what it should build next
 var quest_log: QuestLogScreen = null  # J: the quests and the goals
 var dialogue: DialogueScreen
 var sage_controller: SageController
@@ -294,6 +295,8 @@ func _build_screens() -> void:
 	add_child(gun_tree_screen)
 	screens.register(gun_tree_screen)
 	_build_quest_log()
+	upgrades = UpgradeController.new().setup(world, interaction, screens, hud, sim)
+	add_child(upgrades)
 	pause = PauseScreen.new()
 	pause.has_log = true
 	add_child(pause)

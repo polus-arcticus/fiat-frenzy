@@ -26,13 +26,19 @@ func best_offer(d: Drone, cls: String, zone := "") -> Dictionary:
 			continue
 		for it in answering(m, cls):
 			var price: float = m.price_of(it)
-			if not m.offers(it) or price > d.wallet:
+			if not m.offers(it) or price > d.wallet or not _w.needs.wants(d, it):
 				continue
 			var value: float = price / Catalog.restores(it) + Logistics.DISTANCE_COST * d.pos.distance_to(m.pos) + Queueing.WAIT_COST * _w.logistics.queues.length(m)
 			if value < best_value:
 				best_value = value
 				best = {"machine": m, "item": it}
 	return best
+
+
+## Is anything of `cls` on sale in their zone that they want and can pay for? (The cheap question, without choosing.)
+func on_sale(d: Drone, cls: String) -> bool:
+	return _w.zones.machines_in(d.zone).any(func(m): return m.owner != d.uid and answering(m, cls).any(func(it): \
+		return m.offers(it) and m.price_of(it) <= d.wallet and _w.needs.wants(d, it)))
 
 
 ## What `m` sells that answers `cls`, in the order of its counter.

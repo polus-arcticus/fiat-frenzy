@@ -175,9 +175,11 @@ func test_the_first_markets_people_do_not_go_to_the_banks_stands() -> void:
 		m.output.add(m.item, 5)
 	var hungry: Drone = sc.cast.tent  # (the first market's tent keeper)
 	hungry.wallet = 20.0
+	hungry.bars = Fixtures.bars(0.2, 0.2, 1.0)
 	check(w.logistics.supply.best_supply(hungry, "food") == null and w.logistics.supply.best_supply(hungry, "drink") == null, "with only the bank's stands open, someone at the first market finds nothing to walk to")
 	var local := w.add_person(sc.ecb_market.pos + sc.ecb_market.front * 3.0, 20.0)
 	local.zone = Scenario.ECB_ZONE
+	local.bars = Fixtures.bars(0.2, 0.2, 1.0)
 	w.zones.invalidate()
 	check(w.logistics.supply.best_supply(local, "drink") != null, "while someone at the bank does")
 

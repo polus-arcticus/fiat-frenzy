@@ -5,7 +5,8 @@ extends RefCounted
 
 const INK := Look.INK
 const PAPER := Color(0.97, 0.94, 0.86, 0.92)  # (the HUD's; a screen's is `paper(its alpha)`)
-const BAR_COLORS := {"cash": Color(0.32, 0.74, 0.36), "level": Color(0.32, 0.74, 0.36), "hunger": Color(0.85, 0.55, 0.25), "thirst": Color(0.3, 0.6, 0.85), "warmth": Color(0.9, 0.35, 0.25), "rep": Color(0.45, 0.7, 0.4)}
+const STACK_COLOR := Color(0.62, 0.07, 0.09)  # the strip over a bar of several levels
+const BAR_COLORS :={"cash": Color(0.32, 0.74, 0.36), "level": Color(0.32, 0.74, 0.36), "hunger": Color(0.85, 0.55, 0.25), "thirst": Color(0.3, 0.6, 0.85), "warmth": Color(0.9, 0.35, 0.25), "rep": Color(0.45, 0.7, 0.4)}
 
 
 static func paper(alpha := 1.0) -> Color:
@@ -124,7 +125,29 @@ static func bar(parent: Node, title: String, color: Color, width := 190.0, name_
 	return b
 
 
-## A row of bars by name: "level" and "money" get the two-layer bar, the rest ordinary ones. Returns {name: bar}.
+## A need's bar: an ordinary one, or the two-layer bar for one of several levels (Drone.BARS), its strip a deep red.
+static func need_bar(parent: Node, key: String, width := 190.0, name_width := 64.0) -> Control:
+	if int(Drone.BARS.get(key, {}).get("levels", 1)) <= 1:
+		return bar(parent, key, bar_color(key), width, name_width)
+	var b := level_row(parent, key)
+	(b.get_parent().get_child(0) as Label).custom_minimum_size.x = name_width
+	b.custom_minimum_size.x = width
+	b.steps = int(Drone.BARS[key].levels)
+	b.dark = STACK_COLOR
+	b.light = bar_color(key)
+	return b
+
+
+## Shows a need's `value` on its bar (`need_bar`).
+static func show_need(b: Control, value: float) -> void:
+	if b is LevelBar:
+		(b as LevelBar).level = Drone.full_levels(value) + 1
+		(b as LevelBar).value = Drone.level_progress(value) * 100.0
+	else:
+		(b as ProgressBar).value = value * 100.0
+
+
+## A row of bars by name: "level" and "money" get the two-layer bar, the rest as `need_bar`. Returns {name: bar}.
 static func bars(parent: Node, names: Array) -> Dictionary:
 	var out := {}
 	for k in names:
@@ -133,7 +156,7 @@ static func bars(parent: Node, names: Array) -> Dictionary:
 			m.steps = Wealth.MAX_TIER
 			out[k] = m
 		else:
-			out[k] = level_row(parent) if k == "level" else bar(parent, k, bar_color(k))
+			out[k] = level_row(parent) if k == "level" else need_bar(parent, k)
 	return out
 
 

@@ -8,6 +8,8 @@ const DARK := Color(0.12, 0.42, 0.22)
 const LIGHT := Color(0.32, 0.74, 0.36)
 const BACK := Color(0.16, 0.14, 0.2, 0.15)
 
+var dark := DARK
+var light := LIGHT
 var level := 1:
 	set(v):
 		level = v
@@ -33,6 +35,6 @@ func _draw() -> void:
 	var w := size.x
 	var tier := clampf(float(level - 1) / float(maxi(steps, 1)), 0.0, 1.0)
 	draw_rect(Rect2(0, 0, w, 6), BACK)
-	draw_rect(Rect2(0, 0, w * tier, 6), DARK)
+	draw_rect(Rect2(0, 0, w * tier, 6), dark)
 	draw_rect(Rect2(0, 8, w, 10), BACK)
-	draw_rect(Rect2(0, 8, w * clampf(value / 100.0, 0.0, 1.0), 10), LIGHT)
+	draw_rect(Rect2(0, 8, w * clampf(value / 100.0, 0.0, 1.0), 10), light)

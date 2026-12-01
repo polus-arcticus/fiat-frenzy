@@ -9,7 +9,8 @@ extends RefCounted
 var id := ""
 var cls := "material"
 var restores := 0.0     # how much of a survival bar one unit refills (a bed instead shelters the drone)
-var price := 0.0        # what a unit costs before anything has been bought: a raw good's cost, a product's floor,
+var tier := 1           # food and drink: the level of its bar it can fill up to (Drone.BARS levels)
+var price := 0.0       # what a unit costs before anything has been bought: a raw good's cost, a product's floor,
                         # or the fixed price of something sold at a flat rate (the bicycle)
 ## Salvaged from the town's bins: it costs nothing, and runners gather it (scrap, leftovers, ...). Asked of the table of the
 ## town's raw sources (WasteBin) each time: marking it once, as the catalog was made, came out wrong when the engine loaded

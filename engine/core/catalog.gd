@@ -44,6 +44,7 @@ static func _build_items() -> Dictionary[String, ItemDef]:
 	]
 	for d in defs:
 		out[d.id] = d
+	out["grain_bread"].tier = 2  # (satiating: bread only takes the edge off, Drone.BARS)
 	out["old_skateboard"].speed = 0.6
 	out["old_bike"].speed = 0.5
 	for g in ["bicycle", "old_bike", "skateboard", "old_skateboard", "old_coat", "coat"]:
@@ -227,6 +228,15 @@ static func class_of(id: String) -> String:
 
 static func restores(id: String) -> float:
 	return item(id).restores
+
+
+## The highest tier of anything of class `cls`: as far up its bar as there is anything to take one.
+static func top_tier(cls: String) -> int:
+	var top := 1
+	for d in _items.values():
+		if d.cls == cls:
+			top = maxi(top, d.tier)
+	return top
 
 
 ## Something a drone can use up (as opposed to a raw input like flour, or a bicycle).

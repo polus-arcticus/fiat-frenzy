@@ -8,13 +8,17 @@ func run() -> void:
 	# bars above heads and in the HUD
 	var drone_views := game.get_children().filter(func(c): return c is DroneView)
 	var dv: DroneView = drone_views[4]
-	check(dv.get_node("Bars").get_child_count() == 15 and dv._bars._fills.size() == 4, "each NPC has four bars floating over its head: money, hunger, thirst, warmth, and a dark strip over the money for its orders of magnitude, each with a pale border and a backing")
+	check(dv.get_node("Bars").get_child_count() == 18 and dv._bars._fills.size() == 4, "each NPC has four bars floating over its head: money, hunger, thirst, warmth, a dark strip over the money for its orders of magnitude and a red one over hunger for its levels, each with a pale border and a backing")
 	var drifter0: Drone = w.drones[4]
 	drifter0.bars.hunger = 0.4
 	for i in 3:
 		await tree.process_frame
 	check(absf(dv._bars._fills.hunger.scale.x - 0.4) < 0.02, "and they show the level (hunger about 40%)")
 	check(absf(game.hud.player_panel.bars.hunger.value - w.player.bars.hunger * 100.0) < 1.0, "the HUD shows the player's own bars")
+	drifter0.bars.hunger = 1.25
+	for i in 3:
+		await tree.process_frame
+	check(absf(dv._bars._fills.hunger.scale.x - 0.25) < 0.02 and is_equal_approx(dv._bars._stacks.hunger.scale.x, 1.0 / 3.0), "past the first level the bar starts again and the red strip is a third full")
 	check(is_equal_approx(dv._bars._fills.money.scale.x, maxf(0.001, Wealth.progress(drifter0.wallet))), "the green bar shows how much money they have")
 	var their_money: float = drifter0.wallet
 	drifter0.wallet = 0.0

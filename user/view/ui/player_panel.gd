@@ -29,8 +29,7 @@ func show_world(w: World, time_scale: float) -> void:
 func show_player(p: Drone, cash: float) -> void:
 	_title.text = "You  ·  Level %d" % p.growth.level
 	for k in bars:
-		var v: float = clampf(cash / Look.CASH_FULL, 0.0, 1.0) if k == "cash" else p.bars[k]
-		bars[k].value = v * 100.0
+		Ui.show_need(bars[k], clampf(cash / Look.CASH_FULL, 0.0, 1.0) if k == "cash" else p.bars[k])
 
 
 func show_mode(mode: String) -> void:

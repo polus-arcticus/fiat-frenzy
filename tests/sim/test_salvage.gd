@@ -69,7 +69,8 @@ func test_a_camp_at_level_two_can_be_switched_to_bikes_and_its_bike_is_slow() ->
 	w.levels.step(1.0)
 	camp.input.counts["scrap"] = camp.input.caps.scrap
 	w.levels.step(1.0)
-	check(camp.level == 2 and camp.products() == ["old_skateboard", "old_bike"] and camp.item == "old_skateboard", "money from the hero and its scrap make it a bike camp, level 2: bikes can be chosen, and it goes on with boards until they are")
+	check(camp.level == 2 and camp.products() == ["old_skateboard"] and w.levels.choice_due(camp) == 2, "money from the hero and its scrap make it a bike camp, level 2, waiting on the choice of what to build")
+	check(w.levels.choose(camp, "open", "old_bike") == "" and camp.products() == ["old_skateboard", "old_bike"] and camp.make("old_skateboard"), "bikes taken, and switched back to boards for now")
 	Fixtures.run(w, 900, true)
 	var boards := camp.output.count("old_skateboard")
 	check(boards > 0 and camp.output.count("old_bike") == 0, "boards, no bikes (%d)" % boards)

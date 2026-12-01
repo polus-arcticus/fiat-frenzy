@@ -43,11 +43,21 @@ a runner's load; bottles to the depot when short; farm work; loose money within 
 won't cover. A bar at zero is a collapse: an ambulance or medic takes them in. The hero wakes robbed, by a fire if nobody
 comes. The hero feels the cold far more (about two blocks by day without a coat) and less in a coat, indoors or by a fire.
 
+**Hunger** stacks in three levels, famished, satiated and nourished, each a full bar; a red strip over the bar fills by a
+third for each one behind. A food fills only up to its tier (`ItemDef.tier`: bread the first, the grain loaf the second),
+and is wanted once hunger is 0.5 below that top or lower. So the satiated look for better food, where it is on sale, and
+pass bread by.
+
 **Businesses** (`Machine`, data in `Catalog`) turn inputs into goods and sell them. A price rises a tick when the shelf sells
 out and falls when a tenth is left, never below what the inputs cost (`Pricing`). Gear and crops sell at flat prices.
 
 **Levels** (`Levels`): level 2 costs $50 and each after ten times more. With the price, the materials' worth and $10 saved, the
-owner pays; runners bring the materials; the business levels up, makes 25% more, holds more and may open a product.
+owner pays; runners bring the materials; the business levels up, makes 25% more and holds more. Where the level opens a
+product, the shop and its owner glow; talking to the owner (Q) brings up a screen that congratulates the player and holds
+the game until they choose what it builds next: that product (which it
+can then be switched to and back), or what it makes now **faster** (half as much again) or **leaner** (a third less
+material). One choice a level; what isn't taken is passed up. A line with nothing to choose (haulers, tent cities, farms) upgrades by
+itself.
 
 | trade | level 1 | level 2 | asks besides $50 | opens |
 |---|---|---|---|---|

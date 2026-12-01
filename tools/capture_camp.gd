@@ -27,6 +27,10 @@ func _run() -> void:
 	game.advance(1.0)
 	camp.input.counts["scrap"] = camp.input.caps.scrap
 	game.advance(1.0)
+	game.upgrades.talk(game.scenario.cast.camp)
+	await _shot("2c_what_to_build", 20)
+	(game.upgrades.screen.find_child("Take_open_old_bike", true, false) as Button).pressed.emit()
+	camp.make("old_skateboard")
 	game.interaction.open(camp)
 	await _shot("3_level_two", 30)
 	var button: Button = game.interaction.screen.find_child("Make_old_bike", true, false)

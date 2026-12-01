@@ -35,7 +35,8 @@ func test_a_business_pays_when_it_has_saved_enough_then_waits_on_its_materials()
 	w.levels.step(1.0)
 	check(m.level == 2 and m.display_name() == "Bake shop" and m.input.count("scrap") == 0 and not m.rank.ordered(), "the last one in: a bake shop at once, the scrap used up")
 	check(is_equal_approx(m.rate_per_min, 6.0 * 1.25) and m.capacity() == 60 and m.input.caps["leftovers"] == 14, "it bakes faster, with a bigger shelf and store")
-	check(m.products() == ["bread", "grain_bread"] and m.item == "bread" and w.profession_of(v) == "Baker", "a grain loaf can be chosen; it goes on with bread until it is")
+	check(m.products() == ["bread"] and w.levels.choice_due(m) == 2 and w.profession_of(v) == "Baker", "what to build next waits on a choice; until then it goes on with bread")
+	check(w.levels.choices(m).map(func(c): return "%s %s" % [c.kind, c.product]) == ["open grain_bread", "faster bread", "leaner bread"], "the new loaf, or bread faster, or bread on less")
 	check(w.events.any(func(e): return "reached level 2: Bake shop" in e), "and the town hears of it")
 	w.levels.step(1.0)
 	check(w.levels.savings_needed(v) == 0.0 and not m.rank.ordered(), "there is no level 3 yet")
@@ -93,6 +94,36 @@ func test_a_level_ordered_is_saved() -> void:
 	check(m.level == 2 and is_equal_approx(fresh[0].ledger.sunk, 50.0), "and it finishes where it left off, without paying again")
 
 
+func test_the_current_product_can_be_made_faster_or_on_less_instead() -> void:
+	var w := World.new()
+	var m := w.machine_of(w.add_vendor("bakery", Vector2.ZERO, 20.0))
+	var lean := w.machine_of(w.add_vendor("bakery", Vector2(20, 0), 20.0))
+	for b in [m, lean]:
+		b.rank.level = 2
+		b.rank.paid = 2
+		b.refit()
+	var rate := m.rate_per_min
+	var floor := lean.floor_price()
+	check(w.levels.choose(m, "faster", "bread") == "" and is_equal_approx(m.rate_per_min, rate * Machine.FASTER), "faster: half as much again a minute")
+	check(m.products() == ["bread"] and w.levels.choice_due(m) == 0 and w.levels.why_not_make(m, "grain_bread") == "Not taken at level 2.", "and the grain loaf is passed up")
+	check(w.levels.choose(m, "leaner", "bread") != "", "one choice a level")
+	check(w.levels.choose(lean, "leaner", "bread") == "" and is_equal_approx(lean.floor_price(), floor * 2.0 / 3.0), "leaner: a third off what a loaf's materials cost")
+	lean.input.add("leftovers", 100)
+	var had := lean.input.count("leftovers")
+	var made := lean.crafted_total
+	for i in 6:
+		lean.output.take("bread", 1)
+		lean.craft()
+	check(lean.crafted_total == made + 6 and had - lean.input.count("leftovers") == 8, "six loaves of 8 leftovers, where they took 12 (%d)" % (had - lean.input.count("leftovers")))
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(Snapshot.new(w).capture()))
+	var fresh := World.new()
+	fresh.add_vendor("bakery", Vector2.ZERO, 20.0)
+	fresh.add_vendor("bakery", Vector2(20, 0), 20.0)
+	Snapshot.new(fresh).apply(saved)
+	var again: Machine = fresh.thing(m.uid)
+	check(again.rank.took("faster", "bread") and fresh.levels.choice_due(again) == 0 and is_equal_approx(again.rate_per_min, m.rate_per_min), "and a save keeps the choice")
+
+
 ## A new trade needs rows, not code: three levels, each opening something, the last asking for a thing another business makes.
 func test_a_trade_added_as_data_climbs_all_its_levels() -> void:
 	var def := Fixtures.add_snack_bar()
@@ -105,7 +136,8 @@ func test_a_trade_added_as_data_climbs_all_its_levels() -> void:
 	w.levels.step(1.0)
 	m.input.add("scrap", m.per_craft("scrap") * m.crafts_held() + 5)
 	w.levels.step(1.0)
-	check(m.level == 2 and m.display_name() == "Diner" and "old_coat" in m.products(), "level 2 from its rows")
+	check(m.level == 2 and m.display_name() == "Diner" and w.levels.choose(m, "open", "old_coat") == "" and "old_coat" in m.products(), "level 2 from its rows")
+	m.make(def.item)
 	v.wallet = 524.0
 	w.levels.step(1.0)
 	check(not m.rank.ordered(), "level 3 costs ten times as much, and a board's worth: $524 is short")

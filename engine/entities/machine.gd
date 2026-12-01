@@ -6,11 +6,16 @@
 ## purchase raises the floor. A craft with an input missing doesn't happen at all.
 ## A machine that isn't `working` is broken or boarded up: it offers nothing until its owner repairs it.
 ## It composes an Equity (the player's share), a Rank (how far up its kind's Ladder it is) and, for a tent city, a Residence
-## (its homes). Where it is, who owns it and what it is are its Premises. What its level opens, it can be switched to (make).
+## (its homes). Where it is, who owns it and what it is are its Premises.
+##
+## A level that opens a product asks the player to choose (Rank.picks, Levels.choose): take the new product, which it can then
+## be switched to and back (make), or work on what it makes now, FASTER by that much or LEANER on materials.
 class_name Machine
 extends Premises
 
 const LOW_CRAFTS := 3  # an input shows as low under this many crafts' worth (low_on)
+const FASTER := 1.5        # a product worked on to be faster is made this many times as fast
+const LEANER := 1.0 / 3.0  # one worked on to be leaner saves this share of its materials
 
 var item: String  # what it is making now (one of products())
 var working := false
@@ -21,6 +26,7 @@ var wares := {}  # what else it makes and sells, ware -> recipe (MachineDef.ware
 var input_cost := {}  # raw -> what a unit cost last time
 var rate_per_min := 6.0
 var craft_progress := 0.0
+var spared := {}  # raw -> the part of a unit a lean recipe has saved up toward the next whole one
 var price := 0.0
 var kept := {}  # product -> what it sold at when the shop was switched from it (what is left of it sells at that)
 var tick := 0.1
@@ -99,9 +105,26 @@ func look() -> String:
 	return worn if worn != "" else kind
 
 
-## What it can be set to make at its level: its kind's item, then whatever its levels have opened. One entry: nothing to choose.
+## What it can be set to make: its kind's item, then whatever of its levels' products the player has taken (and what it is
+## making, however it came to). One entry: nothing to switch between.
 func products() -> Array:
-	return [def().item] + def().ladder.opened(level)
+	var out: Array = [def().item]
+	for p in def().ladder.opened(level):
+		if rank.took("open", p) or p == item:
+			out.append(p)
+	return out
+
+
+## How many times a minute it would make `product` at its level.
+func rate_of(product: String) -> float:
+	var d := def()
+	var ground := plots if d.by_area else 1
+	return float(d.recipe_of(product).rate) * ground * pow(1.25, level - 1) * (FASTER if rank.took("faster", product) else 1.0)
+
+
+## The share of `product`'s materials it saves.
+func saving(product: String) -> float:
+	return LEANER if rank.took("leaner", product) else 0.0
 
 
 ## Switches to making `product`, one of its products(). Returns whether it changed. What it had made stays on the shelf.
@@ -147,7 +170,7 @@ func floor_price() -> float:
 	var t := 0.0
 	for raw in recipe:
 		t += recipe[raw] * input_cost[raw]
-	return t
+	return t * (1.0 - saving(item))
 
 
 func stock() -> int:
@@ -231,7 +254,7 @@ func investable() -> float:
 func refit() -> void:
 	var d := def()
 	var ground := plots if d.by_area else 1
-	rate_per_min = float(d.recipe_of(item).rate) * ground * pow(1.25, level - 1)
+	rate_per_min = rate_of(item)
 	for p in products():
 		output.caps[p] = d.cap * ground + Stacks.SIZE * (level - 1) if p == d.item else int(d.products[p].cap)
 	input.caps.clear()
@@ -302,14 +325,21 @@ func craft() -> void:
 	_craft_ware()
 	if residence != null or crop != null:
 		return  # (a tent city's own item is its beds: nothing to make; a farm's grows, and comes in whole: Crop)
+	var use := {}  # raw -> the whole units this craft takes
+	var left := {}
 	for raw in recipe:
-		if input.count(raw) < recipe[raw]:
+		var owed: float = float(spared.get(raw, 0.0)) + recipe[raw] * saving(item)
+		var whole := floori(owed + 0.001)
+		use[raw] = int(recipe[raw]) - whole
+		left[raw] = owed - whole
+		if input.count(raw) < use[raw]:
 			return
 	price = Pricing.after_craft(price, floor_price(), tick, stock(), capacity())
 	if stock() >= capacity():
 		return
 	for raw in recipe:
-		input.take(raw, recipe[raw])
+		input.take(raw, use[raw])
+		spared[raw] = left[raw]
 	output.add(item, 1)
 	crafted_total += 1
 

@@ -178,3 +178,20 @@ func test_a_street_point_sealed_off_is_passed_over() -> void:
 		w.walking.step(d, Vector2(20, 0), 0.1)
 		through += 1 if Rect2(8, -2, 4, 4).has_point(d.pos) else 0
 	check(d.pos.distance_to(Vector2(20, 0)) <= 0.6 and through == 0, "so they pass it over and get there, round the yard (%.2f m short, %d steps in it)" % [d.pos.distance_to(Vector2(20, 0)), through])
+
+
+func test_a_camp_keeper_behind_their_stall_goes_round_to_mend_it() -> void:
+	var got := 0
+	var tried := 0
+	for turn in 8:
+		var front := Vector2.from_angle(TAU * turn / 8.0 + 0.64)
+		for corner in [1.22, -1.22]:  # (a back corner: the post is just through the wall)
+			var w := World.new()
+			var camp := Camp.pitch(w, Vector2(0.17, 0.31), front, 0.0, "scrap_camp", "Camp keeper")
+			var d := w.drone(camp.owner)
+			d.pos = camp.pos + Vector2(-front.y, front.x) * corner - front * 2.01
+			for i in 150:
+				w.walking.step(d, camp.post(), 0.1)
+			tried += 1
+			got += 1 if d.pos.distance_to(camp.post()) < 0.1 else 0
+	check(got == tried, "from either back corner, whichever way it faces, they get to their post (%d of %d)" % [got, tried])

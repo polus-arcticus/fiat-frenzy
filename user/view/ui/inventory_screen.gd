@@ -83,7 +83,7 @@ func _build_left() -> PanelContainer:
 	Ui.label(v, "Your inventory", 24)
 	_wallet = Ui.label(v, "", 17)
 	for k in Drone.NEEDS:
-		_left_bars[k] = Ui.bar(v, k, Ui.bar_color(k), 220.0, 60.0)
+		_left_bars[k] = Ui.need_bar(v, k, 220.0, 60.0)
 	Ui.label(v, "Loadout", 18)
 	_loadout = _grid(v, Loadout.SLOTS)
 	Ui.label(v, "Bag", 18)
@@ -177,7 +177,7 @@ func _refresh_player() -> void:
 	var p := world.player
 	_wallet.text = "cash  $%.2f   (stakes paid you $%.2f)" % [world.ledger.player_cash, world.ledger.stake_income]
 	for k in _left_bars:
-		_left_bars[k].value = p.bars[k] * 100.0
+		Ui.show_need(_left_bars[k], p.bars[k])
 	Ui.clear(_loadout)
 	var worn := world.loadout.items()
 	for i in Loadout.SLOTS:
@@ -274,7 +274,7 @@ func _refresh_makes() -> void:
 	var why := {}  # product -> why it can't be switched to ("" if it can)
 	for p in d.all_products():
 		why[p] = "" if p == m.item else world.levels.why_not_make(m, p)
-	var shown := "%s|%s|%s|%s" % [m.uid, m.item, why.values(), m.working]
+	var shown := "%s|%s|%s|%s|%s" % [m.uid, m.item, why.values(), m.working, m.rank.picks]
 	if shown == _makes_shown:
 		return
 	_makes_shown = shown
@@ -289,7 +289,8 @@ func _refresh_makes() -> void:
 		var named: String = str(p).replace("_", " ")
 		var button := Button.new()
 		button.name = "Make_%s" % p
-		button.text = ("✓ " if p == m.item else "") + named.capitalize()
+		var perks := ["faster", "leaner"].filter(func(kind): return m.rank.took(kind, p))
+		button.text = ("✓ " if p == m.item else "") + named.capitalize() + ("" if perks.is_empty() else " (%s)" % ", ".join(perks))
 		button.toggle_mode = true
 		button.button_pressed = p == m.item
 		button.add_theme_color_override("font_pressed_color", Color(0.6, 1.0, 0.55))

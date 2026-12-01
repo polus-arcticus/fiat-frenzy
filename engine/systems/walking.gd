@@ -19,6 +19,7 @@ const EFFORT_STEP := 32.0
 const SHORT_HOP := 60.0
 const DETOUR := 1.5
 const DETOUR_FREE := 15.0
+const DOORSTEP := 1.2  # metres from a tent's door within which one bound for its inside walks straight in
 
 var _w: World
 
@@ -137,11 +138,17 @@ func _walk(d: Drone, goal: Vector2, dt: float) -> void:
 
 ## If something solid is in the way of the leg from here to the next waypoint, replace the waypoint with a way round. Someone
 ## inside a tent (the medic at the first aid post) goes out by its open front first: the way round is planned from outside.
+## And whoever is bound for a spot inside one (a camp keeper's post) goes in by the front.
 func _plan_leg(d: Drone) -> void:
 	var tent := _tent_around(d.zone, d.pos)
 	if tent != null and not tent.enclosure.contains(d.route[0]) and d.pos.distance_to(tent.door) > 0.3:
 		d.route.insert(0, tent.door)
 		return
+	var into := _tent_around(d.zone, d.route[0])
+	if into != null and into != tent:
+		if d.pos.distance_to(into.door) < DOORSTEP and into.clear(d.pos, d.route[0]):
+			return  # on its doorstep: straight in
+		d.route.insert(0, into.door)  # (the grid closes a narrow tent: from behind it, the wall looked open and they stuck)
 	var around := _w.nav.path(d.zone, d.pos, d.route[0])
 	# No way there at all (a point of the street shut in by stalls and walls): on to the next that can be reached. (Walking
 	# straight at it, they came up against a tent's side and stood there until they collapsed.)

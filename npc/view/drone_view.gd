@@ -240,6 +240,8 @@ func _play(clip: String) -> void:
 func _caption() -> String:
 	var wants: Array = world.needs.demands(drone) if drone.kind != "passerby" else \
 		Passersby.NEEDS.filter(func(bar): return drone.bars[bar] < Passersby.WANTS_BELOW).map(func(bar): return Drone.BARS[bar].cls)
+	if drone.bars.hunger >= Needs.NEED_BELOW:
+		wants = wants.filter(func(cls): return cls != "food")  # (after better food, if there is any: not what anyone calls hungry)
 	var line := ""
 	if drone.care != "":
 		line = {"down": "collapsed, waiting for the ambulance", "patient": "resting in the medical tent"}.get(drone.care, "")

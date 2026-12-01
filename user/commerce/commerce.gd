@@ -111,9 +111,11 @@ func consume(item: String) -> Dictionary:
 		return _no("You don't have any.")
 	if Catalog.item(item).use() != "consume":
 		return _no("You can't eat or drink that.")
+	var bar: String = Drone.need_of().get(Catalog.class_of(item), "")
+	if p.bars[bar] >= Catalog.item(item).tier and Catalog.item(item).tier < int(Drone.BARS[bar].levels):
+		return _no("You're past that: %s only fills the first %d of your %s." % [_name(item), Catalog.item(item).tier, bar])
 	var amount: float = _w.needs.eat(p, item)
 	p.carry.take(item, 1)
-	var bar: String = Drone.need_of().get(Catalog.class_of(item), "")
 	return _yes("Had 1 %s: %s +%d%%." % [_name(item), bar, roundi(amount * 100.0)])
 
 

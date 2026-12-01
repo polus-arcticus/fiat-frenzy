@@ -96,6 +96,8 @@ func test_a_drone_only_shops_in_its_own_zone() -> void:
 	var w := _two_towns()
 	w.machines[0].output.add("bread", 5)
 	w.machines[1].output.add("bread", 5)
+	for i in [1, 3]:
+		w.drones[i].bars.hunger = 0.2
 	var near := w.logistics.supply.best_supply(w.drones[1], "food")
 	var far := w.logistics.supply.best_supply(w.drones[3], "food")
 	check(near == w.machines[0], "the district drone is served by the district bakery")

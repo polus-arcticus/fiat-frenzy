@@ -9,6 +9,10 @@
 ## Survival comes first when it can be answered. When no supply can answer it (nothing for sale, or
 ## nothing affordable) the drone moves on to its vocation rather than waiting, or a baker too hungry to
 ## buy flour would starve in a town whose only bread is the bakery's.
+##
+## Hunger stacks in levels (Drone.BARS) and a food fills only up to its tier. Someone wants a food when their bar is within
+## NEED_BELOW of that top or lower (`wants`): bread below 0.5, a grain loaf below 1.5. So the satiated look for better food,
+## and pass by what would only fill the famished level.
 class_name Needs
 extends RefCounted
 
@@ -53,13 +57,11 @@ func decay(d: Drone, dt: float) -> void:
 ## A vendor in need of what their own stand makes takes one off their own shelf: it is theirs, so no money moves, and
 ## nobody else's stand is needed (the lemonade seller is often the only drink in town, and cannot buy from themselves).
 func _own_shelf(d: Drone) -> void:
-	if not Drone.NEEDS.any(func(n): return Drone.BARS[n].eaten and d.bars[n] < NEED_BELOW):
-		return
 	var m = _w.machine_of(d)
 	if m == null or not m.offers(m.item):
 		return
 	var bar: String = NEED_OF.get(Catalog.class_of(m.item), "")
-	if bar != "" and Drone.BARS[bar].eaten and d.bars[bar] < NEED_BELOW:
+	if bar != "" and Drone.BARS[bar].eaten and wants(d, m.item):
 		m.output.take(m.item, 1)
 		m.refresh()
 		eat(d, m.item)
@@ -93,8 +95,17 @@ func warmth_gain(d: Drone) -> float:
 	return g
 
 
-## Uses up one food or drink item: refills the matching bar. Returns how much it refilled, 0 if the item
-## isn't something to eat or drink.
+## Would `d` go and get an `item` just now: is the bar it answers low enough for its tier? (Anything that answers no eaten
+## bar is wanted by whoever asks.)
+func wants(d: Drone, item: String) -> bool:
+	var bar: String = NEED_OF.get(Catalog.class_of(item), "")
+	if bar == "" or not Drone.BARS[bar].eaten:
+		return true
+	return d.bars[bar] < Catalog.item(item).tier - NEED_BELOW
+
+
+## Uses up one food or drink item: refills the matching bar, up to the item's tier. Returns how much it refilled: 0 if the item
+## isn't something to eat or drink, or the bar is past what it can fill.
 func eat(d: Drone, item: String) -> float:
 	if not Catalog.is_consumable(item):
 		return 0.0
@@ -102,8 +113,9 @@ func eat(d: Drone, item: String) -> float:
 	var bar: String = NEED_OF.get(Catalog.class_of(item), "")
 	if bar == "" or not Drone.BARS[bar].eaten:
 		return 0.0
-	d.bars[bar] = minf(1.0, d.bars[bar] + amount)
-	return amount
+	var was: float = d.bars[bar]
+	d.bars[bar] = maxf(was, minf(float(Catalog.item(item).tier), was + amount))
+	return d.bars[bar] - was
 
 
 ## Sleepers leave their tent or fire at dawn, or once they've warmed through (in the running zones, or the ones given).
@@ -175,7 +187,10 @@ func demands(d: Drone) -> Array:
 	var survival: Array = []
 	for bar in Drone.NEEDS:  # (in the table's order: the sort below keeps ties as they come)
 		var below := NIGHT_SEEKS_WARMTH if bar == "warmth" and _w.clock.is_night() else NEED_BELOW
-		if d.bars[bar] < below:
+		var better: bool = d.bars[bar] >= below and Drone.BARS[bar].eaten and not d.needless \
+			and d.bars[bar] < Catalog.top_tier(Drone.BARS[bar].cls) - NEED_BELOW \
+			and _w.logistics.supply.on_sale(d, Drone.BARS[bar].cls)  # (not short, but there is better to be had)
+		if d.bars[bar] < below or better:
 			survival.append([Drone.BARS[bar].cls, d.bars[bar]])
 	survival.sort_custom(func(a, b): return a[1] < b[1])
 	var out: Array = survival.map(func(x): return x[0])

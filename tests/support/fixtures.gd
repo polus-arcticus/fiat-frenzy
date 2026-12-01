@@ -151,6 +151,9 @@ static func grown_tile(landing: TileLanding) -> World:
 static func raise(m: Machine, level := 2) -> void:
 	m.rank.level = level
 	m.rank.paid = level
+	for at in range(2, level + 1):  # (and takes what each level opens, as the player might)
+		for p in m.def().ladder.rows[at - 1].opens:
+			m.rank.picks.append([at, "open", p])
 	m.refit()
 
 

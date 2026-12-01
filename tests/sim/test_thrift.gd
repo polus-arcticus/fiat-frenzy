@@ -49,7 +49,7 @@ func test_at_level_two_it_is_a_clothing_shop_with_proper_coats() -> void:
 	check(stall.materials_wanted() == {"scrap": 20, "cotton": 4}, "with money saved, it pays for level 2 and orders scrap and a farm's cotton")
 	Fixtures.run(w, 3000, true)
 	check(stall.level == 2 and stall.display_name() == "Clothing shop", "the runner brings them, and it is a clothing shop")
-	check(w.levels.switch_to(stall, "coat") == "" and is_equal_approx(stall.price, Catalog.item("coat").price), "switched to coats, at a coat's price ($%.0f)" % stall.price)
+	check(w.levels.choose(stall, "open", "coat") == "" and stall.item == "coat" and is_equal_approx(stall.price, Catalog.item("coat").price), "switched to coats, at a coat's price ($%.0f)" % stall.price)
 	Fixtures.run(w, 3000, true)
 	var r := w.commerce.buy(stall, "coat")
 	check(r.ok and w.loadout.insulation() >= Catalog.item("coat").insulation, "a coat keeps out more: %s" % r.text)

@@ -1,6 +1,7 @@
 ## VIEW PART. The four little bars over a drone's head: money (green) above hunger, thirst and warmth, so who is broke
 ## shows from across the street: an empty money bar, and no dark notches. The dark strip above it has a notch for every
-## order of magnitude of money (see Wealth: $10, $100, $1,000, $10,000) and the bar fills toward the next. It faces the
+## order of magnitude of money (see Wealth: $10, $100, $1,000, $10,000) and the bar fills toward the next. A bar of several
+## levels (hunger: Drone.BARS) has a deep red strip of its own, a third of it for each level full. It faces the
 ## camera, and drops down beside someone who is lying down. Reads a Drone; owns nothing.
 class_name BarsRig
 extends Node3D
@@ -12,28 +13,40 @@ const STANDING_Y := 2.48
 const LYING_Y := 1.2
 
 const TIER := Color(0.16, 0.52, 0.28)  # the dark strip above the money bar: one notch per order of magnitude
+const STACK := Color(0.62, 0.07, 0.09)  # the strip above a bar of several levels
 const BORDER := Color(0.97, 0.95, 0.88, 0.96)  # a pale frame round every bar, so the dark green (and the rest) stands out from its backing
+const STRIP_ROOM := 0.1  # the height a strip takes between its bar and the row above
 
 var _fills := {}  # bar name -> the quad whose width shows the level
-var _tier: MeshInstance3D
-var _tier_back: MeshInstance3D
-var _tier_border: MeshInstance3D
+var _tier: MeshInstance3D  # money's strip
+var _stacks := {}  # bar name -> its strip, for a bar of several levels
+var _strip_parts: Array[MeshInstance3D] = []
 
 
 func _init() -> void:
 	name = "Bars"
 	position = Vector3(0, STANDING_Y, 0)
-	var row := 0
+	var y := 0.0
 	for key in ["money"] + Drone.NEEDS:
-		var y := -row * (BAR_H + 0.03)
+		var stacked: bool = key != "money" and int(Drone.BARS[key].levels) > 1
+		if stacked:
+			y -= STRIP_ROOM
+			_stacks[key] = _strip(y, STACK)
 		_quad(Vector3(0, y, 0), 0.0, BORDER, -1, BAR_W + 0.08, BAR_H + 0.07)
 		_quad(Vector3(0, y, 0), 0.0, Color(0.1, 0.09, 0.14, 1.0), 0, BAR_W + 0.04, BAR_H + 0.03)
 		_fills[key] = _quad(Vector3(-BAR_W * 0.5, y, 0.002), BAR_W * 0.5, COLORS.get(key, Color(0.7, 0.7, 0.7)), 1, BAR_W, BAR_H)
-		row += 1
-	var ty := BAR_H * 0.5 + 0.045
-	_tier_border = _quad(Vector3(0, ty, 0), 0.0, BORDER, -1, BAR_W + 0.08, 0.09)
-	_tier_back = _quad(Vector3(0, ty, 0), 0.0, Color(0.1, 0.09, 0.14, 1.0), 0, BAR_W + 0.04, 0.05)
-	_tier = _quad(Vector3(-BAR_W * 0.5, ty, 0.002), BAR_W * 0.5, TIER, 1, BAR_W, 0.035)
+		y -= BAR_H + 0.03
+	_tier = _strip(0.0, TIER)
+
+
+## A thin strip over the bar at `y`, with its frame and backing. Returns the quad whose width shows how full it is.
+func _strip(y: float, color: Color) -> MeshInstance3D:
+	var sy := y + BAR_H * 0.5 + 0.045
+	_strip_parts.append(_quad(Vector3(0, sy, 0), 0.0, BORDER, -1, BAR_W + 0.08, 0.09))
+	_strip_parts.append(_quad(Vector3(0, sy, 0), 0.0, Color(0.1, 0.09, 0.14, 1.0), 0, BAR_W + 0.04, 0.05))
+	var fill := _quad(Vector3(-BAR_W * 0.5, sy, 0.002), BAR_W * 0.5, color, 1, BAR_W, 0.035)
+	_strip_parts.append(fill)
+	return fill
 
 
 ## A flat quad. `anchor` shifts the mesh so scaling x grows it from the left edge.
@@ -62,13 +75,14 @@ func refresh(drone: Drone, shown: bool, camera: Camera3D) -> void:
 	if camera != null:
 		global_basis = camera.global_basis
 	for key in _fills:
-		var level: float = Wealth.progress(drone.wallet) if key == "money" else drone.bars[key]
+		var level: float = Wealth.progress(drone.wallet) if key == "money" else Drone.level_progress(drone.bars[key])
 		_fills[key].scale.x = maxf(0.001, level)
 		_fills[key].get_parent().visible = shown
 	_tier.scale.x = maxf(0.001, float(Wealth.tiers(drone.wallet)) / float(Wealth.MAX_TIER))
-	_tier.visible = shown
-	_tier_back.visible = shown
-	_tier_border.visible = shown
+	for key in _stacks:
+		_stacks[key].scale.x = maxf(0.001, float(Drone.full_levels(drone.bars[key])) / float(Drone.BARS[key].levels))
+	for part in _strip_parts:
+		part.visible = shown
 
 
 ## Moves toward the lying-down height (k is how far to ease this frame).

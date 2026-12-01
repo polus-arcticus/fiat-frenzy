@@ -2,6 +2,35 @@
 extends TestCase
 
 
+func test_hunger_levels() -> void:
+	note("hunger stacks in three levels, and a food only fills up to its tier")
+	var w := World.new()
+	var d := w.add_person(Vector2.ZERO, 20.0)
+	d.bars = Fixtures.bars(0.7, 1.0, 1.0)
+	check(not w.needs.wants(d, "bread") and w.needs.wants(d, "grain_bread"), "most of the way up the first level: no bread, but a grain loaf")
+	d.bars.hunger = 0.4
+	w.needs.eat(d, "bread")
+	check(is_equal_approx(d.bars.hunger, 0.9), "bread fills it")
+	w.needs.eat(d, "bread")
+	check(is_equal_approx(d.bars.hunger, 1.0), "and no further than the top of the first level")
+	check(Drone.full_levels(d.bars.hunger) == 0 and is_equal_approx(Drone.level_progress(d.bars.hunger), 1.0), "which shows as a full bar, the strip empty")
+	check(w.needs.demands(d).is_empty(), "with nothing better on sale, they want nothing")
+	w.needs.eat(d, "grain_bread")
+	check(is_equal_approx(d.bars.hunger, 1.65) and Drone.full_levels(d.bars.hunger) == 1, "a grain loaf dings into the second")
+	check(is_equal_approx(w.needs.eat(d, "bread"), 0.0) and is_equal_approx(d.bars.hunger, 1.65), "where bread does nothing")
+	w.needs.decay(d, 60.0)
+	check(is_equal_approx(d.bars.hunger, 1.55), "each level lasts as long as the one bar did")
+	var m := w.machine_of(w.add_vendor("bakery", Vector2(5, 0), 0.0, true))
+	m.output.add("bread", 5)
+	d.bars.hunger = 1.2
+	check(w.logistics.supply.best_supply(d, "food") == null, "the satiated pass a bread stall by")
+	Fixtures.raise(m)  # (a bake shop's loaf)
+	m.make("grain_bread")
+	m.output.add("grain_bread", 5)
+	m.refresh()
+	check(w.needs.demands(d) == ["food"] and w.logistics.plan(d)["item"] == "grain_bread", "and go for a grain loaf where there is one")
+
+
 func test_maslow_demands() -> void:
 	note("a drone's demands change with Maslow's order")
 	var w := World.new()

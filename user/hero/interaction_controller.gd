@@ -115,13 +115,14 @@ func _process(delta: float) -> void:
 			_refresh_in = 0.25
 			screen.refresh()
 		return
-	var shown := ""
+	var shown := {}  # action -> the prompt of the first verb for it that applies: each key says what it would do
 	if player.controls_enabled:
 		for v in _verbs:
-			shown = v.prompt.call()
-			if shown != "":
-				break
-	hud.show_prompt(shown)
+			if not shown.has(v.action):
+				var text: String = v.prompt.call()
+				if text != "":
+					shown[v.action] = text
+	hud.show_prompt("      ".join(shown.values()))
 
 
 func _unhandled_input(e: InputEvent) -> void:

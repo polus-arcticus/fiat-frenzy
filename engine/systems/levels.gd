@@ -4,8 +4,9 @@
 ##   1. when its owner's savings (their wallet: mostly money the hero printed, takings count too) cover the next level's price,
 ##      its materials' worth and the reserve everyone keeps, they pay the price, sunk, like a repair;
 ##   2. that is an order: the level's materials are brought in (the runners bring a shop's; a hauler fetches its own);
-##   3. when they are all in, they are used up and the business is that level, at once. What the level opens, the player can
-##      switch it to (switch).
+##   3. when they are all in, they are used up and the business is that level, at once. A level that opens a product then
+##      waits on the player's choice (choose): that product, or what it makes now made faster or leaner. Until then it goes on
+##      as it was, at its new level.
 ## A level is only paid for while its materials can be had somewhere near: money isn't sunk into a bike nobody can make.
 ##
 ## **A person's level** is experience: every dollar the player gives someone (a gift, an investment, a bill they pick up) counts
@@ -88,7 +89,10 @@ func missing_source(d: Drone) -> String:
 ## within a runner's reach (MachineDef.products "supply": a grain loaf with no farm near would leave the town without bread).
 func why_not_make(m: Machine, product: String) -> String:
 	if not product in m.products():
-		return "Opens at level %d." % m.def().ladder.opening(product)
+		var at := m.def().ladder.opening(product)
+		if at > m.level:
+			return "Opens at level %d." % at
+		return "Not taken at level %d." % at if m.rank.picked(at) else "Talk to the owner (Q) to choose what to build."
 	var short := short_supply(m, product)
 	return "" if short == "" else "Not enough %s is grown within a runner's reach." % short.replace("_", " ")
 
@@ -99,6 +103,47 @@ func switch_to(m: Machine, product: String) -> String:
 	if why == "":
 		m.make(product)
 	return why
+
+
+## The first level `m` has reached that opens a product and still waits on the player's choice, or 0.
+func choice_due(m: Machine) -> int:
+	for at in range(2, m.level + 1):
+		if not m.def().ladder.rows[at - 1].opens.is_empty() and not m.rank.picked(at):
+			return at
+	return 0
+
+
+## A working business waiting on a choice, or null.
+func next_to_choose() -> Machine:
+	for m in _w.machines:
+		if m.working and choice_due(m) > 0:
+			return m
+	return null
+
+
+## What can be chosen for `m` now, as {kind, product}: each product the level opens ("open"), then what it makes made
+## "faster" or "leaner". Empty if nothing is due.
+func choices(m: Machine) -> Array:
+	var at := choice_due(m)
+	if at == 0:
+		return []
+	var out: Array = m.def().ladder.rows[at - 1].opens.map(func(p): return {"kind": "open", "product": p})
+	for kind in ["faster", "leaner"]:
+		out.append({"kind": kind, "product": m.item})
+	return out
+
+
+## Takes one of `m`'s choices. A product opened is switched to at once, if enough of what it lives on is made near. Returns
+## why not, or "" if it was taken.
+func choose(m: Machine, kind: String, product: String) -> String:
+	if not {"kind": kind, "product": product} in choices(m):
+		return "That isn't on offer."
+	m.rank.picks.append([choice_due(m), kind, product])
+	if kind == "open":
+		switch_to(m, product)
+	m.refit()
+	_w.zones.invalidate()
+	return ""
 
 
 ## The first thing `product` lives on that isn't made enough of near `m`, or "".
