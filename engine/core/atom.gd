@@ -9,6 +9,7 @@
 ##   food      a bakery (bread needs only leftovers)
 ##   clothes   a thrift stall (the tailor), of scrap
 ##   boards    a homeless camp, of scrap
+##   batteries an electronics bench, of scrap: what every trade's level 2 asks for
 ## Each comes as a newcomer does, into the tent the hero put up; a business is found wrecked and its owner broke (the hero's
 ## money gets it going). The tent city's first level holds the keeper and seven more (MachineDef.cap), so a
 ## second of anything, or a farmer, means doing without something else until it is a hostel.
@@ -23,10 +24,10 @@ extends RefCounted
 ## The default workers' places by their role (Workers), and the tent city, the bins (the middle of the station), the fountain
 ## and the fire. The tent row grows down the street from "tent", so nothing stands beyond it.
 const LAYOUT := {
-	"tent": [7.0, "wall", 2.0], "lemonade_stand": [2.5, "kerb", 0.6], "bakery": [-2.5, "kerb", 0.6], "fire": [-4.0, "wall", 1.0],
+	"tent": [7.0, "wall", 2.0], "water_stand": [2.5, "kerb", 0.6], "bakery": [-2.5, "kerb", 0.6], "fire": [-4.0, "wall", 1.0],
 	"runner": [-6.5, "road", 1.5], "fountain": [-10.0, "kerb", 0.6],
 	"bottle_depot": [-14.0, "kerb", 0.6], "first_aid": [-19.0, "wall", 2.0], "bins": [-24.0, "wall", 1.5],
-	"thrift_stall": [-32.0, "wall", 2.0], "scrap_camp": [-39.0, "wall", 2.0],  # (past the bins: room for a pile beside each)
+	"thrift_stall": [-32.0, "wall", 2.0], "scrap_camp": [-39.0, "wall", 2.0], "electronics_bench": [-46.0, "wall", 2.0],  # (past the bins: room for a pile beside each)
 }
 
 

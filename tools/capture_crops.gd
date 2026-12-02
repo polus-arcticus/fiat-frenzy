@@ -67,17 +67,17 @@ func _run() -> void:
 	game.farmer_talk.talk(farmer)
 	await _shot("11_talk", 120)
 	game.farmer_talk.dialogue.close()
-	# Cotton, at a glasshouse's post.
-	var glass: Array = w.farms.filter(func(f): return f.crop == "cotton" and (f.post as Vector2).is_finite())
+	# Strawberries, at a glasshouse's post.
+	var glass: Array = w.farms.filter(func(f): return f.crop == "fruit" and (f.post as Vector2).is_finite())
 	glass.sort_custom(func(a, b): return city.pos.distance_to(a.post) < city.pos.distance_to(b.post))
 	if glass.is_empty():
-		print("no cotton land")
+		print("no strawberry land")
 		quit()
 		return
 	var farm: Dictionary = glass[0]
-	print("cotton: %s, %d m from the farm town" % [farm.kind, city.pos.distance_to(farm.post)])
+	print("fruit: %s, %d m from the farm town" % [farm.kind, city.pos.distance_to(farm.post)])
 	w.build_zone = city.zone
-	var grower := w.add_farm("cotton", farm.post, farm.front, farm.plots)
+	var grower := w.add_farm("fruit", farm.post, farm.front, farm.plots)
 	grower.needless = true
 	var c := w.machine_of(grower)
 	w.arrivals.append_array([c, grower])
@@ -91,5 +91,5 @@ func _run() -> void:
 		c.crop.stage = k
 		c.crop.time = 0.0
 		c.crop.work = c.crop.work_needed(c) * 0.3
-		await _shot("12_cotton_%s" % Crops.of("cotton").stages[k].id, 60)
+		await _shot("12_fruit_%s" % Crops.of("fruit").stages[k].id, 60)
 	quit()

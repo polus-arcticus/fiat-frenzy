@@ -71,11 +71,11 @@ func test_most_pressing_need_goes_first() -> void:
 	note("the drone targets the supply for its most pressing need")
 	var w := World.new()
 	w.add_vendor("bakery", Vector2(10, 0))
-	w.add_vendor("lemonade_stand", Vector2(-10, 0))
+	w.add_vendor("water_stand", Vector2(-10, 0))
 	var d := w.add_person(Vector2(0, 0), 20.0)
 	d.bars = Fixtures.bars(0.4, 0.1, 1.0)
 	var job := w.logistics.plan(d)
-	check(job["for"] == "drink" and job.target.kind == "lemonade_stand", "thirstier than hungry: lemonade first")
+	check(job["for"] == "drink" and job.target.kind == "water_stand", "thirstier than hungry: lemonade first")
 	d.bars = Fixtures.bars(0.1, 0.4, 1.0)
 	job = w.logistics.plan(d)
 	check(job["for"] == "food" and job.target.kind == "bakery", "hungrier than thirsty: the bakery")
@@ -216,7 +216,7 @@ func test_the_needier_walk_faster_to_what_they_need() -> void:
 func test_the_thirstiest_get_to_a_thin_shelf_first() -> void:
 	note("two drinkers the same distance from a stand with one drink left: the one who needs it more gets it")
 	var w := World.new()
-	var seller := w.add_vendor("lemonade_stand", Vector2(0, 0))
+	var seller := w.add_vendor("water_stand", Vector2(0, 0))
 	var stand := w.machine_of(seller)
 	stand.rate_per_min = 0.0
 	stand.output.take(stand.item, stand.stock() - 1)

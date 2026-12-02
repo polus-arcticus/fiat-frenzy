@@ -24,9 +24,13 @@ const HOPES := ["They want a room with a lock and a window.", "They are saving f
 const HERE := {"person":"Gets by on what the street gives.", "runner": "Pushes a cart between the bins and the stands.",
 	"attendant": "Takes in the town's empties at the bottle depot, and pays a dollar on each.",
 	"medic": "Patches people up at the first aid post.", "tent": "Keeps the tent city, and makes tents and barrels from scrap.",
-	"bakery": "Bakes the town's bread.", "lemonade_stand": "Mixes lemonade from fountain water and what fruit the bins give up.",
-	"scrap_camp": "Builds old skateboards and bikes out of scrap.", "thrift_stall": "Stitches old coats from scrap.",
+	"bakery": "Bakes the town's bread.", "water_stand": "Pours cups of the fountain's water, and lemonade once there is fruit.",
+	"scrap_camp": "Builds old skateboards and bikes out of scrap.",
+	"electronics_bench": "Builds batteries out of the town's scrap, and chips and phones as the bench grows.", "thrift_stall": "Stitches old coats from scrap.",
+	"grain_garden": "Tends a victory garden of grain, and takes the town's compost.",
+	"fruit_garden": "Tends a victory garden of strawberries, and takes the town's compost.",
 	"grain_farm": "Grows grain, and takes the town's compost.",
+	"fruit_farm": "Grows strawberries under glass, and takes the town's compost.",
 	"cotton_farm": "Grows cotton, and takes the town's compost."}
 
 

@@ -122,7 +122,7 @@ func test_haulers_supply_in_order() -> void:
 	w.add_bottle_depot(Vector2(0, -20))
 	var shops := {}
 	var x := 0.0
-	for kind in ["lemonade_stand", "thrift_stall", "bakery", "scrap_camp"]:
+	for kind in ["water_stand", "thrift_stall", "bakery", "scrap_camp"]:
 		x += 6.0
 		var m := w.machine_of(w.add_vendor(kind, Vector2(x, 0), 60.0))
 		m.input.counts.clear()
@@ -137,10 +137,10 @@ func test_haulers_supply_in_order() -> void:
 	var runner := w.add_runner(Vector2(2, 3), 20.0)
 	runner.bars = Fixtures.bars(1.0, 1.0, 1.0)
 	var next := func() -> Machine: return w.logistics.hauling.haul_job(runner).dest
-	check(Hauling.rank(shops.lemonade_stand, "water") < Hauling.rank(shops.thrift_stall, "scrap") and Hauling.rank(shops.thrift_stall, "scrap") < Hauling.rank(shops.bakery, "leftovers") \
+	check(Hauling.rank(shops.water_stand, "water") < Hauling.rank(shops.thrift_stall, "scrap") and Hauling.rank(shops.thrift_stall, "scrap") < Hauling.rank(shops.bakery, "leftovers") \
 		and Hauling.rank(shops.bakery, "leftovers") < Hauling.rank(shops.scrap_camp, "scrap"), "drink, then warmth, then food, then goods")
-	check(next.call() == shops.lemonade_stand, "all short: the drink first")
-	var drinks: Machine = shops.lemonade_stand
+	check(next.call() == shops.water_stand, "all short: the drink first")
+	var drinks: Machine = shops.water_stand
 	drinks.output.add(drinks.item, drinks.capacity())
 	check(next.call() == shops.thrift_stall, "its shelf full, the lemonade waits behind whoever is running low")
 	var coats: Machine = shops.thrift_stall

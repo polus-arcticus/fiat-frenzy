@@ -16,7 +16,7 @@ func _run() -> void:
 	await _wait_for_dressing()
 	_stand(sc.ecb_stop.at, sc.ecb_market.pos, 1.6)  # (the hero's coming wakes the zone)
 	game.advance(1.0)
-	for pair in [[sc.ecb_market, ["scrap_camp", "runner", "bakery"]], [sc.farm_market, ["farmer", "runner", "lemonade_stand"]], [sc.harbour_market, ["scrap_camp", "runner", "bakery"]]]:
+	for pair in [[sc.ecb_market, ["scrap_camp", "runner", "bakery"]], [sc.farm_market, ["farmer", "runner", "water_stand"]], [sc.harbour_market, ["scrap_camp", "runner", "bakery"]]]:
 		var city: Machine = pair[0]
 		for role in pair[1]:
 			w.lodging.add_tent(city, role)

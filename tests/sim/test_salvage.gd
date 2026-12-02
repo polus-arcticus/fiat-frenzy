@@ -9,6 +9,7 @@ func _camp(cash := 100.0) -> Array:
 	var w := World.new()
 	var camp := Camp.pitch(w, Vector2.ZERO, Vector2(0, 1), 50.0)
 	var runner := w.add_runner(Vector2(4, 3), 5.0)
+	w.add_vendor("electronics_bench", Vector2(60, 0), 20.0)  # (every level 2 asks for a battery: someone near makes them)
 	w.add_player(camp.pos + camp.front * 2.0, 0.0)
 	w.player.carry.counts.clear()
 	w.player.make_needless()  # (the hero waits about while the camp works: these tests are not about the hero's hunger)
@@ -28,7 +29,7 @@ func test_scrap_gathers_in_the_garbage() -> void:
 	check(pile.output.count("scrap") == int(k.rate * 10), "a garbage bin gathers %d scrap in ten minutes" % pile.output.count("scrap"))
 	Fixtures.run(w, 6000)
 	check(pile.output.count("scrap") == k.cap, "up to %d" % k.cap)
-	check("scrap" in Catalog.scavenged_goods() and is_equal_approx(pile.price_of("scrap"), 0.0) and Catalog.base_price("scrap") == 0.0, "it is free, and worth nothing to the fund")
+	check("scrap" in Catalog.scavenged_goods() and is_equal_approx(pile.price_of("scrap"), 0.0) and Catalog.base_price("scrap") > 0.0, "the bin gives it free, and it has a raw price: what a shop pays the fund, and the runner's 30% is on")
 
 
 func test_a_runner_gathers_scrap_for_the_camp() -> void:
@@ -42,7 +43,7 @@ func test_a_runner_gathers_scrap_for_the_camp() -> void:
 	var wallet := keeper.wallet
 	Fixtures.run(w, 300, true)
 	check(camp.input.count("scrap") > 0 or camp.crafted_total > 0, "the scrap reaches the camp (%d in hand, %d boards made)" % [camp.input.count("scrap"), camp.crafted_total])
-	check(runner.runner.delivered_total > 0 and keeper.wallet < wallet and Fixtures.accounted(w), "the keeper pays the runner the fee for it, and nothing else: the scrap is free")
+	check(runner.runner.delivered_total > 0 and keeper.wallet < wallet and Fixtures.accounted(w), "the keeper pays the runner for it, and the fund its raw price")
 
 
 func test_the_camp_sells_a_cheap_slow_board() -> void:
@@ -68,6 +69,7 @@ func test_a_camp_at_level_two_can_be_switched_to_bikes_and_its_bike_is_slow() ->
 	w.levels.give(keeper, 100.0)
 	w.levels.step(1.0)
 	camp.input.counts["scrap"] = camp.input.caps.scrap
+	camp.input.counts["battery"] = camp.input.caps.battery
 	w.levels.step(1.0)
 	check(camp.level == 2 and camp.products() == ["old_skateboard"] and w.levels.choice_due(camp) == 2, "money from the hero and its scrap make it a bike camp, level 2, waiting on the choice of what to build")
 	check(w.levels.choose(camp, "open", "old_bike") == "" and camp.products() == ["old_skateboard", "old_bike"] and camp.make("old_skateboard"), "bikes taken, and switched back to boards for now")
@@ -99,6 +101,7 @@ func test_slow_runners_build_a_tent_city_up_with_scrap() -> void:
 	w.begin_play()
 	Fixtures.fund(w, "atom")
 	var wares := city.per_craft("scrap") * Catalog.machine("tent").stock_crafts
+	Fixtures.run(w, 120, true)  # (the stands are mended, the electronics bench too: a hostel asks for a battery)
 	w.levels.give(w.drone(city.owner), 100.0)
 	w.levels.step(1.0)
 	check(city.input.caps.get("scrap", 0) == 320 + wares, "given the money, a tent city wants the scrap its hostel is built of, and its tents' and barrels' (%d)" % city.input.caps.get("scrap", 0))

@@ -71,7 +71,7 @@ func _build_prop() -> void:
 			_tent_modules()
 			if _look == "hostel":
 				_hostel_sign()
-		"lemonade_stand":
+		"water_stand":
 			_stall(Color(0.98, 0.86, 0.3), Color(1.0, 0.98, 0.9), Color(0.95, 0.9, 0.35))
 		"bike_shop", "skate_shop":
 			_shop_counter()
@@ -91,17 +91,23 @@ func _build_prop() -> void:
 			if _made == "old_bike":
 				for side in [-1.0, 1.0]:  # an old bike stood up at either end of the trestle, ready to go
 					BinsView.old_bike(_prop, Vector3(side * 1.7, 0.33, 0.2), Vector3(PI / 2.0, PI / 2.0, 0.1 * side))
+		"electronics_bench":  # a stall of scrap-built gear: blue awning, a crate of parts
+			_stall(Color(0.18, 0.44, 0.6), Color(0.82, 0.88, 0.9), Color(0.3, 0.3, 0.34))
+		"chip_workshop", "phone_workshop":
+			_kiosk(Color(0.18, 0.44, 0.6) if _look == "chip_workshop" else Color(0.22, 0.26, 0.34))
 		"bakery":
 			_stall(Color(0.72, 0.38, 0.28), Color(0.96, 0.9, 0.78), Color(0.85, 0.65, 0.35), false)
 			_bakery_goods()
 		"bake_shop":
 			_kiosk(Color(0.72, 0.38, 0.28))
 			_bakery_goods()
-		"coffee_stop":
-			_kiosk(Color(0.36, 0.22, 0.14))
-		"grain_farm", "cotton_farm", "tractor":  # (at level 2 the tractor is the farmer's: DroneView; the stand is the same)
+		"lemonade_stop":
+			_kiosk(Color(0.92, 0.78, 0.2))
+		"grain_farm", "fruit_farm", "cotton_farm", "grain_garden", "fruit_garden", "tractor":  # (at level 2 the tractor is the farmer's: DroneView; the stand is the same)
 			if machine.item == "grain":
 				_farm_stand(Color(0.85, 0.70, 0.32), Color(0.88, 0.76, 0.42))
+			elif machine.item == "fruit":
+				_farm_stand(Color(0.78, 0.28, 0.30), Color(0.92, 0.45, 0.45))
 			else:
 				_farm_stand(Color(0.45, 0.62, 0.50), Color(0.95, 0.95, 0.92))
 		_:  # (a kind with no look of its own yet: a plain stall, a kiosk from level 2, so it is never invisible)
@@ -250,7 +256,8 @@ func _refresh_board() -> void:
 		var free := world.lodging.free_tents(machine)
 		line = "%s\n%d tents  ·  %s" % [title, machine.residence.tents, "%d empty: someone's coming" % free if free > 0 else "all lived in"]
 	if Catalog.machine(machine.kind).by_area:
-		line += "\n%d m² worked%s" % [roundi(machine.plots * OsmFarms.PLOT), "  ·  composted" if machine.crop.extra > 0 else ""]
+		if not machine.def().garden:  # (a farm says how much ground it works; a garden is one bed)
+			line += "\n%d m² worked" % roundi(machine.plots * OsmFarms.PLOT)
 		line += "\n%s" % machine.crop.now(machine).name
 	var mine := machine.equity.share(world.ledger.local)
 	if mine > 0.0:

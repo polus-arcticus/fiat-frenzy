@@ -2,12 +2,17 @@
 ## (see ItemDef and MachineDef), so a fact like a price can only be set in one spot.
 ##
 ## The town's raw goods are what it throws away, salvaged from its bins (WasteBin): scrap from the garbage, recyclables from
-## the recycling (worth a deposit at the bottle depot), leftovers from the organics, and water from the fountains. Free to
+## the recycling (worth a deposit at the bottle depot), leftovers from the organics, and water from the fountains (drunk as
+## the stand's cups of water, or made into lemonade with a farm's fruit). Free to
 ## gather; a stall pays their price on delivery into the town's fund (Deposit.fund), and the runner's fee. Machines turn inputs
 ## into one output item. A machine's floor price is what its inputs cost it: the salvaged goods' price and the runner's fee,
 ## and whatever the seller charged for things bought from another business, like bread.
 class_name Catalog
 extends RefCounted
+
+## How many of the compost (leftovers) make one more of a crop (MachineDef.boost): and so what a crop costs.
+## Strawberries, the top food, take twice grain's: so they cost twice as much, and come half as fast.
+const COMPOST := {"grain": 3, "cotton": 3, "fruit": 12}
 
 static var _items: Dictionary[String, ItemDef] = _build_items()
 static var _machines: Dictionary[String, MachineDef] = _build_machines()
@@ -20,16 +25,26 @@ static func _build_items() -> Dictionary[String, ItemDef]:
 		# Salvaged from the town's bins (WasteBin). Free to gather; what a stall pays for them on delivery (their price) goes
 		# into the town's fund, the bottle depot's (Deposit.fund): the
 		# town's waste is sold to its stalls, and the takings come back out as the deposit on its bottles.
-		ItemDef.new("scrap", "material", 0.0),  # from the garbage bins: free, but someone has to gather it (runners: see WasteBin)
-		ItemDef.new("leftovers", "material", 0.75),  # from the organics bins: what the food stalls make bread and lemonade of
-		ItemDef.new("water", "material", 0.5),  # from the fountains: the lemonade stand's
+		# **The raw goods' prices are the only ones authored: everything else is built on them, 30% a step (Pricing.MARKUP).**
+		# From the bins they cost nothing to gather but a price into the town's fund, and the runner's 30% on top.
+		ItemDef.new("scrap", "material", 0.1),  # from the garbage bins
+		ItemDef.new("leftovers", "material", 0.4),  # from the organics bins: what the food stalls make bread of
+		ItemDef.new("water", "material", 0.25),  # from the fountains: the water stand's
 		ItemDef.new("recyclables", "material", 0.0),  # bottles, from the recycling bins: worth Deposit.DEPOSIT each at the bottle depot
-		ItemDef.new("grain", "material", 0.75),   # a farm's (OsmFarms): grain loaves and coffee are made of it
-		ItemDef.new("cotton", "material", 0.75),  # a farm's: the clothing shop's coats take it
+		# Grown from the ground: no price of their own. What a crop costs is what the compost that makes more of it costs,
+		# delivered, and the gardener's 30% (see _build_machines: about $2).
+		ItemDef.new("grain", "material", 0.0),   # a garden's or farm's (OsmFarms): grain loaves are made of it
+		ItemDef.new("cotton", "material", 0.0),  # a farm's: the clothing shop's coats take it
+		ItemDef.new("fruit", "food", 0.0, 0.9),   # a garden's strawberries (OsmFarms): food on top of the pyramid, and lemonade is made of them
 		ItemDef.new("bread", "food", 2.0, 0.5),  # its price is the bakery's own floor
 		ItemDef.new("grain_bread", "food", 2.5, 0.65),  # a bake shop's loaf, of a farm's grain: it goes further
-		ItemDef.new("lemonade", "drink", 0.0, 0.6),
-		ItemDef.new("coffee", "drink", 0.0, 0.75),  # a coffee stop's: it goes further than lemonade
+		ItemDef.new("cup_of_water", "drink", 0.0, 0.5),  # the stand's own: the fountain's water, in a cup (its price is the stand's floor)
+		ItemDef.new("lemonade", "drink", 0.0, 0.75),  # a lemonade stand's, of water and a farm's fruit: it goes further
+		ItemDef.new("coffee", "drink", 0.0, 0.75),  # (no stand makes it yet: coffee comes back with a later level)
+		# The electronics bench's, of lots of scrap: no price of their own, built up from the scrap's 30% a step (_build_machines).
+		ItemDef.new("battery", "material", 0.0),    # tier 0: what a trade's level 2 asks for
+		ItemDef.new("chip", "material", 0.0),       # tier 1
+		ItemDef.new("cellphone", "material", 0.0),  # tier 2
 		ItemDef.new("bed", "warmth"),
 		ItemDef.new("bicycle", "vehicle", 3000.0),  # not food: bought once, and ridden. THE price of a bicycle
 		ItemDef.new("skateboard", "board", 120.0),  # a complete board (deck, trucks, wheels), at about what one costs in a shop today
@@ -45,6 +60,7 @@ static func _build_items() -> Dictionary[String, ItemDef]:
 	for d in defs:
 		out[d.id] = d
 	out["grain_bread"].tier = 2  # (satiating: bread only takes the edge off, Drone.BARS)
+	out["fruit"].tier = 3        # (and strawberries nourish)
 	out["old_skateboard"].speed = 0.6
 	out["old_bike"].speed = 0.5
 	for g in ["bicycle", "old_bike", "skateboard", "old_skateboard", "old_coat", "coat"]:
@@ -63,12 +79,13 @@ static func _build_machines() -> Dictionary[String, MachineDef]:
 	bakery.cap = 50
 	bakery.tick = 0.10
 	bakery.repair = 40.0
-	var lemonade := MachineDef.new("lemonade_stand", "Lemonade stand", "lemonade")
-	lemonade.inputs = {"water": 1, "leftovers": 1}
+	# The drinks trade: a stand of the fountain's water in cups; at level 2 it opens lemonade, of water and a farm's fruit.
+	var lemonade := MachineDef.new("water_stand", "Water stand", "cup_of_water")
+	lemonade.inputs = {"water": 1}
 	lemonade.cap = 20
 	lemonade.tick = 0.03
 	lemonade.repair = 25.0
-	lemonade.stock_crafts = 16  # a runner's cartload of each (water and leftovers come on two trips: at six of each it sold out all day)
+	lemonade.stock_crafts = 16  # a runner's cartload of water (a stand sold out all day on six)
 	# The town's home and spawn factory, like Planet Crafter's drone bay: tents for one person each, warm and free (see
 	# Lodging). Its beds are not for sale (its `item` is only what it is for); its keeper makes and sells tents and barrel fires,
 	# of scrap (its wares, at `rate` a minute). `cap` is the most tents it holds at level 1: the atom's worth (see Atom), so
@@ -121,28 +138,52 @@ static func _build_machines() -> Dictionary[String, MachineDef]:
 	thrift.tick = 0.0
 	thrift.repair = 20.0
 	thrift.flat_price = true
+	# The electronics trade: a bench among the scrap that builds batteries, of lots of scrap; at level 2 chips, and at level 3
+	# cellphones, each of more. What the other trades' levels ask for comes from here: a battery for every level 2 (tier 0, then
+	# chips, then phones as the levels go up). Their prices are the scrap's, built up (below). Its footprint is a camp's.
+	var bench := MachineDef.new("electronics_bench", "Electronics bench", "battery")
+	bench.inputs = {"scrap": 10}
+	bench.rate = 0.3
+	bench.cap = 10
+	bench.tick = 0.05
+	bench.repair = 30.0
+	bench.footprint = camp.footprint
+	bench.ladder = Ladder.new({}, [
+		{"name": "Chip workshop", "materials": {"scrap": 60}, "opens": ["chip"], "keeper": "Chip maker", "look": "chip_workshop", "bio": "Runs the chip workshop."},
+		{"name": "Phone workshop", "materials": {"scrap": 200}, "opens": ["cellphone"], "keeper": "Phone maker", "look": "phone_workshop", "bio": "Runs the phone workshop."}])
+	bench.products = {"chip": {"inputs": {"scrap": 40}, "rate": 0.15, "cap": 6, "supply": {}},
+		"cellphone": {"inputs": {"scrap": 100}, "rate": 0.06, "cap": 3, "supply": {}}}
+	for product in bench.all_products():  # (what each costs: its scrap, carried to the bench and made up, 30% each)
+		var cost := 0.0
+		for raw in bench.recipe_of(product).inputs:
+			cost += float(bench.recipe_of(product).inputs[raw]) * _items[raw].price
+		_items[product].price = cost * Pricing.MARKUP * Pricing.MARKUP
 	# The levels (Ladder: level 2 costs $50, each after ten times the last).Each asks for materials,
 	# which the runners bring, and opens something new to make. A level is a row here: nothing else knows how many there are.
-	bakery.ladder = Ladder.new({}, [{"name": "Bake shop", "materials": {"scrap": 40}, "opens": ["grain_bread"],
+	# (Every level 2 asks for a battery, from the electronics bench.)
+	bakery.ladder = Ladder.new({}, [{"name": "Bake shop", "materials": {"scrap": 40, "battery": 1}, "opens": ["grain_bread"],
 		"look": "bake_shop", "bio": "Runs the bake shop."}])
 	# (Real bread, of a farm's grain: three plots' worth of it near, a town's bread.)
-	bakery.products = {"grain_bread": {"inputs": {"grain": 1}, "rate": 9.0, "cap": 80, "supply": {"grain": 1.5}}}
-	lemonade.ladder = Ladder.new({}, [{"name": "Coffee stop", "materials": {"scrap": 30}, "opens": ["coffee"],
-		"keeper": "Barista", "look": "coffee_stop", "bio": "Runs the coffee stop."}])
-	lemonade.products = {"coffee": {"inputs": {"water": 1, "leftovers": 1, "grain": 1}, "rate": 9.0, "cap": 30, "supply": {"grain": 1.0}}}
+	bakery.products = {"grain_bread": {"inputs": {"grain": 1}, "rate": 9.0, "cap": 80, "supply": {"grain": 0.2}}}  # (a garden's worth: one is a few loaves a day)
+	lemonade.ladder = Ladder.new({}, [{"name": "Lemonade stand", "materials": {"scrap": 30, "battery": 1}, "opens": ["lemonade"],
+		"keeper": "Lemonade seller", "look": "lemonade_stop", "bio": "Runs the lemonade stand."}])
+	# (Lemonade: a strawberry and four of water make four glasses, so a glass has a quarter of a strawberry in it. It needs fruit
+	# grown near, a garden's worth at the least: a garden is 0.2 a minute.)
+	lemonade.products = {"lemonade": {"inputs": {"water": 4, "fruit": 1}, "makes": 4, "rate": 6.0, "cap": 20, "supply": {"fruit": 0.2}}}
 	# (A hostel is twice the room. 320 scrap is about 35 days of a garbage bin's, WasteBin.KINDS, with the tents' and barrels' share.)
-	tent.ladder = Ladder.new({}, [{"name": "Hostel", "materials": {"scrap": 320}, "keeper": "Hostel keeper", "look": "hostel",
+	tent.ladder = Ladder.new({}, [{"name": "Hostel", "materials": {"scrap": 320, "battery": 1}, "keeper": "Hostel keeper", "look": "hostel",
 		"bio": "Keeps the hostel, and makes tents and barrels from scrap.", "stats": {"cap": Atom.size() * 2, "warm": 0.03}}])
-	camp.ladder = Ladder.new({}, [{"name": "Bike camp", "materials": {"scrap": 20}, "opens": ["old_bike"]}])
+	camp.ladder = Ladder.new({}, [{"name": "Bike camp", "materials": {"scrap": 20, "battery": 1}, "opens": ["old_bike"]}])
 	camp.products = {"old_bike": {"inputs": {"scrap": 6}, "rate": 0.3, "cap": 2, "supply": {}}}  # (what runners buy: Runner.LADDER)
-	thrift.ladder = Ladder.new({}, [{"name": "Clothing shop", "materials": {"scrap": 20, "cotton": 4}, "opens": ["coat"],
+	thrift.ladder = Ladder.new({}, [{"name": "Clothing shop", "materials": {"scrap": 20, "cotton": 4, "battery": 1}, "opens": ["coat"],
 		"keeper": "Tailor", "look": "clothing_shop", "bio": "Runs the clothing shop."}])
 	thrift.products = {"coat": {"inputs": {"scrap": 3, "cotton": 1}, "rate": 0.5, "cap": 4, "supply": {"cotton": 0.5}}}
 	var farms: Array = []
 	# A farm's stand, at the edge of its ground (OsmFarms), kept by a farmer chosen for a tent (Workers). Its crop grows in
-	# stages, of nothing but the farmer's work, and comes in whole (Crops); compost (the bins' leftovers) gets more out of it.
+	# stages, of nothing but the farmer's work, and comes in whole (Crops); every five of compost (the bins' leftovers) makes one
+	# more of the crop.
 	# Level 2, a tractor, does the work four times as fast. Its `repair` is what it is worth before anyone gives it a cent.
-	for crop in ["grain", "cotton"]:
+	for crop in ["grain", "fruit", "cotton"]:
 		var farm := MachineDef.new(crop + "_farm", crop.capitalize() + " farm", crop)
 		farm.rate = 0.5  # (units a minute a plot, averaged over the crop's year: what a harvest brings in)
 		farm.cap = int(farm.rate * Crops.seconds(crop) / 60.0) * 2  # (a plot's shelf holds two harvests)
@@ -150,13 +191,32 @@ static func _build_machines() -> Dictionary[String, MachineDef]:
 		farm.repair = 60.0
 		farm.flat_price = true
 		farm.by_area = true
-		farm.boost = {"leftovers": 2}
+		farm.boost = {"leftovers": COMPOST[crop]}
+		farm.boost_cap = 2 * COMPOST[crop]  # (two makings' worth in store)
 		farm.ladder = Ladder.new({}, [{"name": "Mechanised %s farm" % crop, "materials": {"scrap": 60}, "look": "tractor",
 			"stats": {"work": 4.0}}])
 		farms.append(farm)
-	var trades := {bakery: "bread", lemonade: "drinks", tent: "lodging", bikes: "bikes", skates: "skates", camp: "salvage", thrift: "clothing"}
+	# A victory garden: one small bed of grain or fruit, the animated square behind its stand (FieldView), kept by a gardener
+	# chosen for a tent (Workers) on ground a tent city can reach: the park it stands in, or allotment and glasshouse land
+	# (Lodging). The real farms are dear: nobody can start one. It is the farm's machinery (Crops, Crop) on a single plot, with
+	# nothing to tune but how much it gives; it has no levels yet (a new crop, vegetables, would be its first).
+	for crop in ["grain", "fruit"]:
+		var garden := MachineDef.new(crop + "_garden", crop.capitalize() + " garden", crop)
+		garden.rate = 0.2  # (units a minute: a few a day)
+		garden.cap = int(garden.rate * Crops.seconds(crop) / 60.0) * 2
+		garden.tick = 0.0
+		garden.repair = 20.0
+		garden.flat_price = true
+		garden.by_area = true
+		garden.garden = true
+		garden.boost = {"leftovers": COMPOST[crop]}
+		garden.boost_cap = 2 * COMPOST[crop]  # (two makings' worth in store)
+		farms.append(garden)
+	var trades := {bakery: "bread", lemonade: "drinks", tent: "lodging", bikes: "bikes", skates: "skates", camp: "salvage", thrift: "clothing", bench: "electronics"}
 	for m in farms:
 		trades[m] = m.item
+		# What a crop costs: its compost, delivered (the runner's 30%), and the grower's 30%.
+		_items[m.item].price = COMPOST[m.item] * _items["leftovers"].price * Pricing.MARKUP * Pricing.MARKUP
 	for m in trades:
 		m.trade = trades[m]
 		out[m.id] = m
@@ -167,9 +227,10 @@ static func _build_machines() -> Dictionary[String, MachineDef]:
 ## product is not food or drink makes it from scrap (boards, coats, tents); food and drink are made of leftovers (and water,
 ## from the fountains). Higher levels take other inputs as supply chains grow (test_trades checks it).
 ## What the keeper of each kind of stand is called as it starts out; a level may rename them (LevelDef.keeper).
-const KEEPERS := {"bakery": "Baker", "lemonade_stand": "Lemonade seller", "tent": "Tent keeper",
+const KEEPERS := {"bakery": "Baker", "water_stand": "Water seller", "tent": "Tent keeper",
 	"bike_shop": "Bike shop owner", "skate_shop": "Skate shop owner", "scrap_camp": "Camp keeper",
-	"thrift_stall": "Thrift seller", "grain_farm": "Farmer", "cotton_farm": "Farmer"}
+	"thrift_stall": "Thrift seller", "grain_farm": "Farmer", "fruit_farm": "Farmer", "cotton_farm": "Farmer", "grain_garden": "Gardener", "fruit_garden": "Gardener",
+	"electronics_bench": "Electronics repairer"}
 ## The names of the premises that are not machines (see Premises.display_name).
 const PREMISES_NAMES := {"bottle_depot": "Bottle depot", "first_aid": "First aid post", "medical_tent": "Medical tent"}
 

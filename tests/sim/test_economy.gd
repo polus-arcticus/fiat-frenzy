@@ -9,8 +9,8 @@ func test_price_rule_per_craft() -> void:
 	m.input.caps["leftovers"] = 100
 	m.input.add("leftovers", 100)
 	var p0 := m.price
-	var floor := 2.0 * Catalog.base_price("leftovers")
-	check(is_equal_approx(m.floor_price(), floor) and is_equal_approx(p0, floor), "bread's floor is its inputs: 2 leftovers at $%.2f" % Catalog.base_price("leftovers"))
+	var floor := 2.0 * Catalog.base_price("leftovers") * Pricing.MARKUP
+	check(is_equal_approx(m.floor_price(), floor) and is_equal_approx(p0, floor), "bread's floor is its inputs and the 30%% a baker adds: 2 leftovers at $%.2f" % Catalog.base_price("leftovers"))
 	m.craft()
 	check(is_equal_approx(m.price, p0 + m.tick) and m.stock() == 1, "empty output: price up one tick, unit made")
 	m.craft()
@@ -31,25 +31,33 @@ func test_price_rule_per_craft() -> void:
 	m.craft()
 	check(m.crafted_total == made, "with an input missing nothing is made")
 	m.receive("leftovers", 4, 12.0)
-	check(is_equal_approx(m.floor_price(), 24.0), "a dear delivery raises the floor: 2 leftovers at $12 is $24")
+	check(is_equal_approx(m.floor_price(), 24.0 * Pricing.MARKUP), "a dear delivery raises the floor: 2 leftovers at $12, and the 30%")
 	m.output.take("bread", 3)
 	m.craft()
-	check(m.price >= 24.0, "and the next craft lifts the price to it")
-func test_lemonade_needs_water_and_leftovers() -> void:
-	note("lemonade: water from the fountain, and leftovers (the fruit) from the bins")
-	var m := Machine.new("lemonade_stand", "", Vector2.ZERO, true, false)
-	var floor := Catalog.base_price("water") + Catalog.base_price("leftovers")
-	check(m.recipe == {"water": 1, "leftovers": 1} and is_equal_approx(m.floor_price(), floor), "the recipe, and a floor of their worth ($%.2f)" % floor)
-	m.input.take("leftovers", 99)
+	check(m.price >= 24.0 * Pricing.MARKUP, "and the next craft lifts the price to it")
+func test_the_drinks_stand_pours_water_and_at_level_two_makes_lemonade_of_fruit() -> void:
+	note("a stand pours the fountain's water; at level 2 lemonade, of water and a farm's fruit")
+	var m := Machine.new("water_stand", "", Vector2.ZERO, true, false)
+	check(m.item == "cup_of_water" and m.recipe == {"water": 1} and is_equal_approx(m.floor_price(), Catalog.base_price("water") * Pricing.MARKUP), "level 1: a cup of water, at what the water is worth and 30% ($%.2f)" % m.floor_price())
 	var made := m.crafted_total
+	m.input.take("water", 99)
 	m.craft()
-	check(m.crafted_total == made, "no leftovers, no lemonade")
-	m.receive("leftovers", 2, 0.75)
-	var water_before := m.input.count("water")
-	var left_before := m.input.count("leftovers")
+	check(m.crafted_total == made, "no water, no cup")
+	m.receive("water", 2, 0.5)
 	m.craft()
-	check(m.crafted_total == made + 1, "with both it makes a glass")
-	check(m.input.count("water") == water_before - 1 and m.input.count("leftovers") == left_before - 1, "using one of each")
+	check(m.crafted_total == made + 1 and m.input.count("water") == 1, "with it, a cup, using one")
+	Fixtures.raise(m)
+	m.make("lemonade")
+	var floor := (4.0 * float(m.input_cost["water"]) + Catalog.base_price("fruit")) * Pricing.MARKUP / 4.0
+	check(m.recipe == {"water": 4, "fruit": 1} and m.makes() == 4 and is_equal_approx(m.floor_price(), floor), "level 2: lemonade is a strawberry and four of water for four glasses, a floor of their worth and 30%% each ($%.2f)" % floor)
+	m.input.take("fruit", 99)
+	made = m.crafted_total
+	m.craft()
+	check(m.crafted_total == made, "no fruit, no lemonade")
+	m.input.add("water", 4)
+	m.input.add("fruit", 1)
+	m.craft()
+	check(m.crafted_total == made + 4 and m.stock() >= 4 and m.input.count("fruit") == 0, "with them, four glasses from the one strawberry")
 
 
 func test_a_small_town_runs() -> void:

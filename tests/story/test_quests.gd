@@ -7,7 +7,7 @@ func _town() -> Array:
 	var w := World.new()
 	QuestBook.shelve(w)
 	var stands: Array = []
-	for kind in ["bakery", "lemonade_stand", "tent"]:
+	for kind in ["bakery", "water_stand", "tent"]:
 		stands.append(w.add_vendor(kind, Vector2(stands.size() * 5, 0), 0.0, false, false))
 	w.add_vendor("bike_shop", Vector2(40, 0), 0.0, true, true)
 	var banker := w.add_person(Vector2(0, 10), 5.0)

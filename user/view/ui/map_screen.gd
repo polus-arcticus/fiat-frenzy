@@ -13,7 +13,7 @@ const INK := Look.INK
 const PAPER := Color(0.93, 0.9, 0.8)
 const BUILDING := Color(0.74, 0.69, 0.6)
 const WATER := Color(0.62, 0.76, 0.84)
-const FARMS := {"grain": Color(0.90, 0.80, 0.50), "cotton": Color(0.77, 0.69, 0.60), "allotment": Color(0.70, 0.78, 0.55),
+const FARMS := {"grain": Color(0.90, 0.80, 0.50), "cotton": Color(0.77, 0.69, 0.60), "fruit": Color(0.80, 0.55, 0.52), "allotment": Color(0.70, 0.78, 0.55),
 	"glasshouse": Color(0.78, 0.86, 0.88)}
 ## The colour a marked place (TileLanding.landmarks) gets, by its kind.
 const MARKS := {"market": Color(0.9, 0.7, 0.25), "tents": Color(0.45, 0.35, 0.6), "aid": Color(0.9, 0.25, 0.25), "bins": Color(0.35, 0.7, 0.4),

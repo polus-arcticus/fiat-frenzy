@@ -10,7 +10,7 @@ func run() -> void:
 	var arrived := 0
 	var trips := 0
 	for spot in Crash.BANKER_SPOTS:
-		for kind in ["lemonade_stand", "bakery"]:
+		for kind in ["water_stand", "bakery"]:
 			var m: Machine = null
 			for candidate in w.machines:
 				if candidate.kind == kind and candidate.zone == StoryGround.HOME_TILE:

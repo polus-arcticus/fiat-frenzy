@@ -88,11 +88,11 @@ func test_a_runner_delivers_for_a_fee() -> void:
 	check(job["for"] == "haul" and job.stage == "pickup" and job.target == bin and job.dest == bakery and job.item == "leftovers" and job.qty == room, "it plans a trip: as many leftovers as the bakery has room for (%d), from the organics bin" % room)
 	var t := Fixtures.until(w, func(): return bakery.input.count("leftovers") >= room, 200)
 	var worth := Catalog.base_price("leftovers") * room
-	var fee := Hauling.DELIVERY_FEE
+	var fee := Hauling.fee_for(Catalog.base_price("leftovers"), room)
 	var cart := runner.runner
 	note("    delivered after %d s; runner now has $%.2f (earned $%.2f in fees); baker $%.2f; the fund $%.2f" % [t, runner.wallet, cart.fees_earned, baker.wallet, clerk.wallet])
 	check(t >= 0 and bakery.input.count("leftovers") == room and cart.cart.count("leftovers") == 0, "the leftovers went from the bin, through the cart, into the bakery's input inventory")
-	check(is_equal_approx(baker.wallet, 40.0 - worth - fee), "cash on delivery: the baker paid their worth ($%.2f) and the $%.2f flat fee" % [worth, fee])
+	check(is_equal_approx(baker.wallet, 40.0 - worth - fee), "cash on delivery: the baker paid their worth ($%.2f) and the runner's $%.2f, 30%% of it" % [worth, fee])
 	check(is_equal_approx(clerk.wallet, worth), "their worth went into the town's fund, the bottle depot's (Deposit.fund)")
 	check(is_equal_approx(runner.wallet, 20.0 + fee) and is_equal_approx(cart.fees_earned, fee) and cart.delivered_total == room and cart.deliveries == 1, "and the runner kept the fee: that is its revenue")
 	var unit := Catalog.base_price("leftovers") + fee / room
@@ -119,9 +119,10 @@ func test_runners_only_go_where_a_trip_makes_sense() -> void:
 	rw[1].output.take("leftovers", 99)
 	rw[1].refresh()
 	check(rw[0].logistics.plan(rw[4]).is_empty(), "and an empty bin gives them nothing to carry")
-	rw = Fixtures.runner_world(Drone.RESERVE + Hauling.DELIVERY_FEE + Catalog.base_price("leftovers") * 7.5)
+	var each := Catalog.base_price("leftovers") * Pricing.MARKUP  # (a unit, and the runner's 30% on it)
+	rw = Fixtures.runner_world(Drone.RESERVE + each * 7.5)
 	var job: Dictionary = rw[0].logistics.plan(rw[4])
-	check(job.qty == 7, "a shop is only brought what its owner can pay for: seven, with $%.2f to spare" % (Catalog.base_price("leftovers") * 7.5))
+	check(job.qty == 7, "a shop is only brought what its owner can pay for, with the runner's fee: seven, with $%.2f to spare" % (each * 0.5))
 	rw = Fixtures.runner_world()
 	var hungry: Drone = rw[4]
 	hungry.bars = Fixtures.bars(0.2, 1.0, 1.0)
@@ -285,8 +286,9 @@ func test_a_runner_carts_one_business_s_goods_to_another() -> void:
 	var n := stand.input.count("bread")
 	check(t >= 0 and n >= Hauling.MIN_LOAD and bakery.stock() == stock0 - n and runner.runner.cart.count("bread") == 0, "a cartload of %d loaves went off the bakery's shelf into the stand's store" % n)
 	check(is_equal_approx(baker.wallet, each * n) and bakery.sold_total == n, "the baker was paid for every loaf ($%.2f), as a sale" % baker.wallet)
-	check(is_equal_approx(seller.wallet, 40.0 - each * n - Hauling.DELIVERY_FEE) and is_equal_approx(runner.wallet, 20.0 + Hauling.DELIVERY_FEE), "the stand paid the loaves and the fee; the runner laid out nothing, and kept the fee")
-	check(is_equal_approx(stand.input_cost["bread"], each + Hauling.DELIVERY_FEE / n) and runner.runner.bought.is_empty(), "the stand's bread costs it the shelf price and its share of the fee")
+	var fee := Hauling.fee_for(each, n)
+	check(is_equal_approx(seller.wallet, 40.0 - each * n - fee) and is_equal_approx(runner.wallet, 20.0 + fee), "the stand paid the loaves and the fee; the runner laid out nothing, and kept the fee (30%% of the loaves: $%.2f)" % fee)
+	check(is_equal_approx(stand.input_cost["bread"], each * Pricing.MARKUP) and runner.runner.bought.is_empty(), "the stand's bread costs it the shelf price and the runner's 30% on it")
 	check(is_equal_approx(w.total_money(), w.ledger.printed), "no money went missing")
 	Fixtures.remove_snack_bar()
 

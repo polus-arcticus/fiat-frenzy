@@ -18,7 +18,7 @@ func _run() -> void:
 	_stand(sc.start, sc.market_city.pos + Vector2(8, 8), 1.8)
 	await create_timer(6.0).timeout
 	await _shot("1_from_the_start", 5)
-	var lemonade: Machine = w.zones.machines_in(StoryGround.HOME_TILE).filter(func(m): return m.kind == "lemonade_stand")[0]
+	var lemonade: Machine = w.zones.machines_in(StoryGround.HOME_TILE).filter(func(m): return m.kind == "water_stand")[0]
 	_stand(lemonade.pos + lemonade.front * 9.0 + lemonade.front.orthogonal() * 7.0, lemonade.pos + lemonade.front * 2.0, 1.2)
 	await create_timer(4.0).timeout
 	await _shot("2_at_the_market", 5)

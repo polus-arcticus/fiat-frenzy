@@ -25,6 +25,7 @@ const LOOKS := {
 	"squares": {"h": 0.42, "leaf": Color(0.28, 0.52, 0.24), "top": Color(0.55, 0.74, 0.35), "field": Color(0.36, 0.54, 0.28)},
 	"flowers": {"h": 0.6, "leaf": Color(0.28, 0.52, 0.24), "top": Color(0.97, 0.95, 0.88), "other": Color(0.92, 0.50, 0.66), "field": Color(0.40, 0.55, 0.32)},
 	"bolls": {"h": 0.65, "leaf": Color(0.47, 0.36, 0.22), "top": Color(0.97, 0.97, 0.95), "field": Color(0.72, 0.66, 0.56)},
+	"berries": {"h": 0.3, "leaf": Color(0.30, 0.56, 0.26), "top": Color(0.85, 0.16, 0.2), "other": Color(0.9, 0.3, 0.3), "field": Color(0.40, 0.58, 0.30)},
 }
 
 var machine: Machine
@@ -38,12 +39,15 @@ var _clock := 0.0
 func setup(m: Machine, w: World) -> FieldView:
 	name = "Field"
 	machine = m
+	var glasshouse := m.item == "cotton"  # (cotton grows only under glass here, and strawberries where there is a glasshouse)
 	for farm in w.farms:
-		if (farm.post as Vector2).distance_to(m.pos) < 1.0 and farm.has("poly") and not farm.get("built", false):
-			_tint(farm.poly)
+		if (farm.post as Vector2).distance_to(m.pos) < 1.0:
+			glasshouse = glasshouse or farm.kind == "glasshouse"
+			if farm.has("poly") and not farm.get("built", false):
+				_tint(farm.poly)
 	_plants = Node3D.new()
 	add_child(_plants)
-	if m.item == "cotton":
+	if glasshouse:
 		_glass_over()
 	refresh()
 	return self

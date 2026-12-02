@@ -49,7 +49,16 @@ and is wanted once hunger is 0.5 below that top or lower. So the satiated look f
 pass bread by.
 
 **Businesses** (`Machine`, data in `Catalog`) turn inputs into goods and sell them. A price rises a tick when the shelf sells
-out and falls when a tenth is left, never below what the inputs cost (`Pricing`). Gear and crops sell at flat prices.
+out and falls when a tenth is left, never below what the inputs cost and the 30% it adds (`Pricing.MARKUP`). Gear and crops
+sell at flat prices.
+
+**Everything is built on a 30% value-add.** Only the bins' goods have a price of their own
+(`Catalog`): scrap $0.10, water $0.25, leftovers $0.40. A crop from the ground has none: it costs its compost (three leftovers
+make one more), delivered, and the grower's 30%, so 3 × $0.40 × 1.3 × 1.3 = $2.03 (a gardener's living, at two a day). Each
+step adds 30% of what its inputs cost it: a runner's carrying (`Hauling.fee_for`) and a shop's making (`Machine.floor_price`).
+So bread is 2 × ($0.40 × 1.3) × 1.3 = $1.35, and a grain loaf ($2.03 × 1.3) × 1.3 = $3.43. Strawberries, the top food,
+take four times the compost (twelve leftovers), so cost $8.11 (`Catalog.COMPOST`); lemonade is a strawberry and four of water
+for four glasses (`makes`), about $3.
 
 **Levels** (`Levels`): level 2 costs $50 and each after ten times more. With the price, the materials' worth and $10 saved, the
 owner pays; runners bring the materials; the business levels up, makes 25% more and holds more. Where the level opens a
@@ -61,25 +70,29 @@ itself.
 
 | trade | level 1 | level 2 | asks besides $50 | opens |
 |---|---|---|---|---|
-| bread | bakery | bake shop | 40 scrap | grain loaf (needs grain grown near) |
-| drinks | lemonade stand | coffee stop | 30 scrap | coffee (needs grain near) |
-| clothing | thrift stall: old coats | clothing shop | 20 scrap, 4 cotton | coat (needs cotton near) |
-| salvage | camp: old skateboards | bike camp | 20 scrap | old bike |
-| lodging | tent city | hostel | 320 scrap | twice the tents, warmer |
+| bread | bakery | bake shop | 40 scrap, 1 battery | grain loaf (needs grain grown near) |
+| drinks | water stand: cups of the fountain's water | lemonade stand | 30 scrap, 1 battery | lemonade (a strawberry and 4 water for 4 glasses, needs fruit grown near) |
+| clothing | thrift stall: old coats | clothing shop | 20 scrap, 4 cotton, 1 battery | coat (needs cotton near) |
+| salvage | camp: old skateboards | bike camp | 20 scrap, 1 battery | old bike |
+| electronics | bench: batteries (10 scrap) | chip workshop (60 scrap) | then 200 scrap for level 3 | chip (40 scrap); at level 3, cellphone (100 scrap) |
+| lodging | tent city | hostel | 320 scrap, 1 battery | twice the tents, warmer |
 | haulage | cart: 1.9 m/s, holds 16, 200 m for litter | bike: 4.5 m/s, 40, 600 m | 1 old bike | |
-| farming | wheat or cotton farm | tractor | 60 scrap | field work four times as fast |
+| farming | wheat or strawberry farm | tractor | 60 scrap | field work four times as fast |
 
 **Towns.** A town is an **atom** (`Atom`): a tent city and its keeper, a bin station, a fountain and a barrel fire. The hero
-pays the keeper $15 a tent and chooses who comes (`Workers`): depot attendant and medic (one each), cart runner, lemonade
-seller, baker, thrift seller, camp keeper, farmer (one a farm within 220 m). They arrive 30 s apart, broke, stands wrecked.
-Eight to a tent city, sixteen to a hostel. A tent put down in the street founds another town; a camp kit in a park, a camp.
+pays the keeper $15 a tent and chooses who comes (`Workers`): depot attendant and medic (one each), cart runner, water
+seller, baker, thrift seller, camp keeper, electronics repairer, grain or fruit gardener (one a victory garden, in the park the
+tents are in or beside, or on allotments and glasshouses within 220 m). They arrive 30 s apart, broke, stands wrecked.
+Nine to a tent city, eighteen to a hostel. **Electronics** are what the other trades' levels are built of: every level 2 asks
+for a battery, so a town's shops can't level until a repairer's bench near them works. Chips and cellphones (the higher
+levels) have no buyer yet: level 3 rows are still to be written. A tent put down in the street founds another town; a camp kit in a park, a camp.
 
 **Bins** (`WasteBin.KINDS`) are what a town lives on: garbage (scrap), recycling (bottles, filling with the residents),
 organics (leftovers) and fountains (water). At level 1 everything is made of these. A tile's **littered** bins give a little
 more, for towns and upgrades to grow into. More tent cities on one station bring no more supply.
 
 **Hauling** (`Hauling`, `FreightBoard`). Runners bring every input, from a bin free or from another shop's shelf, which the
-buyer pays. The shop pays the load's worth into the town's fund and $0.40 to the runner. Running low comes first, then drink,
+buyer pays. The shop pays the load's worth into the town's fund and 30% of it to the runner (about $5 a day). Running low comes first, then drink,
 warmth, food. A town with no runner runs out.
 
 **Money** is a number, never an item. New money is only the gun's (and the board's tricks), the map's seed, and bottle
@@ -99,8 +112,15 @@ visited. Passersby (`Passersby`), as many as the map suggests (`MapBusy`), buy f
 a golf cart, and a free taxi between named stands. The bike ($3,000) and skateboard ($120) are gear, like coats, in four
 loadout slots; the board ollies, kickflips and grinds kerbs, strewing bills.
 
-**Farms** (`OsmFarms`, `Crops`): the map's fields, glasshouses and allotments. A farmer works a crop through its real stages
-squeezed into 3 days (wheat) or 2 (cotton); a full shelf holds the harvest in the field. Compost adds to it.
+**Victory gardens and farms** (`OsmFarms`, `Crops`). Real farms are dear, so a town starts with **victory gardens**: one
+small animated bed of grain or strawberries, a fifth of a unit a minute, kept by a gardener on ground a tent city can reach:
+the park it is in or beside, or the map's allotments and glasshouses (not its fields). A gardener works a crop through its real stages
+squeezed into 3 days (wheat) or 2 (strawberries, or cotton where the map says); a full shelf holds the harvest in the field.
+Compost simply makes more: every three leftovers that reach a garden or a farm make one more grain (twelve, one more strawberry), on top of a garden's own base speed. **Strawberries are food**, the top tier: people buy
+them at the garden's stand, the fruit gardener eats off their own shelf, and lemonade is made of them. Grain stays a raw
+input, so a grain gardener lives on little. A garden has no levels yet (vegetables would be its first). It is a few loaves or cups a day: a
+town on grain loaves or lemonade needs several, or a second baker or water seller for what the gardens can't make. Nothing
+stops the hero switching a shop onto a supply that can't feed the town (`tools/probe_gardens.gd` shows it).
 
 **Saves** (`Snapshot`) lay a world's state over a fresh build of its map; another `Snapshot.VERSION` is not offered. Everything
 has a uid (`World.mint`), the map seeds the same way every time, and only the world's dice (`World.rng`) are rolled.

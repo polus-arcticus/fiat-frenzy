@@ -29,6 +29,8 @@ const TABLE := {
 		"wear": [["scarf", "#d1475c"]]},
 	"camp": {"model": "builder", "off": ["hat", "bands"], "colours": {"vest": "#8d5735", "shirt": "#c19463", "legs": "#3d2e22"},
 		"wear": [["beanie", "#35475f"]]},
+	"electronics": {"model": "builder", "off": BARE, "colours": {"vest": "#2c6f8f", "shirt": "#cfe6ee", "legs": "#2b3440"},
+		"wear": [["visor", "#2c6f8f"], ["apron", "#3b4350"]]},
 	"tent": {"model": "builder", "off": BARE, "colours": {"vest": "#3a63ab", "shirt": "#87a8de", "legs": "#27334c"},
 		"wear": [["beanie", "#c43c3c"], ["bobble", "#f2ede0"]]},
 	"farmer": {"model": "builder", "off": BARE, "colours": {"vest": "#3d608c", "shirt": "#b53c2f", "legs": "#3d608c"},

@@ -63,7 +63,8 @@ func test_the_tile_s_farms() -> void:
 	check(farms[0].area >= farms[-1].area, "the largest first")
 	check(field.crop == "grain" and _farm(farms, 2).crop == "grain", "wheat is grain, and allotments grow grain")
 	check(OsmFarms.crop_of("field", {"crop": "cotton"}) == "cotton", "cotton in a field where the map says so")
-	check(OsmFarms.crop_of("field", {}) == "grain" and OsmFarms.crop_of("glasshouse", {}) == "cotton", "otherwise wheat in the open, and cotton only under glass")
+	check(OsmFarms.crop_of("field", {}) == "grain" and OsmFarms.crop_of("glasshouse", {}) == "fruit", "otherwise wheat in the open, and strawberries under glass")
+	check(OsmFarms.crop_of("glasshouse", {"crop": "strawberry"}) == "fruit" and OsmFarms.crop_of("allotment", {}) == "grain", "strawberries where the map says so, and allotments grow grain")
 
 
 func test_a_post_stands_in_the_field_by_the_street() -> void:
@@ -161,7 +162,7 @@ func test_compost_comes_only_when_there_is_plenty_and_nothing_else_wants_a_runne
 
 func test_a_grain_loaf_wants_a_farm_s_grain() -> void:
 	var w := World.new()
-	var baker := w.add_vendor("bakery", Vector2.ZERO, 20.0)
+	var baker := w.add_vendor("bakery", Vector2.ZERO, 60.0)  # (grain is $2.00 a unit raw, and the runner's 30% on it)
 	var m := w.machine_of(baker)
 	Fixtures.raise(m)
 	check(w.levels.switch_to(m, "grain_bread") != "" and m.item == "bread", "with no farm about, a bake shop goes on with bread")
@@ -172,9 +173,12 @@ func test_a_grain_loaf_wants_a_farm_s_grain() -> void:
 	check(w.levels.why_not_make(m, "grain_bread") == "", "a bike courier brings that one in reach")
 	courier.runner.rank.level = 1
 	far.working = false
-	var small := w.machine_of(w.add_farm("grain", Vector2(20, 20), Vector2(0, 1), 2))
-	check(w.levels.short_supply(m, "grain_bread") == "grain", "two plots near by don't grow a town's bread")
-	small.working = false
+	var garden := w.machine_of(w.add_garden("grain", Vector2(20, 20)))
+	garden.working = false
+	check(w.levels.short_supply(m, "grain_bread") == "grain", "a garden that isn't working doesn't count")
+	garden.working = true
+	check(w.levels.short_supply(m, "grain_bread") == "", "a victory garden near is enough, if only just: a few loaves a day")
+	garden.working = false
 	var farm := w.machine_of(w.add_farm("grain", Vector2(8, 0), Vector2(0, 1), 3))
 	w.begin_play()
 	check(w.levels.switch_to(m, "grain_bread") == "" and m.item == "grain_bread", "with three plots of grain near, it bakes grain loaves")
@@ -189,6 +193,37 @@ func test_a_grain_loaf_wants_a_farm_s_grain() -> void:
 	w.logistics.complete(runner, runner.job)
 	check(farm.stock() < had and m.input.count("grain") > 0 and farm.sold_total > 0, "bought, wheeled over and paid for")
 	check(is_equal_approx(w.total_money(), money), "with no money made or lost")
+
+
+func test_strawberries_are_food_and_their_gardener_eats_them() -> void:
+	note("a fruit garden's berries are the top food: people buy them at its stand, and its gardener eats off their own shelf")
+	var w := World.new()
+	var gardener := w.add_garden("fruit", Vector2.ZERO)
+	var g := w.machine_of(gardener)
+	g.working = true
+	g.output.add("fruit", 10)
+	g.refresh()
+	check(Catalog.item("fruit").cls == "food" and Catalog.item("fruit").tier == 3 and g.offers("fruit"), "fruit is food of the top tier, and the garden's stand offers it")
+	var eater := w.add_person(Vector2(3, 0), 20.0)
+	eater.bars = Fixtures.bars(0.4, 1.0, 1.0)
+	check(w.logistics.supply.best_supply(eater, "food") == g, "a hungry person finds it, there being no other food")
+	eater.bars = Fixtures.bars(2.0, 1.0, 1.0)
+	check(w.needs.wants(eater, "fruit") and not w.needs.wants(eater, "grain_bread"), "and the satiated, who pass loaves by, still want it")
+	gardener.bars = Fixtures.bars(0.3, 1.0, 1.0)
+	gardener.wallet = 5.0
+	var shelf := g.stock()
+	w.needs.decay(gardener, 1.0)
+	check(g.stock() == shelf - 1 and gardener.bars.hunger > 1.0 and is_equal_approx(gardener.wallet, 5.0), "the gardener eats one off their own shelf, free of charge")
+	var grain := w.machine_of(w.add_garden("grain", Vector2(20, 0)))
+	check(Catalog.item("grain").cls == "material" and grain.rate_per_min == 0.2, "grain stays a raw input")
+
+
+func test_a_garden_is_one_bed_and_has_no_levels() -> void:
+	var w := World.new()
+	var g := w.machine_of(w.add_garden("grain", Vector2.ZERO))
+	var farm := w.machine_of(w.add_farm("grain", Vector2(30, 0)))
+	check(g.def().garden and g.plots == 1 and g.def().ladder.top() == 1 and w.levels.choice_due(g) == 0, "a victory garden is one bed, and has no levels to climb")
+	check(not farm.def().garden and farm.def().ladder.top() == 2, "a farm is not one: it counts its ground, and has its tractor")
 
 
 func test_a_landing_has_its_farms() -> void:

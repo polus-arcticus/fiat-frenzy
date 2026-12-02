@@ -95,13 +95,14 @@ func test_the_farm_town_has_farm_land_in_reach() -> void:
 	var crops := {}
 	for f in near:
 		crops[f.crop] = true
-	check(near.size() >= 4 and crops.has("grain") and crops.has("cotton"), "%d farms within a walk, grain and cotton among them" % near.size())
-	check(w.lodging.why_not(city, "farmer") == "", "a farmer can be chosen for it")
-	w.lodging.add_tent(city, "farmer")
-	var farmer := w.lodging.arrive(city)
-	var m := w.machine_of(farmer)
-	check(farmer != null and m.def().by_area and m.zone == Scenario.FARM_ZONE and farmer.zone == Scenario.FARM_ZONE,"and comes: %s, a %s of %d plots" % [farmer.label, m.display_name().to_lower(), m.plots])
-	check(w.lodging.why_not(sc.market_city, "farmer") != "" and w.lodging.why_not(sc.ecb_market, "farmer") != "", "while the station and the bank have none in reach")
+	check(near.size() >= 4 and crops.has("grain") and crops.has("fruit"), "%d farms within a walk, grain and fruit among them" % near.size())
+	check(w.lodging.why_not(city, "fruit_gardener") == "", "a gardener can be chosen for its allotments and glasshouses")
+	w.lodging.add_tent(city, "fruit_gardener")
+	var gardener := w.lodging.arrive(city)
+	var m := w.machine_of(gardener)
+	check(gardener != null and m.def().by_area and m.zone == Scenario.FARM_ZONE and gardener.zone == Scenario.FARM_ZONE,"and comes: %s, a %s" % [gardener.label, m.display_name().to_lower()])
+	check(w.lodging.why_not(sc.market_city, "grain_gardener") != "" and w.lodging.why_not(sc.harbour_market, "grain_gardener") != "", "while the station and the harbour have no ground in reach")
+	check(w.in_park(sc.ecb_market.pos) and w.lodging.why_not(sc.ecb_market, "grain_gardener") == "", "the bank's tents are in a park, and that is ground enough")
 
 
 func test_the_way_to_the_farms_has_fires_along_it() -> void:

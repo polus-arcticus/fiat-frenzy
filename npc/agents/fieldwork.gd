@@ -28,11 +28,13 @@ func job(d: Drone) -> Dictionary:
 ## Where the spell is spent: a spot of the land behind the stand, a new one each spell, up one row and down the next. (A spot off
 ## the farm's ground, or in a hut, is passed over for the stand's own back.)
 func spot(m: Machine) -> Vector2:
-	var k := int(m.crop.work / SPELL) % (ROWS * ACROSS)
+	var small: bool = m.def().garden  # (a victory garden: its few rows are close, in the bed behind the stand)
+	var rows := 2 if small else ROWS
+	var k := int(m.crop.work / SPELL) % (rows * ACROSS)
 	var row := k / ACROSS
 	var across := k % ACROSS if row % 2 == 0 else ACROSS - 1 - k % ACROSS
 	var back: Vector2 = -m.front
-	var at: Vector2 = m.pos + back * (ROW * (row + 1)) + back.orthogonal() * STEP * (across - ACROSS / 2)
+	var at: Vector2 = m.pos + back * ((2.5 if small else ROW) * (row + 1)) + back.orthogonal() * (1.2 if small else STEP) * (across - ACROSS / 2)
 	var land := _land_of(m)
 	if (not land.is_empty() and not Geometry2D.is_point_in_polygon(at, land)) or _w.nav.blocked(m.zone, at):
 		return m.pos + back * 2.0

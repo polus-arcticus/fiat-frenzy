@@ -18,7 +18,11 @@ extends RefCounted
 const RUNNER_PURSE := 20.0  # (a runner's cart is no stall to mend: they come with enough to buy a load off a shelf)
 const STALL_ROOM := 2.5      # metres a stall needs clear round it
 const SEARCH := 12           # how many steps (Residence.STEP) out along the street a place is looked for, either way
-const FARM_REACH := 220.0    # metres from the tent city a farmer will walk to their land
+const FARM_REACH := 220.0    # metres from the tent city a gardener will walk to their garden
+const PARK_NEAR := 25.0      # a tent city this close to a park's edge is in it, as far as its gardeners go
+const GARDEN_ROOM := 10.0    # metres between one victory garden's stand and the next
+const BED_HALF := 3.8        # a garden's bed (FieldView), behind its stand: half as wide as that...
+const BED_DEEP := 8.0        # ...and this deep
 const ARRIVE_EVERY := 30.0   # seconds between arrivals, while someone is awaited
 const NEWCOMER_PURSE := 15.0  # what the keeper of a tent city put down in the street brings (`found`)
 
@@ -107,8 +111,9 @@ func why_not(city: Machine, role: String) -> String:
 	if row.get("unique", false) and (resident(city, role) != null or role in city.residence.queue):
 		return "Already here."
 	if row.get("farm", false):
-		if _free_farms(city).size() <= city.residence.queue.count(role):
-			return "No free farm land within walking reach."
+		var awaited: int = city.residence.queue.filter(func(r): return Workers.row(r).get("farm", false)).size()
+		if _garden_sites(city, awaited + 1).size() <= awaited:
+			return "No ground for a victory garden within reach: a park the tents are in, or allotments."
 	elif role != "runner" and _place_for(city, role).is_empty():
 		return "No clear ground left for it."
 	return ""
@@ -189,7 +194,7 @@ func resident(city: Machine, role: String) -> Drone:
 
 
 ## Which worker's role `d` holds (Workers): a business's kind (a bakery levelled up into a bake shop is still a baker's), the
-## premises' kind, "runner", or "farmer".
+## premises' kind, "runner", or a gardener's (of the crop they grow).
 func role_of(d: Drone) -> String:
 	match d.kind:
 		"runner":
@@ -201,7 +206,7 @@ func role_of(d: Drone) -> String:
 	var m := _w.machine_of(d)
 	if m == null:
 		return ""
-	return "farmer" if m.def().by_area else m.kind
+	return m.item + "_gardener" if m.def().by_area else m.kind
 
 
 ## Where `city`'s next worker of `role` sets up: the place kept for them (Atom.seed lays one out for each of the default
@@ -228,27 +233,57 @@ func _place_for(city: Machine, role: String) -> Dictionary:
 	return {}
 
 
-## The farm land a farmer of `city` could take up: within walking reach, with a place for a stand, and nobody's yet, nearest
-## first.
-func _free_farms(city: Machine) -> Array:
-	var out: Array = _w.farms.filter(func(f): return (f.post as Vector2).is_finite() and city.pos.distance_to(f.post) <= FARM_REACH \
-		and not _w.machines.any(func(m): return m.def().by_area and m.pos.distance_to(f.post) < STALL_ROOM))
+## Where `city`'s gardeners could set up, nearest first, as many as `want` of them: [{at, front}]. Allotments and glasshouses
+## within walking reach (their land is the map's: OsmFarms; open fields are farms, and a farm is dear), and the park the tent
+## city is in or beside, a garden at a time on clear ground. Each is somewhere nobody's garden is yet.
+func _garden_sites(city: Machine, want: int) -> Array:
+	var out: Array = _w.farms.filter(func(f): return f.kind != "field" and (f.post as Vector2).is_finite() \
+		and city.pos.distance_to(f.post) <= FARM_REACH and not _w.machines.any(func(m): return m.def().by_area and m.pos.distance_to(f.post) < STALL_ROOM))
 	out.sort_custom(func(a, b): return city.pos.distance_squared_to(a.post) < city.pos.distance_squared_to(b.post))
-	return out
+	var sites: Array = out.map(func(f): return {"at": f.post, "front": f.front})
+	var park := _w.park_at(city.pos, PARK_NEAR)
+	if not park.is_empty():
+		var chosen: Array = sites.map(func(s): return s.at)
+		while sites.size() < want * 2:  # (the park's, past the land: all that is looked at is that there are enough)
+			var site := _park_site(city, park, chosen)
+			if site.is_empty():
+				break
+			chosen.append(site.at)
+			sites.append(site)
+	sites.sort_custom(func(a, b): return city.pos.distance_squared_to(a.at) < city.pos.distance_squared_to(b.at))
+	return sites.slice(0, want)
+
+
+## The nearest clear ground in `park` for a garden, facing the tent city: its stand and the bed behind it all in the park, clear
+## of walls and water, off the stands about and of the gardens `chosen` (stand places). {} if there is none within reach.
+func _park_site(city: Machine, park: PackedVector2Array, chosen: Array) -> Dictionary:
+	for k in range(1, int(FARM_REACH / 4.0)):
+		var radius := 4.0 + 4.0 * k
+		for step in 24:
+			var at: Vector2 = city.pos + Vector2.from_angle(TAU * step / 24.0) * radius
+			var back: Vector2 = (at - city.pos).normalized()
+			var side := back.orthogonal()
+			var fits := _clear(city.zone, at) and not _w.nav.blocked(city.zone, at)
+			for part in [[0.0, 0.0], [0.0, BED_HALF], [0.0, -BED_HALF], [BED_DEEP * 0.5, 0.0], [BED_DEEP, BED_HALF], [BED_DEEP, -BED_HALF]]:
+				var p: Vector2 = at + back * part[0] + side * part[1]
+				fits = fits and Geometry2D.is_point_in_polygon(p, park) and not _w.nav.blocked(city.zone, p)
+			fits = fits and not chosen.any(func(c): return (c as Vector2).distance_to(at) < GARDEN_ROOM)
+			fits = fits and not _w.machines.any(func(m): return m.def().by_area and m.pos.distance_to(at) < GARDEN_ROOM)
+			if fits:
+				return {"at": at, "front": -back}
+	return {}
 
 
 ## A worker of `role` sets up and moves into `city`'s waiting tent: a business wrecked and its keeper broke (the hero's money
 ## gets it going). Null if there is nowhere for them yet (they wait).
 func _settle(city: Machine, role: String) -> Drone:
 	var row := Workers.row(role)
-	var farm: Dictionary = {}
 	var place := {}
 	if row.get("farm", false):
-		var free := _free_farms(city)
-		if free.is_empty():
+		var sites := _garden_sites(city, 1)
+		if sites.is_empty():
 			return null
-		farm = free[0]
-		place = {"at": farm.post, "front": farm.front}
+		place = sites[0]
 	else:
 		place = _place_for(city, role)
 	if place.is_empty():
@@ -276,7 +311,7 @@ func _settle(city: Machine, role: String) -> Drone:
 				_w.arrivals.append(_w.bins[_w.bins.size() - 1])  # (its pile)
 				_share(city.zone, "garbage")
 			else:
-				keeper = _w.add_farm(farm.crop, at, front, int(farm.get("plots", 1))) if not farm.is_empty() else _w.add_stall(role, at, front, 0.0, false)
+				keeper = _w.add_garden(row.crop, at, front) if row.has("crop") else _w.add_stall(role, at, front, 0.0, false)
 				stall = _w.machine_of(keeper)
 			stall.working = false  # (found wrecked, like any business: the hero's money mends it)
 			stall.refresh()

@@ -2,11 +2,13 @@
 ## works it (Crop), the farmer's talk and the stand's panel teach it, and the field is drawn by it.
 ##
 ## **A fact goes in only with its source here.** What the farmer says may be put loosely, but states nothing these don't back.
-## What the game bends: a real wheat year (about ten months) is 3 game days and cotton's (130 to 160 warm days) 2; a stage is a
-## fixed share of the year, whatever the weather; a plot (1,000 m²) gives 15 grain or 10 cotton; German allotments, mostly
-## vegetables and flowers, grow wheat here (a town's own bread); a new farm opens with last year's crop on half its shelf.
-## The cotton farm is a trial under glass, which the panel says (OsmFarms.crop_of), unless the map tags a field as cotton.
-## Not sourced, so not said anywhere: sowing depth, frost-free day counts, when cotton is sown round the Mediterranean.
+## What the game bends: a real wheat year (about ten months) is 3 game days, cotton's (130 to 160 warm days) and a strawberry
+## bed's 2; a stage is a fixed share of the year, whatever the weather; a plot (1,000 m²) gives 15 grain, 10 cotton or 10 fruit;
+## German allotments, mostly vegetables and flowers, grow wheat here (a town's own bread); a new farm opens with last year's
+## crop on half its shelf. Glasshouses grow strawberries (OsmFarms.crop_of), as much of Germany's early crop is grown under
+## cover; cotton only where the map tags a field as cotton (it wants a long hot summer, which Germany hasn't).
+## Not sourced, so not said anywhere: sowing depth, frost-free day counts, when cotton is sown round the Mediterranean, what
+## colour a strawberry goes while it ripens, which varieties, how much compost a strawberry bed wants.
 ##
 ## Winter wheat:
 ## - sown mid-September to early November, harvested late July to early August in Germany, about 7 to 8 t/ha:
@@ -38,6 +40,21 @@
 ## - grown in the EU in Greece, Spain and Bulgaria:
 ##   https://agriculture.ec.europa.eu/farming/crop-productions-and-plant-based-products/cotton_en
 ##
+## Strawberries:
+## - planted in March or early April as the soil warms (Maryland), March or April (Illinois), April and early May (Penn State):
+##   https://extension.umd.edu/resource/growing-selecting-planting-and-training-strawberries
+##   https://extension.illinois.edu/small-fruits/growing-strawberries  https://extension.psu.edu/growing-strawberries
+## - within four to five weeks a mother plant puts out runners and new daughter plants (Illinois, above); runners root where
+##   their nodes touch the soil (Maryland, above)
+## - poor pollination gives small, misshapen fruit, and growers bring bees in at 10% bloom:
+##   https://content.ces.ncsu.edu/poor-pollination
+## - berries are ripe about 28 to 30 days after full bloom (Penn State, above), ripening starts about five weeks after bloom
+##   (Maryland, above); harvest lasts about three weeks (Maryland, above)
+## - a strawberry does not ripen once it is picked, so it is picked ripe, and is best kept in the fridge:
+##   https://botanic-garden.bristol.ac.uk/?p=103
+## - grown in protected cultivation and tunnels in Germany, harvest from about mid April in the south, the main season April to
+##   July: https://www.freshplaza.com/europe/article/9616223/early-kick-off-for-the-strawberry-season/
+##
 ## A crop: name; days (game days, seed to seed, if the farmer is prompt); stages, in order. A stage:
 ##   id, name
 ##   when     when it really happens
@@ -45,7 +62,6 @@
 ##   work     seconds of one farmer's work by hand it takes for each plot (0: it only grows); a stage with work isn't over
 ##            until the work is done. A farm's level makes the work quicker (its ladder's "work")
 ##   job      the work, in words ("sow"); tool: what the level 2 tractor carries for it
-##   compost  compost in the store is used up as this stage ends (and gets more out of the harvest)
 ##   harvest  the crop comes in as this stage ends
 ##   look     how the field looks (FieldView)
 ##   fact     one thing worth knowing, plainly
@@ -66,7 +82,7 @@ static var TABLE := {
 			{"id": "winter", "name": "Winter rest", "when": "December to February", "share": 0.22, "look": "winter",
 				"fact": "Winter wheat needs weeks of cold, a few degrees above freezing, before it will flower. This is vernalisation.",
 				"says": "It sits in the cold and does nothing you can see. Without those weeks it would grow leaves and never an ear."},
-			{"id": "stem", "name": "Stems rise", "when": "spring", "share": 0.16, "work": 20.0, "job": "feed the crop", "tool": "spreader", "compost": true, "look": "stems",
+			{"id": "stem", "name": "Stems rise", "when": "spring", "share": 0.16, "work": 20.0, "job": "feed the crop", "tool": "spreader", "look": "stems",
 				"fact": "As the stems start to rise, farmers give the crop nitrogen. It is when the plant most needs food and water.",
 				"says": "Now it wants feeding. Compost from the town's scraps does it good, if the runners bring any."},
 			{"id": "flower", "name": "Heading and flowering", "when": "late spring and early summer", "share": 0.14, "look": "heads",
@@ -79,8 +95,27 @@ static var TABLE := {
 				"fact": "The grain has to be dry to keep in store.",
 				"says": "Dry and hard: cut it now. A good German field gives seven or eight tonnes a hectare."},
 		]},
+	"fruit": {"name": "Strawberries", "days": 2.0,
+		"note": "A real strawberry bed takes months to come to fruit. Here it is two days. Much of Germany's early crop is grown under glass or in tunnels, and so is a glasshouse's here.",
+		"stages": [
+			{"id": "sow", "name": "Planting", "when": "March or April, as the soil warms", "share": 0.10, "work": 40.0, "job": "plant the runners", "tool": "drill", "look": "soil",
+				"fact": "Strawberries go in in spring, in March or April, once the soil starts to warm.",
+				"says": "In they go in the spring, as soon as the ground will take them."},
+			{"id": "runners", "name": "Runners", "when": "the first four to five weeks", "share": 0.22, "look": "shoots",
+				"fact": "Within four to five weeks a mother plant sends out runners, and each roots a new daughter plant where it touches the soil.",
+				"says": "The mother plant throws out runners. Each one roots a daughter wherever it lands."},
+			{"id": "bloom", "name": "Flowering", "when": "spring", "share": 0.16, "work": 20.0, "job": "tend the plants", "tool": "spreader", "look": "flowers",
+				"fact": "A flower that is poorly pollinated gives a small, misshapen berry. Growers bring bees in when a tenth of the flowers are open.",
+				"says": "Flowers out. Bees do the rest. Without them you get small, lopsided berries."},
+			{"id": "ripen", "name": "Berries ripen", "when": "about four to five weeks after bloom", "share": 0.30, "look": "berries",
+				"fact": "Berries are ripe about four to five weeks after the flowers open.",
+				"says": "A month from flower to fruit. All you can do is wait."},
+			{"id": "pick", "name": "Picking", "when": "under glass from about mid April in the south; the main season runs April to July", "share": 0.22, "work": 60.0, "job": "pick the berries", "tool": "head", "harvest": true, "look": "berries",
+				"fact": "A strawberry does not ripen any more once it is picked, so it is picked ripe, and keeps best in the fridge. Picking goes on for about three weeks.",
+				"says": "Pick them ripe: they won't ripen in the basket. And keep them cool."},
+		]},
 	"cotton": {"name": "Cotton (glasshouse trial)", "days": 2.0,
-		"note": "Real cotton takes 130 to 160 warm days. Here it is two. It needs a long hot summer: in the EU it is grown in Greece, Spain and Bulgaria, so here it is a trial under glass.",
+		"note": "Real cotton takes 130 to 160 warm days. Here it is two. It needs a long hot summer: in the EU it is grown in Greece, Spain and Bulgaria, so where it is grown here it is a trial under glass.",
 		"stages": [
 			{"id": "sow", "name": "Sowing", "when": "spring, into warm soil", "share": 0.08, "work": 40.0, "job": "sow the seed", "tool": "drill", "look": "soil",
 				"fact": "Cotton seed wants soil of at least 15 to 18 °C. Cold ground damages it badly.",
@@ -91,7 +126,7 @@ static var TABLE := {
 			{"id": "square", "name": "Squares", "when": "from about day 46", "share": 0.17, "look": "squares",
 				"fact": "The first flower buds are called squares, for the three leafy bracts that box each one in.",
 				"says": "Those little boxed buds are squares. Every one is a boll if it holds on."},
-			{"id": "flower", "name": "Flowering", "when": "from about day 67, for four to six weeks", "share": 0.22, "work": 20.0, "job": "tend the plants", "tool": "spreader", "compost": true, "look": "flowers",
+			{"id": "flower", "name": "Flowering", "when": "from about day 67, for four to six weeks", "share": 0.22, "work": 20.0, "job": "tend the plants", "tool": "spreader", "look": "flowers",
 				"fact": "A cotton flower opens white, is pollinated that day, and turns pink the next. Each pollinated flower can make a boll.",
 				"says": "White today, pink tomorrow. Pink ones are spoken for."},
 			{"id": "boll", "name": "Bolls opening", "when": "first open boll about day 112", "share": 0.28, "look": "bolls",

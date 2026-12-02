@@ -78,7 +78,7 @@ func test_they_are_not_counted_as_the_towns() -> void:
 
 func test_a_thirsty_one_buys_a_drink_and_goes_on() -> void:
 	var w := _town()
-	var lemonade := _stand(w, "lemonade_stand")
+	var lemonade := _stand(w, "water_stand")
 	lemonade.output.add("lemonade", 12)
 	lemonade.refresh()
 	var d := _thirsty(w)
@@ -101,7 +101,7 @@ func test_a_stand_keeps_some_back_and_the_missed_sale_is_counted() -> void:
 		b.output.take(b.item, b.output.count(b.item))
 		b.rate = 0.0
 		b.refresh()
-	var lemonade := _stand(w, "lemonade_stand")
+	var lemonade := _stand(w, "water_stand")
 	lemonade.output.add("lemonade", Passersby.KEEP)
 	lemonade.refresh()
 	var d := _thirsty(w)

@@ -7,7 +7,6 @@ extends RefCounted
 var stage := 0
 var time := 0.0     # seconds in this stage
 var work := 0.0     # seconds of this stage's work done
-var extra := 0      # units compost has added to the harvest to come
 var harvests := 0   # how many it has brought in
 var standing := 0   # units of the harvest cut but still out in the field, waiting for room on the shelf
 
@@ -31,7 +30,8 @@ func work_left(m: Machine) -> float:
 	return maxf(0.0, work_needed(m) - work)
 
 
-## What one harvest of `m`'s brings in, before compost: its rate over a round of the crop, so a farm yields what it always has.
+## What one harvest of `m`'s brings in: its rate over a round of the crop. (Compost makes more of it as it arrives, not at the
+## harvest: Machine.step.)
 func yield_of(m: Machine) -> int:
 	return roundi(m.rate_per_min * Crops.seconds(m.item) / 60.0)
 
@@ -69,12 +69,9 @@ func step(m: Machine, dt: float) -> void:
 	if time < duration(m) or work_left(m) > 0.0:
 		return
 	var done := now(m)
-	if done.get("compost", false) and standing == 0:
-		_compost(m)
 	if done.get("harvest", false):
 		if standing == 0:
-			standing = yield_of(m) + extra
-			extra = 0
+			standing = yield_of(m)
 		var carried := m.output.add(m.item, standing)
 		standing -= carried
 		m.harvested(carried)
@@ -84,11 +81,3 @@ func step(m: Machine, dt: float) -> void:
 	stage = (stage + 1) % (Crops.of(m.item).stages as Array).size()
 	time = 0.0
 	work = 0.0
-
-
-# The compost in the store goes onto the land: so many more of the crop at harvest for each load (MachineDef.boost).
-func _compost(m: Machine) -> void:
-	var boost := m.def().boost
-	for raw in boost:
-		var loads := m.input.take(raw, m.input.count(raw))
-		extra += loads * int(boost[raw])

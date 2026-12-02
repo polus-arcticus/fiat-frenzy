@@ -52,7 +52,7 @@ func refresh(m: Machine) -> void:
 		waiting = "Waiting on the farmer to %s: %d%% done." % [stage.job, roundi(100.0 * crop.work / maxf(crop.work_needed(m), 0.001))]
 	else:
 		waiting = "Growing."
-	var next := "Harvest in about %s: %d %s." % [_span(crop.until_harvest(m)), crop.yield_of(m) + crop.extra, m.item]
+	var next := "Harvest in about %s: %d %s." % [_span(crop.until_harvest(m)), crop.yield_of(m), m.item]
 	if m.working and (crop.held(m) or crop.standing > 0):
 		waiting = "Fully grown."
 		next = "It stands in the field until the stall has room."

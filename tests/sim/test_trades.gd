@@ -2,8 +2,8 @@
 ## Atom). The rule that climbs them is test_levels'. Every test that moves money checks that it is all accounted for.
 extends TestCase
 
-const TOWN := ["bakery", "lemonade_stand", "tent", "scrap_camp", "thrift_stall"]  # (what a grown atom has)
-const LEVELLED := TOWN + ["grain_farm", "cotton_farm"]
+const TOWN := ["bakery", "water_stand", "tent", "scrap_camp", "thrift_stall", "electronics_bench"]  # (what a grown atom has)
+const LEVELLED := TOWN + ["grain_farm", "cotton_farm"]  # (the electronics bench's levels open chips and phones)
 
 
 func test_every_trade_s_levels_are_sound_data() -> void:
@@ -42,7 +42,7 @@ func test_a_grown_atom_as_it_is_found_and_funded() -> void:
 	Fixtures.grown_atom(w, "block")
 	var vendors := w.zones.drones_in("block").filter(func(d): return d.kind == "vendor")
 	var kinds := vendors.map(func(d): return w.machine_of(d).kind)
-	check(kinds.size() == 5 and TOWN.all(func(k): return k in kinds), "an atom grown through its founders: %s" % [kinds])
+	check(kinds.size() == 6 and TOWN.all(func(k): return k in kinds), "an atom grown through its founders: %s" % [kinds])
 	check(vendors.all(func(d): return d.wallet == 0.0 and w.machine_of(d).working == (w.machine_of(d).shelter != null)), "as it is found: every stand wrecked but the tent city, every owner broke")
 	check(w.bottle_depots.size() == 1 and w.zones.runners_in("block").size() == 1 and w.zones.drones_in("block").size() == Atom.size(), "with the bottle depot, a runner, and nobody without a trade")
 	var bins := w.zones.bins_in("block").map(func(b): return b.kind)

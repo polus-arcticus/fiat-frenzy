@@ -84,7 +84,7 @@ func test_the_goals_lead_from_the_keeper_to_investing_again() -> void:
 				return true
 		return false
 	q.watch(at + Vector2(40, 0))
-	check(now.call() == "meet" and q.objective().at == at and text.call().begins_with("1/13  This town is a tent city"), "first: meet the keeper, with the beacon on them")
+	check(now.call() == "meet" and q.objective().at == at and text.call().begins_with("1/15  This town is a tent city"), "first: meet the keeper, with the beacon on them")
 	q.watch(at + Vector2(TownQuest.NEAR - 0.5, 0))
 	check(now.call() == "tent_bottle_depot" and q.take_news() == ["Done: Meet the keeper. Press E at the tent city to see it."], "met: the news says so, and the first tent is asked for")
 	check(q.take_news().is_empty() and text.call().contains("put up a tent ($15) for a depot attendant"), "which says how, and for whom: %s" % text.call())
@@ -95,7 +95,7 @@ func test_the_goals_lead_from_the_keeper_to_investing_again() -> void:
 		step.call()
 		var d := w.lodging.arrive(city)
 		step.call()
-		if role in ["lemonade_stand", "bakery"]:
+		if role in ["water_stand", "bakery", "electronics_bench"]:
 			check(d != null and now.call() == "fund_" + role and q.objective().at == d.pos, "their stand is to be mended, the beacon on them")
 			w.gun.gift(d, w.machine_of(d).repair_cost + 20.0)
 			check(until.call("fund_" + role, 600), "given the money, they mend it")
@@ -115,12 +115,13 @@ func test_the_goals_lead_from_the_keeper_to_investing_again() -> void:
 	check(now.call() == "level" and text.call().contains("Level 2"), "bought in: now grow it, with what it takes: %s" % text.call())
 	w.gun.gift(baker, w.levels.savings_needed(baker))
 	shop.input.add("scrap", 40)
+	shop.input.add("battery", 1)
 	check(until.call("level", 600) and shop.level == 2, "given the price and the scrap, it grows")
 	check(now.call() == "again" and text.call().contains("$225 buys your share back"), "and the share is to be bought back: %s" % text.call())
 	w.gun.invest(baker)
 	step.call()
 	check(now.call() == "loop" and q.objective().at == null and q.journal().back().status == "done", "done: only growing the town is left")
-	check(q.journal().back().steps.size() == 12 and q.journal().back().steps.all(func(s): return s.done), "the log has the twelve, each ticked")
+	check(q.journal().back().steps.size() == 14 and q.journal().back().steps.all(func(s): return s.done), "the log has the fourteen, each ticked")
 	var data: Dictionary = JSON.parse_string(JSON.stringify(Snapshot.new(w).capture()))
 	var w2 := TileLanding.new(landing.key, Fixtures.tile_district(), landing.lat, landing.lon).build()
 	w2.add_player(landing.start)

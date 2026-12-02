@@ -28,7 +28,8 @@ var trade := ""
 ## Its levels, bottom up: what each asks for, opens and changes. A business with one row never levels.
 var ladder := Ladder.new()
 ## The other things it can make once a level opens them (LevelDef.opens): item -> {"inputs", "rate", "cap", "supply"}. It makes
-## one product at a time, the player's choice (Machine.make); what is on the shelf stays for sale. "supply": what must be made
+## one product at a time, the player's choice (Machine.make); what is on the shelf stays for sale. "makes": how many a craft
+## makes, if not one. "supply": what must be made
 ## near it, units a minute, before it can be set to it: item -> units (Levels.short_supply).
 var products := {}
 ## How many crafts' worth of each input it holds (one more per level). Six, so a van visit or a runner's trip goes further; more
@@ -41,11 +42,13 @@ var ware_cap := 3
 ## A farm: its rate and shelf are for one plot of its ground (OsmFarms.PLOT), and it works as many as it has (Machine.plots).
 ## It crafts nothing: its crop grows in stages and comes in whole (Crops, Crop); the rate is what that averages.
 var by_area := false
-## Inputs it works without, and does better with: raw -> the extra units of its item one of them adds to the harvest (a farm's
-## compost, put on as its crop is fed). Runners bring them only from a bin that has plenty, and when nothing needs them more
-## (Hauling).
+## A victory garden, not a farm: its one bed is the small square behind its stand, and no ground is counted.
+var garden := false
+## Inputs it works without, and does better with: raw -> how many of it make one more of its item (a farm's or garden's compost:
+## three leftovers, one more of the crop: Catalog.COMPOST, Machine.step). Runners bring them only from a bin that has plenty, and when nothing
+## needs them more (Hauling).
 var boost := {}
-var boost_cap := 6  # how many of each it holds
+var boost_cap := 10  # how many of each it holds
 var footprint := {"boxes": [[0.0, 0.0, 1.1, 0.45]]}
 
 

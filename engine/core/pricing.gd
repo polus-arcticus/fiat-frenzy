@@ -10,6 +10,10 @@
 class_name Pricing
 extends RefCounted
 
+## **Everything is built on a 30% value-add.** Only raw goods, from the bins and the ground, have a price of their own (Catalog);
+## every step after adds MARKUP over what its inputs cost it: a runner's carrying them (Hauling.fee_for), and a shop's making of
+## them (Machine.floor_price). So a price is what its chain of raw goods and hands adds up to, and is predictable.
+const MARKUP := 1.3
 const BUFFER := 0.1  # of the shelf: a stand with at least this much left over (and at least one) is not selling all it makes
 
 

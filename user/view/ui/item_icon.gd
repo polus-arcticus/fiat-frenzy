@@ -24,6 +24,38 @@ func _draw() -> void:
 				var x := 0.3 + 0.2 * k
 				draw_line(o + Vector2(0.5, 0.85) * s, o + Vector2(x, 0.35) * s, INK, s * 0.04)
 				_blob(o, s, Vector2(x, 0.3), Vector2(0.09, 0.16), Color(0.86, 0.70, 0.30))
+		"battery":  # a cell with its plus
+			draw_rect(Rect2(o + Vector2(0.3, 0.3) * s, Vector2(0.4, 0.56) * s), Color(0.3, 0.7, 0.4))
+			draw_rect(Rect2(o + Vector2(0.3, 0.3) * s, Vector2(0.4, 0.56) * s), INK, false, 2.0)
+			draw_rect(Rect2(o + Vector2(0.42, 0.2) * s, Vector2(0.16, 0.1) * s), Color(0.8, 0.8, 0.82))
+			_line(o, s, Vector2(0.5, 0.46), Vector2(0.5, 0.7), INK, 3.0)
+			_line(o, s, Vector2(0.38, 0.58), Vector2(0.62, 0.58), INK, 3.0)
+		"chip":  # a square with legs
+			for k in 4:
+				var y := 0.34 + k * 0.12
+				_line(o, s, Vector2(0.18, y), Vector2(0.3, y), Color(0.75, 0.75, 0.78), 3.0)
+				_line(o, s, Vector2(0.7, y), Vector2(0.82, y), Color(0.75, 0.75, 0.78), 3.0)
+			draw_rect(Rect2(o + Vector2(0.3, 0.24) * s, Vector2(0.4, 0.5) * s), Color(0.2, 0.25, 0.32))
+			draw_rect(Rect2(o + Vector2(0.3, 0.24) * s, Vector2(0.4, 0.5) * s), INK, false, 2.0)
+			draw_circle(o + Vector2(0.38, 0.32) * s, 0.025 * s, Color(0.9, 0.9, 0.9))
+		"cellphone":  # a phone: a screen in a case
+			draw_rect(Rect2(o + Vector2(0.32, 0.14) * s, Vector2(0.36, 0.72) * s), Color(0.22, 0.24, 0.3))
+			draw_rect(Rect2(o + Vector2(0.32, 0.14) * s, Vector2(0.36, 0.72) * s), INK, false, 2.0)
+			draw_rect(Rect2(o + Vector2(0.36, 0.22) * s, Vector2(0.28, 0.5) * s), Color(0.55, 0.8, 0.95))
+			draw_circle(o + Vector2(0.5, 0.79) * s, 0.025 * s, Color(0.85, 0.85, 0.88))
+		"fruit":  # a strawberry
+			var berry := PackedVector2Array([o + Vector2(0.24, 0.36) * s, o + Vector2(0.76, 0.36) * s, o + Vector2(0.58, 0.84) * s, o + Vector2(0.42, 0.84) * s])
+			draw_colored_polygon(berry, Color(0.85, 0.16, 0.2))
+			draw_polyline(PackedVector2Array([berry[0], berry[1], berry[2], berry[3], berry[0]]), INK, 2.0)
+			for at in [Vector2(0.4, 0.5), Vector2(0.6, 0.5), Vector2(0.5, 0.64)]:
+				draw_circle(o + at * s, 0.025 * s, Color(0.98, 0.9, 0.5))
+			for x in [0.36, 0.5, 0.64]:
+				_line(o, s, Vector2(0.5, 0.36), Vector2(x, 0.24), Color(0.3, 0.6, 0.3), 3.0)
+		"cup_of_water":  # a plain cup of clear water
+			var glass := PackedVector2Array([o + Vector2(0.26, 0.24) * s, o + Vector2(0.74, 0.24) * s, o + Vector2(0.66, 0.84) * s, o + Vector2(0.34, 0.84) * s])
+			draw_colored_polygon(glass, Color(0.78, 0.9, 0.98))
+			draw_colored_polygon(PackedVector2Array([o + Vector2(0.28, 0.4) * s, o + Vector2(0.72, 0.4) * s, o + Vector2(0.66, 0.84) * s, o + Vector2(0.34, 0.84) * s]), Color(0.45, 0.7, 0.92))
+			draw_polyline(PackedVector2Array([glass[0], glass[1], glass[2], glass[3], glass[0]]), INK, 2.0)
 		"cotton":  # a boll
 			draw_line(o + Vector2(0.5, 0.88) * s, o + Vector2(0.5, 0.6) * s, RUST, s * 0.05)
 			for at in [Vector2(0.37, 0.5), Vector2(0.63, 0.5), Vector2(0.5, 0.34)]:

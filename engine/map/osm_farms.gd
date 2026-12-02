@@ -26,7 +26,7 @@ const KINDS := {
 	"allotment": {"label": "allotments", "min": 200.0},
 }
 ## `crop=*` values that say which of ours it is.
-const MAPPED_CROPS := {"cotton": "cotton", "grain": "grain", "cereal": "grain", "wheat": "grain", "barley": "grain",
+const MAPPED_CROPS := {"cotton": "cotton", "strawberry": "fruit", "strawberries": "fruit", "grain": "grain", "cereal": "grain", "wheat": "grain", "barley": "grain",
 	"rye": "grain", "oat": "grain", "oats": "grain", "corn": "grain", "maize": "grain"}
 const INSIDE := 0.8       # this much of an area inside a bigger one of its kind makes it part of that one
 const POST_IN := 1.5      # metres a post stands in from the field's edge
@@ -59,12 +59,12 @@ static func kind_of(tags: Dictionary) -> String:
 
 
 ## What grows there: what the map says, where it is one of ours (a field it tags as cotton is believed). Otherwise glasshouses
-## grow cotton, a trial under glass (it needs a hot summer: Crops), and fields and allotments grow wheat.
+## grow strawberries (much of Germany's early crop is under cover: Crops), and fields and allotments grow wheat.
 static func crop_of(kind: String, tags: Dictionary) -> String:
 	var mapped := str(tags.get("crop", ""))
 	if MAPPED_CROPS.has(mapped):
 		return MAPPED_CROPS[mapped]
-	return "cotton" if kind == "glasshouse" else "grain"
+	return "fruit" if kind == "glasshouse" else "grain"
 
 
 ## The farm land of `tile_key` from the raw "land" answer, given the tile's district (posts face its streets and keep out of its

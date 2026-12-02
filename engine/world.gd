@@ -270,6 +270,18 @@ func add_farm(crop: String, at: Vector2, toward := Vector2(0, 1), plots := 1) ->
 	return d
 
 
+## A victory garden's stand at `at`, facing `toward`: one small plot of `crop` and its gardener behind the counter, broke to start
+## with, like any keeper (Lodging brings one for a tent).
+func add_garden(crop: String, at: Vector2, toward := Vector2(0, 1)) -> Drone:
+	var d := add_vendor(crop + "_garden", at, 0.0)
+	d.look = "keeper"
+	var m := machine_of(d)
+	m.output.add(m.item, maxi(0, m.capacity() / 2 - m.stock()))  # (half a shelf to open with)
+	m.refresh()
+	set_up(d, toward)
+	return d
+
+
 ## A stall: a vendor and their business at `at` (add_vendor), its counter facing `front`.
 func add_stall(machine_kind: String, at: Vector2, front: Vector2, wallet := 0.0, working := true, stocked := true) -> Drone:
 	var d := add_vendor(machine_kind, at, wallet, working, stocked)
@@ -402,10 +414,20 @@ func add_fire(at: Vector2) -> BarrelFire:
 ## it follows the stand up its levels: LevelDef.keeper, Catalog.KEEPERS), else their kind's.
 ## Is `p` in a park?
 func in_park(p: Vector2) -> bool:
+	return not park_at(p).is_empty()
+
+
+## The park `p` is in, or (given `near`) within that many metres of: its outline, or empty if there is none.
+func park_at(p: Vector2, near := 0.0) -> PackedVector2Array:
 	for poly in parks:
 		if Geometry2D.is_point_in_polygon(p, poly):
-			return true
-	return false
+			return poly
+	if near > 0.0:
+		for poly in parks:
+			for i in poly.size():
+				if Geometry2D.get_closest_point_to_segment(p, poly[i], poly[(i + 1) % poly.size()]).distance_to(p) <= near:
+					return poly
+	return PackedVector2Array()
 
 
 func profession_of(d: Drone) -> String:

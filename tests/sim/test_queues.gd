@@ -111,7 +111,7 @@ func test_someone_in_a_long_line_leaves_when_another_need_gets_desperate() -> vo
 	var s := _market(4)
 	var w: World = s.w
 	var m: Machine = s.m
-	var water := w.machine_of(w.add_vendor("lemonade_stand", Vector2(20, 0), 5.0))
+	var water := w.machine_of(w.add_vendor("water_stand", Vector2(20, 0), 5.0))
 	water.front = Vector2(0, 1)
 	water.working = true
 	water.output.add(water.item, 20)

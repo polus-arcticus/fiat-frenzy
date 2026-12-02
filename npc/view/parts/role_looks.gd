@@ -7,11 +7,14 @@ const TABLE := {
 	"bottle_depot": {"outfit": "attendant", "colour": Color(0.28, 0.58, 0.36), "item": "recyclables"},
 	"first_aid": {"outfit": "medic", "colour": Color(0.84, 0.24, 0.24), "item": ""},
 	"runner": {"outfit": "runner", "colour": Color(0.9, 0.68, 0.14), "item": ""},
-	"lemonade_stand": {"outfit": "lemonade", "colour": Color(0.86, 0.78, 0.18), "item": "lemonade"},
+	"water_stand": {"outfit": "lemonade", "colour": Color(0.86, 0.78, 0.18), "item": "lemonade"},
 	"bakery": {"outfit": "bakery", "colour": Color(0.86, 0.5, 0.2), "item": "bread"},
 	"thrift_stall": {"outfit": "thrift", "colour": Color(0.55, 0.36, 0.62), "item": "coat"},
 	"scrap_camp": {"outfit": "camp", "colour": Color(0.55, 0.34, 0.24), "item": "skateboard"},
+	"electronics_bench": {"outfit": "electronics", "colour": Color(0.17, 0.44, 0.56), "item": "battery"},
 	"farmer": {"outfit": "farmer", "colour": Color(0.42, 0.52, 0.2), "item": "grain"},
+	"grain_gardener": {"outfit": "farmer", "colour": Color(0.42, 0.52, 0.2), "item": "grain"},
+	"fruit_gardener": {"outfit": "farmer", "colour": Color(0.72, 0.26, 0.28), "item": "fruit"},
 	"tent": {"outfit": "tent", "colour": Color(0.3, 0.46, 0.7), "item": "tent"},
 }
 

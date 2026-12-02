@@ -9,9 +9,9 @@ func test_everyone_is_dressed_for_what_they_do() -> void:
 	var worn := {}
 	for d in w.lodging.housed(city):
 		worn[w.lodging.role_of(d)] = Outfits.of(d, w)
-	var wanted := {"tent": "tent", "bottle_depot": "attendant", "first_aid": "medic", "runner": "runner", "lemonade_stand": "lemonade",
-		"bakery": "bakery", "thrift_stall": "thrift", "scrap_camp": "camp"}
-	check(worn.keys().all(func(r): return worn[r] == wanted.get(r)) and worn.size() == wanted.size(), "the atom's eight, each in their trade's clothes: %s" % [worn])
+	var wanted := {"tent": "tent", "bottle_depot": "attendant", "first_aid": "medic", "runner": "runner", "water_stand": "lemonade",
+		"bakery": "bakery", "thrift_stall": "thrift", "scrap_camp": "camp", "electronics_bench": "electronics"}
+	check(worn.keys().all(func(r): return worn[r] == wanted.get(r)) and worn.size() == wanted.size(), "the atom's nine, each in their trade's clothes: %s" % [worn])
 	check(wanted.keys().all(func(r): return RoleLooks.outfit(r) == wanted[r]), "and the same on the tent screen before they come")
 	var idle := w.add_person(Vector2.ZERO)
 	check(Outfits.of(idle, w) == "" and DroneView.MODELS.has(idle.kind), "someone out of work is as their model comes")

@@ -39,7 +39,6 @@ func test_every_crop_is_sound_data() -> void:
 		check(stages.all(func(s): return s.name != "" and s.when != "" and s.fact != "" and s.says != "" and FieldView.LOOKS.has(s.look)), "%s: every stage has a name, a time, a fact, a farmer's line and a look" % item)
 		check(stages.all(func(s): return not s.has("work") or (s.job != "" and s.tool != "" and s.work > 0.0)), "%s: work says what it is and what the tractor carries" % item)
 		check(stages.filter(func(s): return s.get("harvest", false)).size() == 1 and stages[-1].get("harvest", false) and stages[0].id == "sow", "%s: sown first, harvested last" % item)
-		check(stages.filter(func(s): return s.get("compost", false)).size() == 1, "%s: fed once" % item)
 		check(Catalog.machine(item + "_farm") != null, "%s has a farm" % item)
 
 
@@ -84,9 +83,14 @@ func test_the_harvest_comes_in_whole_and_compost_adds_to_it() -> void:
 			m.step(1.0)
 		check(most == 0 and m.stock() == per_harvest, "%s: nothing till the harvest, then all of it (%d)" % [item, m.stock()])
 		m.output.take(item, m.stock())
-		m.input.add("leftovers", 3)
-		_grow(m)
-		check(m.stock() == per_harvest + 6 and m.input.count("leftovers") == 0 and m.crop.extra == 0, "%s: three loads of compost get six more (%d)" % [item, m.stock()])
+		var per: int = Catalog.COMPOST[item]
+		m.input.add("leftovers", per + 1)
+		m.step(1.0)
+		check(m.stock() == 1 and m.input.count("leftovers") == 1, "%s: every %d of compost make one more, any time of the year (%d make one, one left over)" % [item, per, per + 1])
+		m.output.add(item, m.capacity() - m.stock())
+		m.input.add("leftovers", per)
+		m.step(1.0)
+		check(m.stock() == m.capacity() and m.input.count("leftovers") == per + 1, "%s: on a full shelf it waits" % item)
 
 
 
@@ -204,10 +208,10 @@ func test_the_crop_is_saved_with_its_farm() -> void:
 		m.crop.do_work(m, 1000.0)
 		m.step(1.0)
 	m.crop.do_work(m, 5.0)
-	var before := [m.crop.stage, m.crop.time, m.crop.work, m.crop.extra, m.crop.harvests, m.stock()]
+	var before := [m.crop.stage, m.crop.time, m.crop.work, m.crop.harvests, m.stock()]
 	var data: Dictionary = JSON.parse_string(JSON.stringify(Snapshot.new(w).capture()))
 	var again := World.new()
 	Snapshot.new(again).apply(data)
 	var farm: Machine = again.machines.filter(func(x): return x.uid == m.uid)[0]
-	var after := [farm.crop.stage, farm.crop.time, farm.crop.work, farm.crop.extra, farm.crop.harvests, farm.stock()]
+	var after := [farm.crop.stage, farm.crop.time, farm.crop.work, farm.crop.harvests, farm.stock()]
 	check(after == before and before[0] > 0, "with the crop where it was (%s)" % [after])

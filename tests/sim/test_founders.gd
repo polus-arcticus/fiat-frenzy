@@ -3,7 +3,7 @@
 ## farmer needs land in walking reach. Grown without choosing (Atom.grow) it is the default workers, in their order.
 extends TestCase
 
-const ORDER := ["bottle_depot", "first_aid", "runner", "lemonade_stand", "bakery", "thrift_stall", "scrap_camp"]
+const ORDER := ["bottle_depot", "first_aid", "runner", "water_stand", "bakery", "thrift_stall", "scrap_camp", "electronics_bench"]
 
 
 func _atom() -> Array:
@@ -26,9 +26,9 @@ func _role(w: World, d: Drone) -> String:
 	return w.lodging.role_of(d)
 
 
-## A farm at `at`, as the map gives one (OsmFarms).
-func _farm(at: Vector2, plots := 3, crop := "grain") -> Dictionary:
-	return {"crop": crop, "post": at, "front": Vector2(0, 1), "plots": plots, "area": plots * 1000.0}
+## A piece of farm land at `at`, as the map gives one (OsmFarms): `kind` "field", "allotment" or "glasshouse".
+func _farm(at: Vector2, plots := 3, crop := "grain", kind := "allotment") -> Dictionary:
+	return {"crop": crop, "kind": kind, "post": at, "front": Vector2(0, 1), "plots": plots, "area": plots * 1000.0}
 
 
 func test_an_atom_starts_as_a_tent_city_and_its_keeper() -> void:
@@ -76,30 +76,51 @@ func test_what_can_t_be_chosen_says_why() -> void:
 	var s := _atom()
 	var w: World = s[0]
 	var city: Machine = s[1]
-	check(w.lodging.why_not(city, "bottle_depot") == "" and w.lodging.why_not(city, "farmer").contains("farm land"), "a depot can be had; a farmer wants farm land in reach")
+	check(w.lodging.why_not(city, "bottle_depot") == "" and w.lodging.why_not(city, "grain_gardener").contains("victory garden"), "a depot can be had; a gardener wants ground in reach")
 	w.lodging.add_tent(city, "bottle_depot")
 	check(w.lodging.why_not(city, "bottle_depot") == "Already here.", "one depot a town, from the moment it is on the way")
 	w.farms = [_farm(Vector2(Lodging.FARM_REACH + 20.0, 0))]
-	check(w.lodging.why_not(city, "farmer") != "", "land too far to walk to doesn't count")
+	check(w.lodging.why_not(city, "grain_gardener") != "", "land too far to walk to doesn't count")
+	w.farms = [_farm(Vector2(60, 40), 3, "grain", "field")]
+	check(w.lodging.why_not(city, "grain_gardener") != "", "nor does an open field: a farm is dear, and a garden isn't one")
 	w.farms = [_farm(Vector2(60, 40))]
-	check(w.lodging.why_not(city, "farmer") == "", "land near does")
-	w.lodging.add_tent(city, "farmer")
-	check(w.lodging.why_not(city, "farmer") != "", "one farmer a farm")
+	check(w.lodging.why_not(city, "grain_gardener") == "" and w.lodging.why_not(city, "fruit_gardener") == "", "allotments near do, for either crop")
+	w.lodging.add_tent(city, "fruit_gardener")
+	check(w.lodging.why_not(city, "grain_gardener") != "", "one gardener a garden, whichever they grow")
 	Atom.grow(w, city)
 	check(w.lodging.room_for(city) == 0 and w.lodging.why_not(city, "runner").contains("No room"), "and a full tent city takes nobody more")
 
 
-func test_a_farmer_is_one_of_the_town() -> void:
+func test_a_gardener_is_one_of_the_town() -> void:
 	var s := _atom()
 	var w: World = s[0]
 	var city: Machine = s[1]
-	w.farms = [_farm(Vector2(60, 40), 4, "cotton")]
-	var d := _arrival(w, city, "farmer")
+	w.farms = [_farm(Vector2(60, 40), 4, "grain", "allotment")]
+	var d := _arrival(w, city, "fruit_gardener")
 	var m := w.machine_of(d)
-	check(_role(w, d) == "farmer" and m.kind == "cotton_farm" and m.pos == Vector2(60, 40) and m.plots == 4, "a farmer takes up the land: its stand at the field's post, four plots of it")
+	check(_role(w, d) == "fruit_gardener" and m.kind == "fruit_garden" and m.pos == Vector2(60, 40) and m.plots == 1, "a gardener takes up the allotments: a garden of what they were chosen for, at their post, one small plot")
+	check(m.def().garden and is_equal_approx(m.rate_per_min, 0.2), "a victory garden is the one small bed: a fifth of a unit a minute")
 	check(d.bed == city.uid and not d.needless and not d.aloof and d.wallet == 0.0 and not m.working, "housed, hungry like anyone, broke, and the stand wrecked")
 	w.lodging.add_tent(city)
-	check(w.lodging.why_not(city, "farmer") != "", "the land is theirs")
+	check(w.lodging.why_not(city, "grain_gardener") != "", "the land is theirs")
+
+
+func test_gardens_go_in_the_park_a_tent_city_is_in() -> void:
+	var s := _atom()
+	var w: World = s[0]
+	var city: Machine = s[1]
+	check(w.lodging.why_not(city, "grain_gardener") != "", "a tent city on the street, with no park or allotments, has no ground for gardens")
+	var park := PackedVector2Array([Vector2(-40, -40), Vector2(120, -40), Vector2(120, 80), Vector2(-40, 80)])
+	w.parks = [park]
+	check(w.lodging.why_not(city, "grain_gardener") == "" and w.lodging.why_not(city, "fruit_gardener") == "", "in a park, gardeners can be chosen")
+	var first := w.machine_of(_arrival(w, city, "grain_gardener"))
+	var second := w.machine_of(_arrival(w, city, "fruit_gardener"))
+	check(first != null and second != null and first.kind == "grain_garden" and second.kind == "fruit_garden", "one grows grain and one fruit")
+	var back1: Vector2 = -first.front
+	check(Geometry2D.is_point_in_polygon(first.pos, park) and Geometry2D.is_point_in_polygon(first.pos + back1 * Lodging.BED_DEEP, park), "the garden and its bed are in the park")
+	check(first.pos.distance_to(second.pos) >= Lodging.GARDEN_ROOM and first.front.dot((city.pos - first.pos).normalized()) > 0.9, "a garden from the next, and its stand faces the tents")
+	w.parks = [PackedVector2Array([Vector2(-300, -300), Vector2(-290, -300), Vector2(-290, -290)])]
+	check(w.lodging.why_not(city, "grain_gardener") != "", "a park far off is no help")
 
 
 func test_a_second_of_a_trade_sets_up_on_clear_ground() -> void:

@@ -93,11 +93,12 @@ func _effect(w: World, m: Machine, kind: String, product: String) -> String:
 	var rate := m.rate_of(product)
 	match kind:
 		"faster":
-			return "%.1f a minute, up from %.1f.\nUses %s each, as now." % [rate * Machine.FASTER, rate, _uses(recipe.inputs, 1.0 - m.saving(product))]
+			var uses := "" if recipe.inputs.is_empty() else "\nUses %s each, as now." % _uses(recipe.inputs, 1.0 - m.saving(product))
+			return "%.1f a minute, up from %.1f.%s" % [rate * Machine.FASTER, rate, uses]
 		"leaner":
 			return "Uses %s each on average, down from %s.\n%.1f a minute, as now." % [
 				_uses(recipe.inputs, 1.0 - Machine.LEANER), _uses(recipe.inputs, 1.0), rate]
-	var lines: Array = ["%.1f a minute, from %s each." % [rate, _uses(recipe.inputs, 1.0)]]
+	var lines: Array = ["%.1f a minute, from %s%s." % [rate, _uses(recipe.inputs, 1.0), " for %d" % int(recipe.get("makes", 1)) if int(recipe.get("makes", 1)) > 1 else " each"]]
 	var item := Catalog.item(product)
 	if item.cls == "food" and item.tier > 1:
 		lines.append("More filling: it takes people past the first level of hunger.")

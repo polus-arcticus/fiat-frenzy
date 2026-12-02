@@ -550,6 +550,7 @@ const FIELD_Y := 0.008        # above the ground and the parks, under the water,
 const ROWS := {
 	"grain": [5.0, Color(0.83, 0.71, 0.36), Color(0.74, 0.62, 0.30)],
 	"cotton": [5.0, Color(0.55, 0.45, 0.33), Color(0.84, 0.84, 0.78)],
+	"fruit": [3.0, Color(0.45, 0.60, 0.33), Color(0.55, 0.43, 0.32)],
 	"allotment": [7.0, Color(0.44, 0.60, 0.31), Color(0.57, 0.45, 0.31)],
 	"glasshouse": [3.0, Color(0.80, 0.88, 0.90), Color(0.62, 0.73, 0.78)],
 }

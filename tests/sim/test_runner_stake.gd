@@ -1,9 +1,10 @@
 ## Sim tests: a runner's pay and the hero's stake in it (see Hauling). Cash on delivery: the shop pays the goods' worth into the
-## town's fund and a flat fee for the trip to the runner, whatever the load. A runner's cart is a business the hero can invest in, for a share of every fee.
+## town's fund and the runner's fee, the 30% hauling adds to the goods' price. A runner's cart is a business the hero can invest
+## in, for a share of every fee.
 extends TestCase
 
 
-func test_the_fee_is_flat_whatever_the_load() -> void:
+func test_the_fee_is_thirty_percent_of_what_is_carried() -> void:
 	var rw := Fixtures.runner_world()
 	var w: World = rw[0]
 	var bakery: Machine = rw[3]
@@ -11,10 +12,13 @@ func test_the_fee_is_flat_whatever_the_load() -> void:
 	var cart := runner.runner
 	Fixtures.until(w, func(): return cart.deliveries >= 1, 200)
 	var first := cart.fees_earned
+	var price := Catalog.base_price("leftovers")
+	check(is_equal_approx(first, Hauling.fee_for(price, cart.delivered_total)), "a trip pays 30%% of what it carries: $%.2f for %d units at $%.2f" % [first, cart.delivered_total, price])
+	var moved := cart.delivered_total
 	bakery.input.take("leftovers", 6)  # a smaller shortfall: six
 	rw[1].output.add("leftovers", 10)
 	Fixtures.until(w, func(): return cart.deliveries >= 2, 300)
-	check(cart.deliveries == 2 and is_equal_approx(first, Hauling.DELIVERY_FEE) and is_equal_approx(cart.fees_earned, 2.0 * Hauling.DELIVERY_FEE), "ten units or six, a trip pays $%.0f (%d trips, $%.2f)" % [Hauling.DELIVERY_FEE, cart.deliveries, cart.fees_earned])
+	check(cart.deliveries == 2 and is_equal_approx(cart.fees_earned, Hauling.fee_for(price, cart.delivered_total)) and cart.delivered_total > moved, "and six pays less than ten (%d trips, $%.2f)" % [cart.deliveries, cart.fees_earned])
 	check(is_equal_approx(w.total_money(), w.ledger.printed), "no money went missing")
 
 
@@ -39,9 +43,10 @@ func test_the_hero_takes_a_share_of_every_fee() -> void:
 	var pocket := w.ledger.player_cash
 	var wallet := runner.wallet
 	Fixtures.until(w, func(): return runner.runner.deliveries >= 1, 200)
-	var cut := stake * Hauling.DELIVERY_FEE
-	check(is_equal_approx(w.ledger.player_cash - pocket, cut), "the hero's pocket gets their share of the fee: $%.2f" % cut)
-	check(is_equal_approx(runner.wallet - wallet, Hauling.DELIVERY_FEE - cut), "the runner keeps the rest (the goods' cost came back to it in full)")
+	var fee: float = runner.runner.fees_earned
+	var cut := stake * fee
+	check(fee > 0.0 and is_equal_approx(w.ledger.player_cash - pocket, cut), "the hero's pocket gets their share of the fee: $%.2f" % cut)
+	check(is_equal_approx(runner.wallet - wallet, fee - cut), "the runner keeps the rest (the goods' cost came back to it in full)")
 	check(is_equal_approx(w.total_money(), w.ledger.printed), "no money went missing")
 
 

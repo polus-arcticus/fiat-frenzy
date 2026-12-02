@@ -165,12 +165,18 @@ func tent_room() -> int:
 	return int(def().ladder.stat(level, "cap", def().cap))
 
 
-## What the inputs of one craft cost, at what they last cost.
+## How many a craft makes: one, unless its recipe says (lemonade: four glasses from a strawberry and four of water).
+func makes() -> int:
+	return int(def().recipe_of(item).get("makes", 1))
+
+
+## What one unit costs to make: the inputs of a craft at what they last cost (delivered), shared among what it makes, and the
+## value its making adds (Pricing.MARKUP).
 func floor_price() -> float:
 	var t := 0.0
 	for raw in recipe:
 		t += recipe[raw] * input_cost[raw]
-	return t * (1.0 - saving(item))
+	return t * (1.0 - saving(item)) * Pricing.MARKUP / float(makes())
 
 
 func stock() -> int:
@@ -235,7 +241,7 @@ func _opening_price(product: String) -> float:
 	var cost := 0.0
 	for raw in inputs:
 		cost += inputs[raw] * Catalog.base_price(raw)
-	return maxf(Catalog.base_price(product), cost)
+	return maxf(Catalog.base_price(product), cost * Pricing.MARKUP / float(def().recipe_of(product).get("makes", 1)))
 
 
 ## What the business is worth to buy into: by its level (Equity).
@@ -310,11 +316,23 @@ func harvested(n: int) -> void:
 	crafted_total += n
 
 
+## Compost in the store makes more of the crop, whatever stage it is in: so many of a boost input (MachineDef.boost) make one
+## more of the item, as long as there is room on the shelf (what does not fit waits in the store).
+func _compost() -> void:
+	var boost := def().boost
+	for raw in boost:
+		var per := int(boost[raw])
+		while input.count(raw) >= per and stock() < capacity():
+			input.take(raw, per)
+			harvested(output.add(item, 1))
+
+
 func step(dt: float) -> void:
 	if working and crop != null:
 		crop.step(self, dt)
+		_compost()
 	elif working:
-		craft_progress += rate_per_min * dt / 60.0
+		craft_progress += rate_per_min * dt / 60.0 / float(makes())  # (the rate is units a minute: a craft may make several)
 		while craft_progress >= 1.0:
 			craft_progress -= 1.0
 			craft()
@@ -335,13 +353,13 @@ func craft() -> void:
 		if input.count(raw) < use[raw]:
 			return
 	price = Pricing.after_craft(price, floor_price(), tick, stock(), capacity())
-	if stock() >= capacity():
+	if stock() + makes() > capacity():
 		return
 	for raw in recipe:
 		input.take(raw, use[raw])
 		spared[raw] = left[raw]
-	output.add(item, 1)
-	crafted_total += 1
+	output.add(item, makes())
+	crafted_total += makes()
 
 
 ## One of its wares, if it has any: the one emptiest against its shelf that its inputs can make.

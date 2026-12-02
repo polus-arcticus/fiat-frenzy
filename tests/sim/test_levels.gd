@@ -8,22 +8,25 @@ func _bakery(wallet: float) -> Array:
 	var w := World.new()
 	var v := w.add_vendor("bakery", Vector2.ZERO, wallet)
 	v.bars = Fixtures.bars(1.0, 1.0, 1.0)
+	w.add_vendor("electronics_bench", Vector2(60, 0), 20.0)  # (every level 2 asks for a battery: someone near makes them)
 	return [w, v, w.machine_of(v)]
 
 
 func test_a_business_pays_when_it_has_saved_enough_then_waits_on_its_materials() -> void:
-	var s := _bakery(59.0)
+	var worth := 40.0 * Catalog.base_price("scrap") + Catalog.base_price("battery")  # (what it will want, at the raw prices)
+	var s := _bakery(59.0 + worth)
 	var w: World = s[0]
 	var v: Drone = s[1]
 	var m: Machine = s[2]
-	check(is_equal_approx(w.levels.savings_needed(v), Ladder.price(2) + Drone.RESERVE), "level 2 asks $50 over the reserve everyone keeps")
+	check(is_equal_approx(w.levels.savings_needed(v), Ladder.price(2) + Drone.RESERVE + worth), "level 2 asks $50 over the reserve everyone keeps, and the scrap's worth")
 	w.levels.step(1.0)
-	check(m.level == 1 and not m.rank.ordered() and v.wallet == 59.0 and not m.input.caps.has("scrap"), "a dollar short: nothing paid, no scrap asked for")
+	check(m.level == 1 and not m.rank.ordered() and is_equal_approx(v.wallet, 59.0 + worth) and not m.input.caps.has("scrap"), "a dollar short: nothing paid, no scrap asked for")
 	w.gun.gift(v, 1.0)
 	w.levels.step(1.0)
-	check(m.rank.ordered() and m.level == 1 and is_equal_approx(v.wallet, Drone.RESERVE), "saved up: the $50 is paid, and it is still a bakery")
+	check(m.rank.ordered() and m.level == 1 and is_equal_approx(v.wallet, Drone.RESERVE + worth), "saved up: the $50 is paid, and it is still a bakery")
 	check(is_equal_approx(w.ledger.sunk, 50.0) and is_equal_approx(m.rank.spent, 50.0) and Fixtures.accounted(w), "sunk, and accounted for")
-	check(m.materials_wanted() == {"scrap": 40} and m.input.room("scrap") == 40, "now it has room for 40 scrap, for the runners to bring")
+	check(m.materials_wanted() == {"scrap": 40, "battery": 1} and m.input.room("scrap") == 40 and m.input.room("battery") == 1, "now it has room for 40 scrap and a battery, for the runners to bring")
+	m.input.add("battery", 1)
 	v.wallet += 100.0
 	w.ledger.printed += 100.0
 	w.levels.step(1.0)
@@ -65,7 +68,8 @@ func test_the_runners_build_it_up_out_of_the_street() -> void:
 	var s := _bakery(200.0)
 	var w: World = s[0]
 	var m: Machine = s[2]
-	w.add_bin("garbage", Vector2(10, 0))
+	for k in 3:  # (plenty of scrap about: the electronics bench makes batteries of it too, and is first on the board)
+		w.add_bin("garbage", Vector2(10 + k * 2, 0))
 	w.add_bin("organics", Vector2(12, 0))
 	var runner := w.add_runner(Vector2(4, 3), 5.0)
 	var t := -1
@@ -90,6 +94,7 @@ func test_a_level_ordered_is_saved() -> void:
 	var m: Machine = fresh[0].machines[0]
 	check(m.rank.ordered() and m.level == 1 and m.input.count("scrap") == 10 and m.input.room("scrap") == 30, "paid for, with ten scrap in and room for thirty")
 	m.input.add("scrap", 30)
+	m.input.add("battery", 1)
 	fresh[0].levels.step(1.0)
 	check(m.level == 2 and is_equal_approx(fresh[0].ledger.sunk, 50.0), "and it finishes where it left off, without paying again")
 
@@ -131,7 +136,7 @@ func test_a_trade_added_as_data_climbs_all_its_levels() -> void:
 		{"name": "Hall", "materials": {"old_skateboard": 1}}])
 	def.products = {"old_coat": {"inputs": {"scrap": 2}, "rate": 1.0, "cap": 3, "supply": {}}}
 	var w := World.new()
-	var v := w.add_vendor("snack_bar", Vector2.ZERO, 60.0)
+	var v := w.add_vendor("snack_bar", Vector2.ZERO, 62.0)
 	var m := w.machine_of(v)
 	w.levels.step(1.0)
 	m.input.add("scrap", m.per_craft("scrap") * m.crafts_held() + 5)
@@ -157,7 +162,7 @@ func test_a_trade_added_as_data_climbs_all_its_levels() -> void:
 	check(is_equal_approx(wallet - v.wallet, 15.0) and runner.wallet == 0.0, "the buyer pays for the board at the shelf, not the runner")
 	w.logistics.complete(runner, runner.job)
 	w.levels.step(1.0)
-	check(m.level == 3 and m.display_name() == "Hall" and is_equal_approx(runner.wallet, Hauling.DELIVERY_FEE), "delivered: level 3, and the runner has the fee")
+	check(m.level == 3 and m.display_name() == "Hall" and is_equal_approx(runner.wallet, Hauling.fee_for(15.0, 1)), "delivered: level 3, and the runner has the fee, 30% of the board's $15")
 	Fixtures.remove_snack_bar()
 
 

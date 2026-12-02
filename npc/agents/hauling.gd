@@ -1,8 +1,9 @@
 ## The cart runners' trade: salvage a load of the town's base inputs from its bins (WasteBin: scrap from the garbage, leftovers
 ## from the organics, water from a fountain: free to gather) and wheel it to whatever is most short of it (a shop's inputs, or
 ## the materials its next level waits on). Cash on delivery: the shop pays the goods' price into the town's fund
-## (Deposit.fund: the bottle depot's, paid back out as deposits) and a flat DELIVERY_FEE to the runner for the trip, however big the load; both go into
-## what its inputs cost it (so into its floor price: a baker's bread carries its share of the runner's walk). A load off
+## (Deposit.fund: the bottle depot's, paid back out as deposits) and the runner's fee, the 30% hauling adds to the goods' price
+## (`fee_for`); both go into what its inputs cost it (so into its floor price: a baker's bread carries its share of the runner's
+## walk). A load off
 ## another business's shelf is the buying shop's from the shelf on: it pays the seller as the runner loads up, and the runner
 ## only the fee on delivery, so what a shop can have brought doesn't depend on what is in the runner's pocket. A trip is only
 ## planned when it is worth the walk.
@@ -12,9 +13,8 @@
 class_name Hauling
 extends RefCounted
 
-const DELIVERY_FEE := 0.4    # what the shop pays the runner for a delivery, flat
-## The goods are free, so all a load costs the shop is the fee: a trip waits for this much (at $2 for two, a tent city's keeper
-## went hungry paying for it), or a store smaller than that filled. Only what a level waits on goes as the last few of what a
+## A trip waits for this much (at $2 for two, a tent city's keeper went hungry paying for it), or a store smaller than that
+## filled. Only what a level waits on goes as the last few of what a
 ## store has room for (Machine.materials_wanted). (Topping every stall up a unit or two at a time, the runners made three times
 ## the trips the town needed, each paying a fee: they banked $6 a day each, and the welfare office of the day printed it.)
 const MIN_LOAD := 6
@@ -162,15 +162,20 @@ static func spendable(owner: Drone) -> float:
 	return owner.wallet - (0.0 if owner.needless else Drone.RESERVE)
 
 
-## How many of `item` the shop's owner can pay for, with the fee (a great many, for free scrap, if they can pay the fee), at
-## `price` a unit (its price on the shelf it comes off; unless given, the salvaged good's price into the town's fund).
+## What a runner is paid to move `n` units that cost `each` a unit: the value hauling adds (Pricing.MARKUP over their cost).
+static func fee_for(each: float, n: int) -> float:
+	return each * float(n) * (Pricing.MARKUP - 1.0)
+
+
+## How many of `item` the shop's owner can pay for, with the runner's fee, at `price` a unit (its price on the shelf it comes
+## off; unless given, the salvaged good's price into the town's fund).
 func affordable(owner: Drone, item: String, price := -1.0) -> int:
-	var left := spendable(owner) - DELIVERY_FEE
+	var left := spendable(owner)
 	if left < 0.0:
 		return 0
 	if price < 0.0:
 		price = Catalog.base_price(item)
-	return ANY_AMOUNT if price <= 0.0 else int(left / price)
+	return ANY_AMOUNT if price <= 0.0 else int(left / (price * Pricing.MARKUP))
 
 
 const ANY_AMOUNT := 100000  # (free goods: as many as can be carried)
@@ -208,15 +213,17 @@ func complete(d: Drone, job: Dictionary) -> void:
 	var owner: Drone = _w.drone(dest.owner)
 	var paid_for: bool = r.bought.has(item) and r.bought[item].dest == dest.uid
 	var n := r.cart.count(item)
-	var fee := DELIVERY_FEE
 	var price := 0.0  # what a unit of it costs the shop
+	var fee := 0.0
 	if paid_for:  # (theirs already: it all goes in, and the fee is what they can find of it)
 		price = float(r.bought[item].each)
-		fee = clampf(owner.wallet, 0.0, DELIVERY_FEE)
+		fee = minf(fee_for(price, n), maxf(owner.wallet, 0.0))
 	else:
 		var fund: Drone = _w.deposit.fund(dest.zone)
-		price = Catalog.base_price(item) if fund != null else 0.0  # (no fund: free)
+		var worth := Catalog.base_price(item)  # (the runner's 30% is on this, fund or none)
+		price = worth if fund != null else 0.0  # (no fund to pay it into: the goods are free)
 		n = mini(mini(n, dest.input.room(item)), affordable(owner, item))
+		fee = fee_for(worth, n)
 		if fund != null and n > 0:
 			owner.wallet -= price * n
 			fund.wallet += price * n

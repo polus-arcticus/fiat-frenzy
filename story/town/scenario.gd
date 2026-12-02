@@ -78,8 +78,8 @@ var cast: Dictionary:
 	get:
 		return _cast_now()
 ## The workers' roles (Workers), by the name the story calls them.
-const WORKER_CAST := {"bottle_depot": "depot", "first_aid": "medic", "runner": "runners", "lemonade_stand": "lemonade",
-	"bakery": "bakery", "thrift_stall": "thrift", "scrap_camp": "camp", "farmer": "farmer"}
+const WORKER_CAST := {"bottle_depot": "depot", "first_aid": "medic", "runner": "runners", "water_stand": "lemonade",
+	"bakery": "bakery", "thrift_stall": "thrift", "scrap_camp": "camp", "electronics_bench": "electronics", "grain_gardener": "farmer", "fruit_gardener": "farmer"}
 var market_city: Machine # the tent city of the first market (the atom on the station forecourt)...
 var ecb_market: Machine  # ...of the town at the bank...
 var farm_market: Machine # ...of the farm town...
