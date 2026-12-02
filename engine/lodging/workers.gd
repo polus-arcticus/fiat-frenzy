@@ -11,7 +11,7 @@ class_name Workers
 extends RefCounted
 
 const TABLE := [
-	{"role": "bottle_depot", "title": "Depot attendant", "brings": "takes the town's bottles for cash", "covers": "bottles", "unique": true},
+	{"role": "bottle_depot", "title": "Recycling attendant", "brings": "takes the town's bottles for cash, and sorts its scrap", "covers": "bottles", "unique": true},
 	{"role": "first_aid", "title": "Medic", "brings": "looks after whoever collapses", "covers": "care", "unique": true},
 	{"role": "runner", "title": "Cart runner", "brings": "fetches the stands' goods from the bins", "covers": "hauling"},
 	{"role": "water_stand", "title": "Water seller", "brings": "cups of the fountain's water, and lemonade later", "covers": "drink"},

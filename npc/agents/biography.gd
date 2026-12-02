@@ -22,7 +22,8 @@ const HOPES := ["They want a room with a lock and a window.", "They are saving f
 	"They keep a list of every euro they owe, and mean to pay it.", "They want to learn to fix bikes properly."]
 ## What their work here is, by role (a vendor by what their stand is).
 const HERE := {"person":"Gets by on what the street gives.", "runner": "Pushes a cart between the bins and the stands.",
-	"attendant": "Takes in the town's empties at the bottle depot, and pays a dollar on each.",
+	"attendant": "Takes in the town's empties at the recycling center, and pays a dollar on each.",
+	"recycling_center": "Sorts the town's scrap into metal, fabric and electronics for its workers.",
 	"medic": "Patches people up at the first aid post.", "tent": "Keeps the tent city, and makes tents and barrels from scrap.",
 	"bakery": "Bakes the town's bread.", "water_stand": "Pours cups of the fountain's water, and lemonade once there is fruit.",
 	"scrap_camp": "Builds old skateboards and bikes out of scrap.",

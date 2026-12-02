@@ -76,11 +76,12 @@ itself.
 | salvage | camp: old skateboards | bike camp | 20 scrap, 1 battery | old bike |
 | electronics | bench: batteries (10 scrap) | chip workshop (60 scrap) | then 200 scrap for level 3 | chip (40 scrap); at level 3, cellphone (100 scrap) |
 | lodging | tent city | hostel | 320 scrap, 1 battery | twice the tents, warmer |
+| money | recycling center (bottles, for the deposit) | sorting line | 50 scrap, 1 battery, paid from the fund | sorts scrap into metal, fabric and electronic |
 | haulage | cart: 1.9 m/s, holds 16, 200 m for litter | bike: 4.5 m/s, 40, 600 m | 1 old bike | |
 | farming | wheat or strawberry farm | tractor | 60 scrap | field work four times as fast |
 
 **Towns.** A town is an **atom** (`Atom`): a tent city and its keeper, a bin station, a fountain and a barrel fire. The hero
-pays the keeper $15 a tent and chooses who comes (`Workers`): depot attendant and medic (one each), cart runner, water
+pays the keeper $15 a tent and chooses who comes (`Workers`): recycling attendant and medic (one each), cart runner, water
 seller, baker, thrift seller, camp keeper, electronics repairer, grain or fruit gardener (one a victory garden, in the park the
 tents are in or beside, or on allotments and glasshouses within 220 m). They arrive 30 s apart, broke, stands wrecked.
 Nine to a tent city, eighteen to a hostel. **Electronics** are what the other trades' levels are built of: every level 2 asks
@@ -90,6 +91,14 @@ levels) have no buyer yet: level 3 rows are still to be written. A tent put down
 **Bins** (`WasteBin.KINDS`) are what a town lives on: garbage (scrap), recycling (bottles, filling with the residents),
 organics (leftovers) and fountains (water). At level 1 everything is made of these. A tile's **littered** bins give a little
 more, for towns and upgrades to grow into. More tent cities on one station bring no more supply.
+
+**Scrap and the recycling center.** The recycling center (the bottle depot, renamed) takes in bottles for the deposit; its
+attendant, whose wallet is the town's fund, also runs a **sorting line** that does nothing until its level 2, which the fund pays
+for ($50, 50 scrap and a battery). Then runners bring it raw scrap and it sorts each piece, one out for one in, at random,
+into metal, fabric or electronic scrap, sold off its shelf at $0.51 (three scraps, carried in and sorted at 30% each). While
+a working line is within a runner's reach, the trades make of sorted scrap what they made of raw: a battery is 3 electronic
+scrap (10 raw), a chip 12 and a phone 30; a skateboard 1 metal scrap and a bike 2; a coat 1 fabric scrap. A third of the pieces
+are the right kind, so it is about the same raw scrap in the end (a tenth fewer for a battery). `tools/probe_sorting.gd` runs it.
 
 **Hauling** (`Hauling`, `FreightBoard`). Runners bring every input, from a bin free or from another shop's shelf, which the
 buyer pays. The shop pays the load's worth into the town's fund and 30% of it to the runner (about $5 a day). Running low comes first, then drink,
@@ -106,7 +115,10 @@ times as much, so your share shrinks to a tenth: invest again.
 
 **Zones** (`Zones`). Everything is in one zone, a tile, and searches stay there but for runners and carts over a border
 (`Borders`). The hero's tile and those round it run in full, the rest in summary (`TileSummary`); a story town sleeps until
-visited. Passersby (`Passersby`), as many as the map suggests (`MapBusy`), buy from stands and leave.
+visited. Passersby (`Passersby`), as many as the map suggests (`MapBusy`), buy from stands and leave. They are only drawn
+and walk in the hero's tile; everywhere else (the tiles round them, and those in summary) the same crowd is run virtually
+(`Passersby.step_summary`: the same errands and the same sales, no walk, held to what the street holds at once), so a town the
+hero has left keeps earning for them: the hero's stakes in it go on paying (`tests/story/test_away.gd`).
 
 **Transport** (`Transit`, `Taxis`): trams, trains and buses run the map's routes (`TileLines`); E rides a stop. The story adds
 a golf cart, and a free taxi between named stands. The bike ($3,000) and skateboard ($120) are gear, like coats, in four

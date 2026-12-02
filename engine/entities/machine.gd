@@ -27,6 +27,8 @@ var input_cost := {}  # raw -> what a unit cost last time
 var rate_per_min := 6.0
 var craft_progress := 0.0
 var spared := {}  # raw -> the part of a unit a lean recipe has saved up toward the next whole one
+var sorted := false  # it makes what it makes of sorted scrap (MachineDef.sorted: Levels sets it when a sorting line works near)
+var _rng: RandomNumberGenerator = null  # a sorting line's own dice (seeded by its uid: the same every run)
 var price := 0.0
 var kept := {}  # product -> what it sold at when the shop was switched from it (what is left of it sells at that)
 var tick := 0.1
@@ -68,6 +70,9 @@ func _init(machine_kind := "bakery", owner_uid := "", at := Vector2.ZERO, is_wor
 	for ware in wares:
 		output.caps[ware] = def().ware_cap
 		output.add(ware, 1)  # (one of each made already, wrecked or not: the keeper had them before the hero came)
+	if not def().sorts.is_empty():  # (a sorting line starts empty: it has sorted nothing yet)
+		output.counts.clear()
+		input.counts.clear()
 	price = Catalog.base_price(item) if def().flat_price else floor_price()  # a flat-price shop keeps the item's price
 	refit()
 
@@ -90,6 +95,9 @@ func _take_def(machine_kind: String) -> void:
 	item = d.item
 	recipe = d.inputs.duplicate()
 	wares = d.wares.duplicate(true)
+	for sorted_kind in d.sorts:  # (the sorting line sells each kind it sorts off its shelf, the first as its item)
+		if sorted_kind != item:
+			wares[sorted_kind] = {}
 	rate_per_min = d.rate
 	tick = d.tick
 	repair_cost = d.repair
@@ -133,7 +141,7 @@ func make(product: String) -> bool:
 		return false
 	kept[item] = price
 	item = product
-	recipe = def().recipe_of(item).inputs.duplicate()
+	recipe = inputs_of(item).duplicate()
 	for raw in recipe:
 		if not input_cost.has(raw):
 			input_cost[raw] = Catalog.base_price(raw)
@@ -141,6 +149,32 @@ func make(product: String) -> bool:
 	price = Catalog.base_price(item) if def().flat_price else maxf(float(kept.get(item, _opening_price(item))), floor_price())
 	refit()
 	return true
+
+
+## What `product` takes now: its sorted inputs if sorted scrap is to be had near it (`sorted`, set by Levels), else its raw ones.
+func inputs_of(product: String) -> Dictionary:
+	if sorted and def().sorted.has(product):
+		return def().sorted[product]
+	return def().recipe_of(product).inputs
+
+
+## Sorted scrap has come within reach (or gone): it makes what it makes of that, or of the raw scrap, from now on.
+func set_sorted(on: bool) -> void:
+	if on == sorted:
+		return
+	sorted = on
+	recipe = inputs_of(item).duplicate()
+	for raw in recipe:
+		if not input_cost.has(raw):
+			input_cost[raw] = Catalog.base_price(raw)
+	if not def().flat_price:
+		price = maxf(price, floor_price())
+	refit()
+
+
+## Does it do its work? Everything does, but a sorting line before its level (it is the kiosk, until then).
+func active() -> bool:
+	return def().sorts.is_empty() or level >= def().sorts_from
 
 
 ## What its next level is waiting on, if one is paid for: item -> units (LevelDef.materials), else nothing.
@@ -156,6 +190,8 @@ func materials_in(raw: String) -> int:
 ## How many crafts' worth of each input it keeps in hand: one more a level, and (switched to something of a small shelf) no more
 ## than would fill it.
 func crafts_held() -> int:
+	if not active():
+		return 0  # (a sorting line before its level wants nothing but what its level waits on)
 	var crafts := def().stock_crafts + level - 1
 	return mini(crafts, capacity()) if item != def().item else crafts
 
@@ -237,7 +273,7 @@ func price_of(wanted: String) -> float:
 func _opening_price(product: String) -> float:
 	if def().flat_price:
 		return Catalog.base_price(product)
-	var inputs: Dictionary = def().recipe_of(product).inputs
+	var inputs: Dictionary = inputs_of(product)
 	var cost := 0.0
 	for raw in inputs:
 		cost += inputs[raw] * Catalog.base_price(raw)
@@ -331,7 +367,7 @@ func step(dt: float) -> void:
 	if working and crop != null:
 		crop.step(self, dt)
 		_compost()
-	elif working:
+	elif working and active():
 		craft_progress += rate_per_min * dt / 60.0 / float(makes())  # (the rate is units a minute: a craft may make several)
 		while craft_progress >= 1.0:
 			craft_progress -= 1.0
@@ -339,7 +375,24 @@ func step(dt: float) -> void:
 	refresh()
 
 
+## The sorting line's craft: a scrap in, a piece of a random kind out (of those with room on their shelf).
+func _sort() -> void:
+	if input.count("scrap") < 1:
+		return
+	var kinds: Array = def().sorts.filter(func(k): return output.count(k) < int(output.caps.get(k, 0)))
+	if kinds.is_empty():
+		return
+	if _rng == null:
+		_rng = RandomNumberGenerator.new()
+		_rng.seed = uid.hash()
+	input.take("scrap", 1)
+	harvested(output.add(kinds[_rng.randi_range(0, kinds.size() - 1)], 1))
+
+
 func craft() -> void:
+	if not def().sorts.is_empty():
+		_sort()
+		return
 	_craft_ware()
 	if residence != null or crop != null:
 		return  # (a tent city's own item is its beds: nothing to make; a farm's grows, and comes in whole: Crop)

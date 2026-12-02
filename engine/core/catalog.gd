@@ -13,6 +13,8 @@ extends RefCounted
 ## How many of the compost (leftovers) make one more of a crop (MachineDef.boost): and so what a crop costs.
 ## Strawberries, the top food, take twice grain's: so they cost twice as much, and come half as fast.
 const COMPOST := {"grain": 3, "cotton": 3, "fruit": 12}
+## What the recycling center's sorting line makes of scrap: one piece of one of these, at random, for each raw scrap.
+const SORTED := ["metal_scrap", "fabric_scrap", "electronic_scrap"]
 
 static var _items: Dictionary[String, ItemDef] = _build_items()
 static var _machines: Dictionary[String, MachineDef] = _build_machines()
@@ -30,7 +32,11 @@ static func _build_items() -> Dictionary[String, ItemDef]:
 		ItemDef.new("scrap", "material", 0.1),  # from the garbage bins
 		ItemDef.new("leftovers", "material", 0.4),  # from the organics bins: what the food stalls make bread of
 		ItemDef.new("water", "material", 0.25),  # from the fountains: the water stand's
-		ItemDef.new("recyclables", "material", 0.0),  # bottles, from the recycling bins: worth Deposit.DEPOSIT each at the bottle depot
+		ItemDef.new("recyclables", "material", 0.0),  # bottles, from the recycling bins: worth Deposit.DEPOSIT each at the recycling center
+		# Scrap sorted at the recycling center (SORTED): no price of their own either, built on the scrap's (_build_machines).
+		ItemDef.new("metal_scrap", "material", 0.0),       # the camp's boards and bikes
+		ItemDef.new("fabric_scrap", "material", 0.0),      # the thrift stall's coats
+		ItemDef.new("electronic_scrap", "material", 0.0),  # the electronics bench's batteries, chips and phones
 		# Grown from the ground: no price of their own. What a crop costs is what the compost that makes more of it costs,
 		# delivered, and the gardener's 30% (see _build_machines: about $2).
 		ItemDef.new("grain", "material", 0.0),   # a garden's or farm's (OsmFarms): grain loaves are made of it
@@ -158,6 +164,31 @@ static func _build_machines() -> Dictionary[String, MachineDef]:
 		for raw in bench.recipe_of(product).inputs:
 			cost += float(bench.recipe_of(product).inputs[raw]) * _items[raw].price
 		_items[product].price = cost * Pricing.MARKUP * Pricing.MARKUP
+	# The recycling center's sorting line: the depot's attendant (whose wallet is the town's fund) owns it as well, at the kiosk.
+	# It does nothing at level 1; at level 2, the recycling center, it sorts the scrap the runners bring into metal, fabric and
+	# electronic scrap, one piece out at random for each in, and sells them off its shelf. What it costs: three kinds, so
+	# a piece of any one costs about three scraps, carried in and sorted.
+	var line := MachineDef.new("recycling_center", "Sorting line", "metal_scrap")
+	line.sorts = SORTED
+	line.inputs = {"scrap": 1}
+	line.rate = 3.0
+	line.cap = 12
+	line.ware_cap = 12
+	line.stock_crafts = 40
+	line.tick = 0.0
+	line.repair = 0.0
+	line.flat_price = true
+	line.fund = true
+	line.footprint = {"boxes": [[0.0, 0.0, 0.1, 0.1]]}  # (the kiosk is the attendant's footprint)
+	line.ladder = Ladder.new({}, [{"name": "Sorting line", "materials": {"scrap": 50, "battery": 1}, "look": "sorting_line",
+		"bio": "Runs the recycling center, which sorts the town's scrap."}])
+	for kind in SORTED:
+		_items[kind].price = float(SORTED.size()) * _items["scrap"].price * Pricing.MARKUP * Pricing.MARKUP
+	# What the other trades make of sorted scrap, when a sorting line works near them: about the same raw scrap in the end (a
+	# third of the pieces are the right kind), but sorted is what their workers will take (ten scrap or three electronic).
+	bench.sorted = {"battery": {"electronic_scrap": 3}, "chip": {"electronic_scrap": 12}, "cellphone": {"electronic_scrap": 30}}
+	camp.sorted = {"old_skateboard": {"metal_scrap": 1}, "old_bike": {"metal_scrap": 2}}
+	thrift.sorted = {"coat": {"fabric_scrap": 1, "cotton": 1}}
 	# The levels (Ladder: level 2 costs $50, each after ten times the last).Each asks for materials,
 	# which the runners bring, and opens something new to make. A level is a row here: nothing else knows how many there are.
 	# (Every level 2 asks for a battery, from the electronics bench.)
@@ -212,7 +243,7 @@ static func _build_machines() -> Dictionary[String, MachineDef]:
 		garden.boost = {"leftovers": COMPOST[crop]}
 		garden.boost_cap = 2 * COMPOST[crop]  # (two makings' worth in store)
 		farms.append(garden)
-	var trades := {bakery: "bread", lemonade: "drinks", tent: "lodging", bikes: "bikes", skates: "skates", camp: "salvage", thrift: "clothing", bench: "electronics"}
+	var trades := {bakery: "bread", lemonade: "drinks", tent: "lodging", bikes: "bikes", skates: "skates", camp: "salvage", thrift: "clothing", bench: "electronics", line: "money"}
 	for m in farms:
 		trades[m] = m.item
 		# What a crop costs: its compost, delivered (the runner's 30%), and the grower's 30%.
@@ -230,9 +261,9 @@ static func _build_machines() -> Dictionary[String, MachineDef]:
 const KEEPERS := {"bakery": "Baker", "water_stand": "Water seller", "tent": "Tent keeper",
 	"bike_shop": "Bike shop owner", "skate_shop": "Skate shop owner", "scrap_camp": "Camp keeper",
 	"thrift_stall": "Thrift seller", "grain_farm": "Farmer", "fruit_farm": "Farmer", "cotton_farm": "Farmer", "grain_garden": "Gardener", "fruit_garden": "Gardener",
-	"electronics_bench": "Electronics repairer"}
+	"electronics_bench": "Electronics repairer", "recycling_center": "Recycling attendant"}
 ## The names of the premises that are not machines (see Premises.display_name).
-const PREMISES_NAMES := {"bottle_depot": "Bottle depot", "first_aid": "First aid post", "medical_tent": "Medical tent"}
+const PREMISES_NAMES := {"bottle_depot": "Recycling center", "first_aid": "First aid post", "medical_tent": "Medical tent"}
 
 
 ## What a business of `kind` is called (as it starts out: a machine's level may rename it, MachineDef.name_at).

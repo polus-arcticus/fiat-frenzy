@@ -43,7 +43,7 @@ func run() -> void:
 	for i in 5:
 		await tree.physics_frame
 	check(w.quests.finished(QuestBook.TUTORIAL) == 1, "walking to the tent keeper advances it")
-	check(w.quests.objective().text.contains("put up a tent") and w.quests.objective().text.contains("depot attendant"), "and it asks for a tent, suggesting who to choose")
+	check(w.quests.objective().text.contains("put up a tent") and w.quests.objective().text.contains("recycling attendant"), "and it asks for a tent, suggesting who to choose")
 
 	# The town grown: a tent put up for each of the default workers, and a while for each to come (the hero kept warm meanwhile: this is not
 	# about the cold).
@@ -65,7 +65,7 @@ func run() -> void:
 	check(_views() == _things(w), "each with a view as they came (%d of %d)" % [_views(), _things(w)])
 	var runner_views := game.get_children().filter(func(c): return c is DroneView and c.drone.kind == "runner")
 	check(runner_views.size() == w.drones.filter(func(d): return d.kind == "runner").size() and runner_views.all(func(v): return v._cart != null and v._cart.slots() == 4), "every cart runner has a cart to push, with room for cargo (%d)" % runner_views.size())
-	check(w.zones.machines_in(market.zone).filter(func(m): return m.residence == null and not m.kind in ["bike_shop", "skate_shop"]).all(func(m): return not m.working), "every stand came wrecked")
+	check(w.zones.machines_in(market.zone).filter(func(m): return m.residence == null and not m.kind in ["bike_shop", "skate_shop", "recycling_center"]).all(func(m): return not m.working), "every stand came wrecked")
 	w.quests.watch(game.player.ground_pos())
 	var ids: Array = w.quests.open(QuestBook.TUTORIAL).map(func(o): return o.key)
 	check(ids.has("lemonade") and ids.has("bakery") and not ids.has("tent"), "and the tutorial has the stands to fund (%s)" % [ids])

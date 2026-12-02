@@ -205,6 +205,7 @@ const WORLD_FIELDS_DEBT := [
 	"engine/systems/tile_summary.gd uses world.logistics",  # (a town in summary runs the people's errands and rules...
 	"engine/systems/tile_summary.gd uses world.needs",      # ...so it belongs with them, or they must be handed to it)
 	"engine/systems/tile_summary.gd uses world.rescue",
+	"engine/systems/tile_summary.gd uses world.passersby",  # (...and the crowd that crosses it, which buys as it would in full detail)
 ]
 
 

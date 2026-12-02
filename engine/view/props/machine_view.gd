@@ -29,7 +29,7 @@ func setup(m: Machine, w: World, facing: float) -> MachineView:
 	world = w
 	position = Ground.at(m.pos)
 	rotation.y = facing
-	_board = Look.label3d(self, "", Vector3(0, 3.2, 0), 30, 15.0)
+	_board = Look.label3d(self, "", Vector3(0, 3.2 if m.def().sorts.is_empty() else 4.4, 0), 30, 15.0)  # (a sorting line's sign over the kiosk's)
 	_halo = AuraView.new()
 	_halo.scale = Vector3(2.2, 1.35, 2.2)  # (wide and tall enough to take in a stall)
 	_halo.position.y = 1.7
@@ -91,6 +91,15 @@ func _build_prop() -> void:
 			if _made == "old_bike":
 				for side in [-1.0, 1.0]:  # an old bike stood up at either end of the trestle, ready to go
 					BinsView.old_bike(_prop, Vector3(side * 1.7, 0.33, 0.2), Vector3(PI / 2.0, PI / 2.0, 0.1 * side))
+		"recycling_center":  # (the sorting line before its level: the kiosk is all there is to see)
+			pass
+		"sorting_line":  # three bins of sorted scrap on a trestle table, beside the kiosk
+			Look.box(_prop, Vector3(2.6, 0.08, 0.7), Vector3(2.6, 0.82, 0.0), Color(0.55, 0.4, 0.28))
+			for k in 4:
+				Look.box(_prop, Vector3(0.08, 0.8, 0.08), Vector3(1.45 + (k % 2) * 2.3, 0.4, -0.25 + (k / 2) * 0.5), Color(0.45, 0.33, 0.24))
+			for k in 3:  # metal, fabric, electronic
+				var colour: Color = [Color(0.62, 0.64, 0.68), Color(0.62, 0.42, 0.7), Color(0.25, 0.55, 0.78)][k]
+				Look.box(_prop, Vector3(0.7, 0.34, 0.5), Vector3(1.8 + k * 0.8, 1.04, 0.0), colour)
 		"electronics_bench":  # a stall of scrap-built gear: blue awning, a crate of parts
 			_stall(Color(0.18, 0.44, 0.6), Color(0.82, 0.88, 0.9), Color(0.3, 0.3, 0.34))
 		"chip_workshop", "phone_workshop":
@@ -241,6 +250,9 @@ func _apply_pose() -> void:
 
 func _refresh_board() -> void:
 	var title := machine.display_name()
+	if not machine.active():  # (a sorting line before its level: there is no board)
+		_board.text = ""
+		return
 	if not machine.working:
 		_board.text = "%s\n(wrecked) needs $%d to repair" % [title, int(machine.repair_needs())]
 		_board.modulate = Color(1.0, 0.8, 0.7)
@@ -248,7 +260,7 @@ func _refresh_board() -> void:
 	_board.modulate = Color(1, 0.98, 0.92)
 	var line := "%s  ·  Lv %d\n$%.2f  ·  %d left" % [title, machine.level, machine.price, machine.stock()]
 	if machine.residence == null and machine.for_sale().size() > 1:  # (more than one thing for sale: a line each)
-		_board.position.y = 3.2 + 0.18 * (machine.for_sale().size() - 1)  # (a taller board, clear of its keeper's name)
+		_board.position.y = (3.2 if machine.def().sorts.is_empty() else 4.4) + 0.18 * (machine.for_sale().size() - 1)  # (a taller board, clear of its keeper's name)
 		line = "%s  ·  Lv %d" % [title, machine.level]
 		for thing in machine.for_sale():
 			line += "\n%s $%.2f  ·  %d left" % [thing.replace("_", " "), machine.price_of(thing), machine.output.count(thing)]

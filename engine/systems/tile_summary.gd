@@ -30,6 +30,7 @@ func step(zone: String, dt: float) -> void:
 	var heads := _w.zones.heads_in(zone)
 	for b in _w.zones.bins_in(zone):
 		b.step(dt, heads)
+	_w.passersby.step_summary(zone, dt)  # (the crowd that crosses it, which only walks near the hero)
 	_w.needs.wake_sleepers([zone])
 	var by_a_fire := not _w.zones.fires_in(zone).is_empty()
 	var here: Array = _w.zones.drones_in(zone).duplicate()

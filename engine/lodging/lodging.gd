@@ -298,6 +298,7 @@ func _settle(city: Machine, role: String) -> Drone:
 		"bottle_depot":
 			keeper = _w.add_bottle_depot(at, front)
 			made = _w.bottle_depots[_w.bottle_depots.size() - 1]
+			_w.arrivals.append(_w.machine_of(keeper))  # (and its sorting line, which draws nothing until its level)
 		"first_aid":
 			keeper = _w.add_first_aid(at, front)
 			made = _w.hospitals[_w.hospitals.size() - 1]

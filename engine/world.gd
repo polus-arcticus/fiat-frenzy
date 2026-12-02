@@ -310,6 +310,14 @@ func add_bottle_depot(at: Vector2, toward := Vector2(0, 1), fund := 0.0) -> Dron
 	attendant.aloof = true
 	depot.owner = attendant.uid
 	bottle_depots.append(depot)
+	# Its sorting line, the attendant's too: at the kiosk, doing nothing until the recycling center's level (MachineDef.sorts).
+	var line := Machine.new("recycling_center", attendant.uid, depot.pos, true, false)
+	line.zone = depot.zone
+	line.front = toward
+	mint(line)
+	attendant.stand = line.uid
+	machines.append(line)
+	zones.invalidate()
 	return attendant
 
 
@@ -439,7 +447,7 @@ func profession_of(d: Drone) -> String:
 	if m != null:
 		var called: String = m.def().ladder.at(m.level, "keeper")
 		return called if called != "" else Catalog.KEEPERS.get(m.kind, m.display_name() + " keeper")
-	return {"runner": "Cart runner", "attendant": "Depot attendant", "medic": "Medic",
+	return {"runner": "Cart runner", "attendant": "Recycling attendant", "medic": "Medic",
 		"person": "Out of work", "passerby": "Passing through", "player": ""}.get(d.kind, d.kind.capitalize())
 
 

@@ -31,7 +31,7 @@ func test_the_hero_can_invest_in_a_runner() -> void:
 	var stake := w.gun.invest(runner)
 	check(is_equal_approx(stake, 0.48), "one contract buys $24 of the $50 cart: 48%")
 	check(is_equal_approx(runner.wallet, wallet + 24.0) and runner.growth.xp >= 24.0, "the runner has the money, and it counts as their experience")
-	check(w.gun.invest(rw[5]) < 0.0, "a depot's attendant has no business to buy into: the contract is void")
+	check(w.gun.invest(rw[5]) > 0.0 and w.machine_of(rw[5]).kind == "recycling_center", "a recycling center's attendant runs the sorting line: a stake in it can be bought")
 
 
 func test_the_hero_takes_a_share_of_every_fee() -> void:

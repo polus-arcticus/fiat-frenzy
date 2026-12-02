@@ -68,6 +68,16 @@ func all_products() -> Array:
 	return [item] + products.keys()
 
 
+## The sorting line (the recycling center's): the kinds a piece of scrap sorts into, at random, one piece out for one in. It
+## sorts only from `sorts_from` (its level). The attendant who owns it is the town's fund, and levels on it (`fund`), needs or none.
+var sorts: Array = []
+var sorts_from := 2
+var fund := false
+## What a business makes instead when sorted scrap is to be had near it (a working sorting line: Levels): product -> inputs. A
+## product it doesn't name keeps its raw ones.
+var sorted := {}
+
+
 ## What a business of this kind is called at `level`.
 func name_at(level: int) -> String:
 	var called: String = ladder.at(level, "name")

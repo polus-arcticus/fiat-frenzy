@@ -24,6 +24,21 @@ func _draw() -> void:
 				var x := 0.3 + 0.2 * k
 				draw_line(o + Vector2(0.5, 0.85) * s, o + Vector2(x, 0.35) * s, INK, s * 0.04)
 				_blob(o, s, Vector2(x, 0.3), Vector2(0.09, 0.16), Color(0.86, 0.70, 0.30))
+		"metal_scrap":  # a bent grey bar and a bolt
+			draw_colored_polygon(PackedVector2Array([o + Vector2(0.14, 0.62) * s, o + Vector2(0.5, 0.3) * s, o + Vector2(0.86, 0.5) * s, o + Vector2(0.8, 0.62) * s, o + Vector2(0.5, 0.48) * s, o + Vector2(0.2, 0.76) * s]), Color(0.62, 0.64, 0.68))
+			draw_polyline(PackedVector2Array([o + Vector2(0.14, 0.62) * s, o + Vector2(0.5, 0.3) * s, o + Vector2(0.86, 0.5) * s, o + Vector2(0.8, 0.62) * s, o + Vector2(0.5, 0.48) * s, o + Vector2(0.2, 0.76) * s, o + Vector2(0.14, 0.62) * s]), INK, 2.0)
+			draw_circle(o + Vector2(0.72, 0.56) * s, 0.05 * s, Color(0.35, 0.36, 0.4))
+		"fabric_scrap":  # a torn purple rag
+			var rag := PackedVector2Array([o + Vector2(0.2, 0.3) * s, o + Vector2(0.78, 0.24) * s, o + Vector2(0.84, 0.5) * s, o + Vector2(0.7, 0.58) * s, o + Vector2(0.8, 0.78) * s, o + Vector2(0.28, 0.8) * s, o + Vector2(0.22, 0.56) * s])
+			draw_colored_polygon(rag, Color(0.62, 0.42, 0.7))
+			draw_polyline(PackedVector2Array([rag[0], rag[1], rag[2], rag[3], rag[4], rag[5], rag[6], rag[0]]), INK, 2.0)
+			_line(o, s, Vector2(0.34, 0.42), Vector2(0.62, 0.4), Color(0.85, 0.75, 0.9), 2.0)
+		"electronic_scrap":  # a scrap of green circuit board
+			draw_rect(Rect2(o + Vector2(0.18, 0.28) * s, Vector2(0.64, 0.46) * s), Color(0.25, 0.55, 0.38))
+			draw_rect(Rect2(o + Vector2(0.18, 0.28) * s, Vector2(0.64, 0.46) * s), INK, false, 2.0)
+			_line(o, s, Vector2(0.26, 0.44), Vector2(0.5, 0.44), Color(0.9, 0.8, 0.4), 2.0)
+			_line(o, s, Vector2(0.5, 0.44), Vector2(0.5, 0.6), Color(0.9, 0.8, 0.4), 2.0)
+			draw_rect(Rect2(o + Vector2(0.58, 0.4) * s, Vector2(0.16, 0.16) * s), Color(0.15, 0.17, 0.22))
 		"battery":  # a cell with its plus
 			draw_rect(Rect2(o + Vector2(0.3, 0.3) * s, Vector2(0.4, 0.56) * s), Color(0.3, 0.7, 0.4))
 			draw_rect(Rect2(o + Vector2(0.3, 0.3) * s, Vector2(0.4, 0.56) * s), INK, false, 2.0)

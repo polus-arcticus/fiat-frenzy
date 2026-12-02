@@ -168,8 +168,19 @@ func _sources(zone: String, at: Vector2, item: String) -> Array:
 		and m.pos.distance_to(at) <= reach)
 
 
+## Is there sorted scrap to be had near `m`: a working sorting line (the recycling center's, at its level) within a runner's reach?
+func sorted_near(m: Machine) -> bool:
+	var reach: float = Runner.LADDER.stat(1, "shelf")
+	for d in _w.zones.runners_in(m.zone):
+		reach = maxf(reach, float(d.runner.rig().shelf))
+	return _w.zones.machines_in(m.zone).any(func(o): return o.working and not o.def().sorts.is_empty() and o.active() and o.pos.distance_to(m.pos) <= reach)
+
+
 ## It runs everywhere that is not asleep, dormant zones too (a town in summary grows as it would in full detail).
 func step(_dt: float) -> void:
+	for m in _w.machines:  # (what is made of sorted scrap where there is a sorting line near, and of raw where there is not)
+		if not m.def().sorted.is_empty() and not m.zone in _w.zones.asleep:
+			m.set_sorted(sorted_near(m))
 	for m in _w.machines:
 		if m.working and not m.zone in _w.zones.asleep and m.def().ladder.top() > m.level:
 			_climb(_w.drone(m.owner))
@@ -180,9 +191,11 @@ func step(_dt: float) -> void:
 
 # One business's turn: pay for the next level if it can, and reach it if its materials are all in.
 func _climb(d: Drone) -> void:
-	if d == null or d.needless or d.care != "":
+	if d == null or d.care != "":
 		return
 	var b := business_of(d)
+	if d.needless and not (b.machine != null and b.machine.def().fund):  # (the rich owners never level; the fund's, at the recycling center, does)
+		return
 	var rank: Rank = b.rank
 	var m: Machine = b.machine
 	if not rank.ordered():

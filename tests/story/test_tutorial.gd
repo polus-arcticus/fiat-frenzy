@@ -54,7 +54,7 @@ func test_the_goals_follow_the_town_as_it_grows() -> void:
 	var ids := _open(w)
 	check(ids.has("tent") and ids.has("bankers") and not ids.has("lemonade") and not ids.has("bakery"), "walking up opens putting up tents and the bankers; no stand to fund yet: %s" % str(ids))
 	var text: String = w.quests.objective().text
-	check(text.contains("choosing who comes") and text.contains("depot attendant"), "and the tent objective says the hero chooses, and suggests one: %s" % text)
+	check(text.contains("choosing who comes") and text.contains("recycling attendant"), "and the tent objective says the hero chooses, and suggests one: %s" % text)
 	Atom.grow(w, city, 4)  # (the depot, the medic, a runner, the lemonade seller)
 	w.quests.watch(w.player.pos)
 	ids = _open(w)

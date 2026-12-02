@@ -32,6 +32,8 @@ const KEEP := 3                  # a stand keeps this many back for the town's o
 const LONGEST_LINE := 5          # nobody joins a longer queue
 const WAIT := 45.0               # seconds they will give a stand
 const STAY := 300.0              # and the longest anyone is about
+const CROSSING := 215.0          # seconds one is about, on average, crossing a tile and calling at a stand (a crowd in summary has no
+                                 # walk: measured, so that a station's summary crowd buys as much as the one in front of the hero)
 const ARRIVED := 1.5
 const LOOKS := ["commuter", "walker", "tourist"]
 
@@ -50,6 +52,7 @@ var lost := {"food": 0, "drink": 0}       # ...and those who left today still wa
 var yesterday := {}                       # {served, lost}
 var sales := 0                            # every sale to a passerby, all told
 var _due := 0.0
+var _owed := {}                           # zone -> how many of its summary crowd are due (a fraction, carried on)
 var _day := 0
 var _had := {}                            # uid -> {class: true}: what each has bought
 var _passed := {}                         # uid -> [machine uid]: the lines they gave up on
@@ -84,6 +87,10 @@ func step(dt: float) -> void:
 	for d in _w.visitors.duplicate():
 		if d.zone in running:
 			_go(d, dt)
+	if near_hero and _w.player != null:  # (the tiles round the hero run in full but have no crowd drawn: theirs is in summary)
+		for zone in running:
+			if zone != here:
+				step_summary(zone, dt)
 
 
 ## Someone sets out from `from` for `to`: level and cash rolled, hunger and thirst as they happen to be.
@@ -97,6 +104,15 @@ func arrive(zone: String, from: Vector2, to: Vector2) -> Drone:
 	d.arrived_at = _w.clock.time
 	_w.mint(d)
 	d.label = Names.of(d.uid)
+	_roll(d, dice)
+	_w.ledger.brought += d.wallet
+	_w.visitors.append(d)
+	_w.arrivals.append(d)
+	return d
+
+
+# Their level, the cash that goes with it, and how hungry and thirsty they happen to be.
+func _roll(d: Drone, dice: RandomNumberGenerator) -> void:
 	var roll := dice.randf()
 	var level := 1
 	while level < LEVELS.size() and roll > LEVELS[level - 1]:
@@ -106,10 +122,57 @@ func arrive(zone: String, from: Vector2, to: Vector2) -> Drone:
 	d.wallet = snappedf(CASH + CASH_A_LEVEL * level + dice.randf_range(-CASH_GIVE, CASH_GIVE), 0.25)
 	for bar in NEEDS:
 		d.bars[bar] = dice.randf_range(BAR_FROM, 1.0)
+
+
+## The crowd of a zone the hero is not in, in summary (TileSummary, and Passersby.step for the tiles round the hero): those who
+## would have set out in `dt` seconds, each of whom calls at a stand near their way for what they are short of, by the same
+## rules as in full detail (`_errand`, Logistics.complete: so prices, takings and the heroes' stakes move as they would), only
+## nobody is drawn, walks or queues. Their cash comes in and what is left goes out with them, as it does. Without it a town the
+## hero has left would lose its passers-by, and the hero the income from them.
+func step_summary(zone: String, dt: float) -> void:
+	var open := gates.filter(func(g): return g.zone == zone)
+	if open.is_empty():
+		return
+	# (As many as set out, but no more than the street holds: a crowd of MOST about at once, each about CROSSING seconds.)
+	var factor := float(busy.get(zone, 1.0))
+	var per_second := minf(rate(_w.clock.hour()) * factor / (Clock.DAY_SECONDS / 24.0), float(most(factor)) / CROSSING)
+	_owed[zone] = float(_owed.get(zone, 0.0)) + per_second * dt
+	while float(_owed[zone]) >= 1.0:
+		_owed[zone] = float(_owed[zone]) - 1.0
+		var from: Dictionary = open[_w.rng.randi_range(0, open.size() - 1)]
+		var ends := open.filter(func(g): return g.kind != from.kind or (g.kind == "street" and (g.at as Vector2).distance_to(from.at) >= FAR_APART))
+		if ends.is_empty():
+			continue
+		var to: Dictionary = ends[_w.rng.randi_range(0, ends.size() - 1)]
+		_pass_through(zone, from.at, to.at)
+
+
+# One of them, from `from` to `to`: they buy what they are short of on the way, as far as the stands near it can sell them.
+func _pass_through(zone: String, from: Vector2, to: Vector2) -> void:
+	var d := Drone.new(from)
+	d.kind = "passerby"
+	d.zone = zone
+	d.home = to
+	_roll(d, _w.rng)
 	_w.ledger.brought += d.wallet
-	_w.visitors.append(d)
-	_w.arrivals.append(d)
-	return d
+	var had := {}
+	for i in NEEDS.size():
+		var job := _errand(d)
+		if job.is_empty():
+			break
+		var cls: String = job["for"]
+		var before := d.wallet
+		_w.logistics.complete(d, job)
+		if d.wallet >= before:
+			break  # (could not pay, or the shelf was bare: they go on without)
+		had[cls] = true
+		served[cls] = int(served.get(cls, 0)) + 1
+		sales += 1
+	for bar in NEEDS:
+		var cls: String = Drone.BARS[bar].cls
+		if d.bars[bar] < WANTS_BELOW and not had.has(cls):
+			lost[cls] = int(lost.get(cls, 0)) + 1
+	_w.ledger.taken += d.wallet
 
 
 ## How many are about at once, at most, where it is `factor` as busy as an ordinary street.

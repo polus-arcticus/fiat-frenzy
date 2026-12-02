@@ -30,7 +30,7 @@ func test_every_trade_s_levels_are_sound_data() -> void:
 			check(Catalog.class_of(ware) in ["food", "drink"] or d.wares[ware].has("scrap"), "%s: its %s is made from scrap (%s)" % [id, ware, d.wares[ware]])
 	var w := World.new()
 	w.add_bottle_depot(Vector2(20, 0))
-	check(w.bottle_depots[0].trade == "money" and w.bottle_depots[0].display_name() == "Bottle depot", "the bottle depot is premises too, in its own trade")
+	check(w.bottle_depots[0].trade == "money" and w.bottle_depots[0].display_name() == "Recycling center", "the bottle depot is premises too, in its own trade")
 
 
 func test_each_level_costs_ten_times_the_one_before() -> void:
