@@ -48,9 +48,12 @@ static func _build_items() -> Dictionary[String, ItemDef]:
 		ItemDef.new("lemonade", "drink", 0.0, 0.75),  # a lemonade stand's, of water and a farm's fruit: it goes further
 		ItemDef.new("coffee", "drink", 0.0, 0.75),  # (no stand makes it yet: coffee comes back with a later level)
 		# The electronics bench's, of lots of scrap: no price of their own, built up from the scrap's 30% a step (_build_machines).
-		ItemDef.new("battery", "material", 0.0),    # tier 0: what a trade's level 2 asks for
-		ItemDef.new("chip", "material", 0.0),       # tier 1
-		ItemDef.new("cellphone", "material", 0.0),  # tier 2
+		ItemDef.new("battery", "material", 0.0),    # tier 0 (nothing asks for one yet)
+		ItemDef.new("flashlight", "light", 0.0),    # tier 1, and carried: gear (FlashlightController)
+		ItemDef.new("chip", "material", 0.0),       # tier 2
+		ItemDef.new("cellphone", "phone", 0.0),     # tier 3, and the hero's to carry: gear (Phone)
+		ItemDef.new("solar_panel", "power", 0.0),   # tier 4: put down in the street, it is a socket by day (SolarPanel, Phone)
+		ItemDef.new("charge_bank", "power", 0.0),   # crafted of batteries and a panel (Crafting): gear that boosts the phone (Phone.banks)
 		ItemDef.new("bed", "warmth"),
 		ItemDef.new("bicycle", "vehicle", 3000.0),  # not food: bought once, and ridden. THE price of a bicycle
 		ItemDef.new("skateboard", "board", 120.0),  # a complete board (deck, trucks, wheels), at about what one costs in a shop today
@@ -59,19 +62,23 @@ static func _build_items() -> Dictionary[String, ItemDef]:
 		ItemDef.new("old_coat", "clothes", 8.0),   # a thrift stall's: stitched from scrap (sacking, tarp, a sleeping bag)
 		ItemDef.new("coat", "clothes", 25.0),      # a clothing shop's: a proper coat
 		ItemDef.new("letter", "document"),  # carried for a quest, not used up
+		ItemDef.new("new_book", "new_book", 2.0),  # a book off a stall: which title, the buying settles (BookBuyErrand)
+		ItemDef.new("compost", "material", 0.0),   # the wasteman's, of leftovers: a bag of it (its price is set below)
 		ItemDef.new("tent", "camping", 15.0),        # the tent keeper's, of scrap: put down in the street, it founds a tent city
 		ItemDef.new("barrel_fire", "camping", 5.0),  # and a barrel to burn scrap in: put down, it is a barrel fire
 		ItemDef.new("camp_kit", "camping", 20.0),    # a tarp, a crate and a barrel: put down in a park, a homeless camp (Camp.found)
 	]
+	for n in Shelf.size():  # (every title a book of its own: bought, found, swapped, given)
+		defs.append(ItemDef.new(Shelf.id(n), "book"))
 	for d in defs:
 		out[d.id] = d
 	out["grain_bread"].tier = 2  # (satiating: bread only takes the edge off, Drone.BARS)
 	out["fruit"].tier = 3        # (and strawberries nourish)
 	out["old_skateboard"].speed = 0.6
 	out["old_bike"].speed = 0.5
-	for g in ["bicycle", "old_bike", "skateboard", "old_skateboard", "old_coat", "coat"]:
+	for g in ["bicycle", "old_bike", "skateboard", "old_skateboard", "old_coat", "coat", "flashlight", "cellphone", "charge_bank"]:
 		out[g].gear = true
-	for g in ["tent", "barrel_fire", "camp_kit"]:
+	for g in ["tent", "barrel_fire", "camp_kit", "solar_panel"]:
 		out[g].placeable = true
 	out["old_coat"].insulation = 0.3
 	out["coat"].insulation = 0.6
@@ -144,9 +151,9 @@ static func _build_machines() -> Dictionary[String, MachineDef]:
 	thrift.tick = 0.0
 	thrift.repair = 20.0
 	thrift.flat_price = true
-	# The electronics trade: a bench among the scrap that builds batteries, of lots of scrap; at level 2 chips, and at level 3
-	# cellphones, each of more. What the other trades' levels ask for comes from here: a battery for every level 2 (tier 0, then
-	# chips, then phones as the levels go up). Their prices are the scrap's, built up (below). Its footprint is a camp's.
+	# The electronics trade: a bench among the scrap that builds batteries, of lots of scrap; at level 2 flashlights, at 3 chips
+	# and at 4 cellphones. Only the flashlight and phone have a buyer (the hero): no level asks for a battery or a chip. Their prices are
+	# the scrap's, built up (below). Its footprint is a camp's.
 	var bench := MachineDef.new("electronics_bench", "Electronics bench", "battery")
 	bench.inputs = {"scrap": 10}
 	bench.rate = 0.3
@@ -154,16 +161,32 @@ static func _build_machines() -> Dictionary[String, MachineDef]:
 	bench.tick = 0.05
 	bench.repair = 30.0
 	bench.footprint = camp.footprint
+	bench.port = Vector2(2.1, 0.3)  # a charging post for the hero's phone, beside the bench
+	bench.pedal = Vector2(-2.4, 0.5)  # and on its other side a bike on a stand: pedal to charge it, for hunger (Phone)
 	bench.ladder = Ladder.new({}, [
-		{"name": "Chip workshop", "materials": {"scrap": 60}, "opens": ["chip"], "keeper": "Chip maker", "look": "chip_workshop", "bio": "Runs the chip workshop."},
-		{"name": "Phone workshop", "materials": {"scrap": 200}, "opens": ["cellphone"], "keeper": "Phone maker", "look": "phone_workshop", "bio": "Runs the phone workshop."}])
-	bench.products = {"chip": {"inputs": {"scrap": 40}, "rate": 0.15, "cap": 6, "supply": {}},
-		"cellphone": {"inputs": {"scrap": 100}, "rate": 0.06, "cap": 3, "supply": {}}}
+		{"name": "Flashlight workshop", "materials": {"scrap": 60}, "opens": ["flashlight"], "keeper": "Lamp maker", "look": "flashlight_workshop", "bio": "Runs the flashlight workshop."},
+		{"name": "Chip workshop", "materials": {"scrap": 200}, "opens": ["chip"], "keeper": "Chip maker", "look": "chip_workshop", "bio": "Runs the chip workshop."},
+		{"name": "Phone workshop", "materials": {"scrap": 600}, "opens": ["cellphone"], "keeper": "Phone maker", "look": "phone_workshop", "bio": "Runs the phone workshop."},
+		{"name": "Solar workshop", "materials": {"scrap": 1200}, "opens": ["solar_panel"], "keeper": "Panel maker", "look": "phone_workshop", "bio": "Runs the solar workshop."}])
+	bench.products = {"flashlight": {"inputs": {"scrap": 20}, "rate": 0.2, "cap": 4, "supply": {}},
+		"chip": {"inputs": {"scrap": 40}, "rate": 0.15, "cap": 6, "supply": {}},
+		"cellphone": {"inputs": {"scrap": 100}, "rate": 0.06, "cap": 3, "supply": {}},
+		"solar_panel": {"inputs": {"scrap": 160}, "rate": 0.04, "cap": 2, "supply": {}}}
 	for product in bench.all_products():  # (what each costs: its scrap, carried to the bench and made up, 30% each)
 		var cost := 0.0
 		for raw in bench.recipe_of(product).inputs:
 			cost += float(bench.recipe_of(product).inputs[raw]) * _items[raw].price
 		_items[product].price = cost * Pricing.MARKUP * Pricing.MARKUP
+	# The book trade begins in the street: a doom wizard with a blanket of old books, bound back up out of the town's scrap,
+	# at a flat price. (The civic ones, a bookshop, a library, a school, are the levels to come, with their shelves: Shelf.)
+	var books := MachineDef.new("book_stall", "Book blanket", "new_book")
+	books.inputs = {"scrap": 1}
+	books.rate = 0.5
+	books.cap = 4
+	books.tick = 0.0
+	books.repair = 20.0
+	books.flat_price = true
+	books.footprint = camp.footprint
 	# The recycling center's sorting line: the depot's attendant (whose wallet is the town's fund) owns it as well, at the kiosk.
 	# It does nothing at level 1; at level 2, the recycling center, it sorts the scrap the runners bring into metal, fabric and
 	# electronic scrap, one piece out at random for each in, and sells them off its shelf. What it costs: three kinds, so
@@ -180,33 +203,38 @@ static func _build_machines() -> Dictionary[String, MachineDef]:
 	line.flat_price = true
 	line.fund = true
 	line.footprint = {"boxes": [[0.0, 0.0, 0.1, 0.1]]}  # (the kiosk is the attendant's footprint)
-	line.ladder = Ladder.new({}, [{"name": "Sorting line", "materials": {"scrap": 50, "battery": 1}, "look": "sorting_line",
+	line.ladder = Ladder.new({}, [{"name": "Sorting line", "materials": {"scrap": 50}, "look": "sorting_line",
 		"bio": "Runs the recycling center, which sorts the town's scrap."}])
 	for kind in SORTED:
 		_items[kind].price = float(SORTED.size()) * _items["scrap"].price * Pricing.MARKUP * Pricing.MARKUP
 	# What the other trades make of sorted scrap, when a sorting line works near them: about the same raw scrap in the end (a
 	# third of the pieces are the right kind), but sorted is what their workers will take (ten scrap or three electronic).
-	bench.sorted = {"battery": {"electronic_scrap": 3}, "chip": {"electronic_scrap": 12}, "cellphone": {"electronic_scrap": 30}}
+	bench.sorted = {"battery": {"electronic_scrap": 3}, "flashlight": {"electronic_scrap": 6}, "chip": {"electronic_scrap": 12}, "cellphone": {"electronic_scrap": 30}, "solar_panel": {"electronic_scrap": 48}}
 	camp.sorted = {"old_skateboard": {"metal_scrap": 1}, "old_bike": {"metal_scrap": 2}}
 	thrift.sorted = {"coat": {"fabric_scrap": 1, "cotton": 1}}
 	# The levels (Ladder: level 2 costs $50, each after ten times the last).Each asks for materials,
 	# which the runners bring, and opens something new to make. A level is a row here: nothing else knows how many there are.
-	# (Every level 2 asks for a battery, from the electronics bench.)
-	bakery.ladder = Ladder.new({}, [{"name": "Bake shop", "materials": {"scrap": 40, "battery": 1}, "opens": ["grain_bread"],
+	# (Where a level asks for scrap, the trade's own sorted kind counts too: MachineDef.level_scrap.)
+	bench.level_scrap = "electronic_scrap"
+	thrift.level_scrap = "fabric_scrap"
+	tent.level_scrap = "fabric_scrap"
+	for metalwork in [camp, lemonade, bakery]:
+		metalwork.level_scrap = "metal_scrap"
+	bakery.ladder = Ladder.new({}, [{"name": "Bake shop", "materials": {"scrap": 40}, "opens": ["grain_bread"],
 		"look": "bake_shop", "bio": "Runs the bake shop."}])
 	# (Real bread, of a farm's grain: three plots' worth of it near, a town's bread.)
 	bakery.products = {"grain_bread": {"inputs": {"grain": 1}, "rate": 9.0, "cap": 80, "supply": {"grain": 0.2}}}  # (a garden's worth: one is a few loaves a day)
-	lemonade.ladder = Ladder.new({}, [{"name": "Lemonade stand", "materials": {"scrap": 30, "battery": 1}, "opens": ["lemonade"],
+	lemonade.ladder = Ladder.new({}, [{"name": "Lemonade stand", "materials": {"scrap": 30}, "opens": ["lemonade"],
 		"keeper": "Lemonade seller", "look": "lemonade_stop", "bio": "Runs the lemonade stand."}])
 	# (Lemonade: a strawberry and four of water make four glasses, so a glass has a quarter of a strawberry in it. It needs fruit
 	# grown near, a garden's worth at the least: a garden is 0.2 a minute.)
 	lemonade.products = {"lemonade": {"inputs": {"water": 4, "fruit": 1}, "makes": 4, "rate": 6.0, "cap": 20, "supply": {"fruit": 0.2}}}
 	# (A hostel is twice the room. 320 scrap is about 35 days of a garbage bin's, WasteBin.KINDS, with the tents' and barrels' share.)
-	tent.ladder = Ladder.new({}, [{"name": "Hostel", "materials": {"scrap": 320, "battery": 1}, "keeper": "Hostel keeper", "look": "hostel",
+	tent.ladder = Ladder.new({}, [{"name": "Hostel", "materials": {"scrap": 320}, "keeper": "Hostel keeper", "look": "hostel",
 		"bio": "Keeps the hostel, and makes tents and barrels from scrap.", "stats": {"cap": Atom.size() * 2, "warm": 0.03}}])
-	camp.ladder = Ladder.new({}, [{"name": "Bike camp", "materials": {"scrap": 20, "battery": 1}, "opens": ["old_bike"]}])
+	camp.ladder = Ladder.new({}, [{"name": "Bike camp", "materials": {"scrap": 20}, "opens": ["old_bike"]}])
 	camp.products = {"old_bike": {"inputs": {"scrap": 6}, "rate": 0.3, "cap": 2, "supply": {}}}  # (what runners buy: Runner.LADDER)
-	thrift.ladder = Ladder.new({}, [{"name": "Clothing shop", "materials": {"scrap": 20, "cotton": 4, "battery": 1}, "opens": ["coat"],
+	thrift.ladder = Ladder.new({}, [{"name": "Clothing shop", "materials": {"scrap": 20, "cotton": 4}, "opens": ["coat"],
 		"keeper": "Tailor", "look": "clothing_shop", "bio": "Runs the clothing shop."}])
 	thrift.products = {"coat": {"inputs": {"scrap": 3, "cotton": 1}, "rate": 0.5, "cap": 4, "supply": {"cotton": 0.5}}}
 	var farms: Array = []
@@ -224,6 +252,7 @@ static func _build_machines() -> Dictionary[String, MachineDef]:
 		farm.by_area = true
 		farm.boost = {"leftovers": COMPOST[crop]}
 		farm.boost_cap = 2 * COMPOST[crop]  # (two makings' worth in store)
+		farm.level_scrap = "metal_scrap"
 		farm.ladder = Ladder.new({}, [{"name": "Mechanised %s farm" % crop, "materials": {"scrap": 60}, "look": "tractor",
 			"stats": {"work": 4.0}}])
 		farms.append(farm)
@@ -243,7 +272,19 @@ static func _build_machines() -> Dictionary[String, MachineDef]:
 		garden.boost = {"leftovers": COMPOST[crop]}
 		garden.boost_cap = 2 * COMPOST[crop]  # (two makings' worth in store)
 		farms.append(garden)
-	var trades := {bakery: "bread", lemonade: "drinks", tent: "lodging", bikes: "bikes", skates: "skates", camp: "salvage", thrift: "clothing", bench: "electronics", line: "money"}
+	# The wasteman: a compost toilet that turns what the town throws away into compost, at a flat price. What he does for the
+	# ground round him is the point (`area`, Areas): the gardens and farms within 30 m need a third fewer leftovers to make one
+	# more of their crop, and a street within 25 m made pretty leaves passers-by a quarter richer. A wrecked toilet does neither.
+	var toilet := MachineDef.new("compost_toilet", "Compost toilet", "compost")
+	toilet.inputs = {"leftovers": 3}
+	toilet.rate = 0.3
+	toilet.cap = 4
+	toilet.tick = 0.0
+	toilet.repair = 25.0
+	toilet.flat_price = true
+	toilet.area = {"compost": {"radius": 30.0, "amount": 0.5}, "pretty": {"radius": 25.0, "amount": 0.25}}
+	_items["compost"].price = 3.0 * _items["leftovers"].price * Pricing.MARKUP * Pricing.MARKUP
+	var trades := {toilet: "waste", bakery: "bread", lemonade: "drinks", tent: "lodging", bikes: "bikes", skates: "skates", camp: "salvage", thrift: "clothing", bench: "electronics", books: "books", line: "money"}
 	for m in farms:
 		trades[m] = m.item
 		# What a crop costs: its compost, delivered (the runner's 30%), and the grower's 30%.
@@ -261,7 +302,7 @@ static func _build_machines() -> Dictionary[String, MachineDef]:
 const KEEPERS := {"bakery": "Baker", "water_stand": "Water seller", "tent": "Tent keeper",
 	"bike_shop": "Bike shop owner", "skate_shop": "Skate shop owner", "scrap_camp": "Camp keeper",
 	"thrift_stall": "Thrift seller", "grain_farm": "Farmer", "fruit_farm": "Farmer", "cotton_farm": "Farmer", "grain_garden": "Gardener", "fruit_garden": "Gardener",
-	"electronics_bench": "Electronics repairer", "recycling_center": "Recycling attendant"}
+	"electronics_bench": "Electronics repairer", "recycling_center": "Recycling attendant", "book_stall": "Doom wizard", "compost_toilet": "Wasteman"}
 ## The names of the premises that are not machines (see Premises.display_name).
 const PREMISES_NAMES := {"bottle_depot": "Recycling center", "first_aid": "First aid post", "medical_tent": "Medical tent"}
 
@@ -277,6 +318,7 @@ static func name_of(kind: String) -> String:
 ## these (see Footprint).
 const FIXTURE_FOOTPRINTS := {
 	"fire": {"circles": [[0.0, 0.0, 0.45]]},
+	"solar_panel": {"boxes": [[0.0, 0.0, 1.0, 0.45]]},
 	"medical_tent": {"tent": [2.4, -1.8, 1.95]},
 	"first_aid": {"tent": [0.92, -1.12, 1.85]},  # (a tent's size: one bed)
 }

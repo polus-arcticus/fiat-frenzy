@@ -64,6 +64,41 @@ func test_trades_make_of_sorted_scrap_while_a_sorting_line_works_near() -> void:
 	check(not out_of_reach.sorted, "a bench out of a runner's reach has no sorted scrap to make of")
 
 
+func test_a_sorted_piece_counts_as_ten_scrap_toward_a_level() -> void:
+	var w := World.new()
+	var baker := w.add_vendor("bakery", Vector2.ZERO, 50.0)
+	var shop := w.machine_of(baker)
+	w.levels.step(1.0)
+	check(shop.input.room("scrap") == 40 and shop.input.room("metal_scrap") == 4, "a bake shop's 40 scrap: room for 40, or for 4 metal")
+	shop.receive("metal_scrap", 2, 1.0)
+	check(w.levels.waiting_on(baker) == {"scrap": 20} and shop.input.room("scrap") == 20 and shop.input.room("metal_scrap") == 2, "two metal in: 20 scrap to go, or 2 more metal")
+	shop.receive("scrap", 15, 1.0)
+	check(w.levels.waiting_on(baker) == {"scrap": 5} and shop.input.room("metal_scrap") == 1, "and 15 scrap: the two mix")
+	shop.receive("metal_scrap", 1, 1.0)
+	w.levels.step(1.0)
+	check(shop.level == 2 and shop.input.count("metal_scrap") == 0 and shop.input.count("scrap") == 5, "the pieces are used first, and the raw scrap over is kept")
+	var stall := Catalog.machine("thrift_stall")
+	check(stall.level_scrap == "fabric_scrap" and Catalog.machine("tent").level_scrap == "fabric_scrap" and Catalog.machine("electronics_bench").level_scrap == "electronic_scrap" and Catalog.machine("water_stand").level_scrap == "metal_scrap", "each trade its own kind")
+
+
+func test_a_runner_brings_a_level_its_sorted_scrap_first() -> void:
+	var w := World.new()
+	var attendant := w.add_bottle_depot(Vector2.ZERO, Vector2(0, 1), 100.0)
+	var line := w.machine_of(attendant)
+	Fixtures.raise(line)
+	line.output.add("metal_scrap", 4)
+	line.input.counts["scrap"] = line.input.caps["scrap"]  # (fed: it would come first, being what it lives on)
+	line.refresh()
+	var baker := w.add_vendor("bakery", Vector2(20, 0), 100.0)
+	w.add_bin("garbage", Vector2(10, 5))
+	w.levels.step(1.0)
+	var runner := w.add_runner(Vector2(10, 0), 5.0)
+	for d in w.drones:
+		d.bars = Fixtures.bars(1.0, 1.0, 1.0)
+	var job := w.logistics.hauling.haul_job(runner)
+	check(job.get("item") == "metal_scrap" and job.dest == w.machine_of(baker) and job.qty == 4, "four pieces off the line's shelf, over forty scrap from the bin: %s" % [job.get("item")])
+
+
 func test_the_prices_follow_from_the_scrap() -> void:
 	var scrap := Catalog.base_price("scrap")
 	var piece := Catalog.base_price("metal_scrap")

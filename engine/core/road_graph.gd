@@ -60,6 +60,11 @@ func _id_for(p: Vector2) -> int:
 	return id
 
 
+## Where the street point `id` (see `nearest`) is.
+func point(id: int) -> Vector2:
+	return _points[id]
+
+
 func point_count() -> int:
 	return _points.size()
 

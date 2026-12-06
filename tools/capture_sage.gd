@@ -33,7 +33,7 @@ func _run() -> void:
 	_stand(house.door + inward * 8.5 + Vector2(-inward.y, inward.x) * 2.0, house.door + inward * 5.0 + Vector2(-inward.y, inward.x) * 6.0, 1.3)
 	await _shot("4_the_table_and_the_cases")
 	game.hud.visible = true
-	w.player.growth.add(Growth.total_for(8))
+	w.ledger.given = Wealth.mark(8)
 	_stand(sage.pos + out * 2.5, sage.pos, 1.5)
 	game.dialogue.instant = true
 	game.sage_controller._begin()

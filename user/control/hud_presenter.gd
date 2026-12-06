@@ -39,9 +39,10 @@ func update(delta: float, time_scale: float) -> void:
 			_picked_up = 0.0
 	hud.show_player(world.player, world.ledger.player_cash)
 	hud.show_world(world, time_scale)
-	hud.show_mode(gun.mode)
-	var aimed: Drone = null if inventory.visible else gun.aim().drone
-	hud.show_offer(world.gun.offer(aimed) if aimed != null and gun.mode == "invest" and gun.enabled and not gun.suppressed else {})
+	hud.show_gun(world.gun_tree.gun().name, world.gun_tree.money_a_second())
+	hud.show_phone(world.phone.charge if world.phone.owned() else -1.0, world.phone.charging())
+	var aimed: Drone = null if inventory.visible or world.phone.screen_on else gun.aim().drone
+	hud.show_offer(world.gun.offer(aimed) if aimed != null and world.gun_tree.invests() and gun.enabled and not gun.suppressed else {})
 	hud.show_target(aimed, world)
 	world.quests.watch(player.ground_pos())
 	for line in world.quests.take_news():

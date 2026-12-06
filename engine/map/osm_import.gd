@@ -109,6 +109,10 @@ static func add_land(district: Dictionary, raw: Dictionary, frame: MapFrame) -> 
 	OsmFarms.lower_huts(district, district.farms)
 	district["street"] = StreetThings.points_in(raw, frame)  # (its lamps, stops, signs, benches, recycling, hedges)
 	district["rail"] = OsmRail.of(raw, frame)                # (its tracks and stations)
+	district["banks"] = raw.get("elements", []).filter(func(e): return e.get("type", "") == "node" and e.has("lat") \
+		and str(e.get("tags", {}).get("amenity", "")) == "bank").map(func(e):  # (branches mapped as points: BankBranches)
+			var at := frame.local(float(e.lat), float(e.lon))
+			return [at.x, at.y])
 
 
 ## Is it paving to draw as an area: a pedestrian or footway area, or a square?
@@ -220,6 +224,10 @@ static func _building(e: Dictionary, tags: Dictionary, raw: PackedVector2Array) 
 	var c := civic(tags)
 	if c != "":
 		b["civic"] = c
+	if str(tags.get("amenity", "")) == "fuel" and kind != "roof":  # (a gas station's walls take sockets: StreetThings; a canopy has none)
+		b["fuel"] = true
+	if str(tags.get("amenity", "")) == "bank":  # (it has a way up to an upgrade room: BankBranches)
+		b["bank"] = true
 	return b
 
 

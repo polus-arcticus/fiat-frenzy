@@ -1,5 +1,4 @@
-## Sim tests: levels (see Levels): a business's, paid for and then built of materials, and a person's, from the money the hero
-## gives. Each test_* method is run by tests/run.gd, which reseeds the RNG before it.
+## Sim tests: levels (see Levels): a business's, its materials ordered and then its price paid, and the money scale (Wealth). Each test_* method is run by tests/run.gd, which reseeds the RNG before it.
 extends TestCase
 
 
@@ -8,34 +7,29 @@ func _bakery(wallet: float) -> Array:
 	var w := World.new()
 	var v := w.add_vendor("bakery", Vector2.ZERO, wallet)
 	v.bars = Fixtures.bars(1.0, 1.0, 1.0)
-	w.add_vendor("electronics_bench", Vector2(60, 0), 20.0)  # (every level 2 asks for a battery: someone near makes them)
 	return [w, v, w.machine_of(v)]
 
 
-func test_a_business_pays_when_it_has_saved_enough_then_waits_on_its_materials() -> void:
-	var worth := 40.0 * Catalog.base_price("scrap") + Catalog.base_price("battery")  # (what it will want, at the raw prices)
-	var s := _bakery(59.0 + worth)
+func test_a_business_orders_when_it_holds_the_price_and_pays_when_its_materials_are_in() -> void:
+	var s := _bakery(49.0)
 	var w: World = s[0]
 	var v: Drone = s[1]
 	var m: Machine = s[2]
-	check(is_equal_approx(w.levels.savings_needed(v), Ladder.price(2) + Drone.RESERVE + worth), "level 2 asks $50 over the reserve everyone keeps, and the scrap's worth")
+	check(w.levels.savings_needed(v) == 50.0, "level 2 asks $50; the materials are bought on top")
 	w.levels.step(1.0)
-	check(m.level == 1 and not m.rank.ordered() and is_equal_approx(v.wallet, 59.0 + worth) and not m.input.caps.has("scrap"), "a dollar short: nothing paid, no scrap asked for")
+	check(m.level == 1 and not m.rank.ordered() and not m.input.caps.has("scrap") and w.levels.waiting_on(v).is_empty(), "a dollar short: no scrap asked for")
 	w.gun.gift(v, 1.0)
 	w.levels.step(1.0)
-	check(m.rank.ordered() and m.level == 1 and is_equal_approx(v.wallet, Drone.RESERVE + worth), "saved up: the $50 is paid, and it is still a bakery")
-	check(is_equal_approx(w.ledger.sunk, 50.0) and is_equal_approx(m.rank.spent, 50.0) and Fixtures.accounted(w), "sunk, and accounted for")
-	check(m.materials_wanted() == {"scrap": 40, "battery": 1} and m.input.room("scrap") == 40 and m.input.room("battery") == 1, "now it has room for 40 scrap and a battery, for the runners to bring")
-	m.input.add("battery", 1)
-	v.wallet += 100.0
-	w.ledger.printed += 100.0
-	w.levels.step(1.0)
-	check(is_equal_approx(w.ledger.sunk, 50.0), "paid once, whatever it saves meanwhile")
+	check(m.rank.ordered() and m.level == 1 and v.wallet == 50.0, "it holds $50: the materials are ordered, and nothing is paid yet")
+	check(w.ledger.sunk == 0.0 and m.rank.spent == 0.0 and Fixtures.accounted(w), "nothing sunk")
+	check(m.materials_wanted() == {"scrap": 40} and m.input.room("scrap") == 40, "now it has room for 40 scrap, for the runners to bring")
+	check(w.levels.waiting_on(v) == {"scrap": 40}, "which is what it is waiting on")
 	m.input.add("scrap", 39)
 	w.levels.step(1.0)
-	check(m.level == 1, "39 is not enough")
+	check(m.level == 1 and w.levels.waiting_on(v) == {"scrap": 1}, "39 is not enough")
 	m.input.add("scrap", 1)
 	w.levels.step(1.0)
+	check(v.wallet == 0.0 and w.ledger.sunk == 50.0 and m.rank.spent == 50.0 and Fixtures.accounted(w), "all in: the $50 is paid, sunk and accounted for")
 	check(m.level == 2 and m.display_name() == "Bake shop" and m.input.count("scrap") == 0 and not m.rank.ordered(), "the last one in: a bake shop at once, the scrap used up")
 	check(is_equal_approx(m.rate_per_min, 6.0 * 1.25) and m.capacity() == 60 and m.input.caps["leftovers"] == 14, "it bakes faster, with a bigger shelf and store")
 	check(m.products() == ["bread"] and w.levels.choice_due(m) == 2 and w.profession_of(v) == "Baker", "what to build next waits on a choice; until then it goes on with bread")
@@ -58,17 +52,16 @@ func test_who_does_not_level() -> void:
 	var w: World = s[0]
 	var stall := w.add_vendor("thrift_stall", Vector2(30, 0), 1000.0)
 	w.levels.step(1.0)
-	check(not w.machine_of(stall).rank.ordered() and w.levels.missing_source(stall) == "cotton" and stall.wallet == 1000.0, "with no cotton grown near, nothing is paid toward what can't be built")
+	check(w.machine_of(stall).rank.ordered() and w.levels.missing_source(stall) == "cotton" and stall.wallet == 1000.0, "with no cotton grown near it asks all the same, and keeps its money till the cotton comes")
 	w.add_farm("cotton", Vector2(40, 0), Vector2(0, 1), 3)
-	w.levels.step(1.0)
-	check(w.machine_of(stall).rank.ordered(), "with a cotton farm near, it is")
+	check(w.levels.missing_source(stall) == "", "with a cotton farm near, it can be had")
 
 
 func test_the_runners_build_it_up_out_of_the_street() -> void:
 	var s := _bakery(200.0)
 	var w: World = s[0]
 	var m: Machine = s[2]
-	for k in 3:  # (plenty of scrap about: the electronics bench makes batteries of it too, and is first on the board)
+	for k in 3:  # (plenty of scrap about)
 		w.add_bin("garbage", Vector2(10 + k * 2, 0))
 	w.add_bin("organics", Vector2(12, 0))
 	var runner := w.add_runner(Vector2(4, 3), 5.0)
@@ -92,11 +85,10 @@ func test_a_level_ordered_is_saved() -> void:
 	var fresh := _bakery(0.0)
 	Snapshot.new(fresh[0]).apply(data)
 	var m: Machine = fresh[0].machines[0]
-	check(m.rank.ordered() and m.level == 1 and m.input.count("scrap") == 10 and m.input.room("scrap") == 30, "paid for, with ten scrap in and room for thirty")
+	check(m.rank.ordered() and m.level == 1 and m.input.count("scrap") == 10 and m.input.room("scrap") == 30, "ordered, with ten scrap in and room for thirty")
 	m.input.add("scrap", 30)
-	m.input.add("battery", 1)
 	fresh[0].levels.step(1.0)
-	check(m.level == 2 and is_equal_approx(fresh[0].ledger.sunk, 50.0), "and it finishes where it left off, without paying again")
+	check(m.level == 2 and is_equal_approx(fresh[0].ledger.sunk, 50.0), "and it finishes where it left off")
 
 
 func test_the_current_product_can_be_made_faster_or_on_less_instead() -> void:
@@ -105,7 +97,7 @@ func test_the_current_product_can_be_made_faster_or_on_less_instead() -> void:
 	var lean := w.machine_of(w.add_vendor("bakery", Vector2(20, 0), 20.0))
 	for b in [m, lean]:
 		b.rank.level = 2
-		b.rank.paid = 2
+		b.rank.ordered_to = 2
 		b.refit()
 	var rate := m.rate_per_min
 	var floor := lean.floor_price()
@@ -143,15 +135,15 @@ func test_a_trade_added_as_data_climbs_all_its_levels() -> void:
 	w.levels.step(1.0)
 	check(m.level == 2 and m.display_name() == "Diner" and w.levels.choose(m, "open", "old_coat") == "" and "old_coat" in m.products(), "level 2 from its rows")
 	m.make(def.item)
-	v.wallet = 524.0
+	v.wallet = 499.0
 	w.levels.step(1.0)
-	check(not m.rank.ordered(), "level 3 costs ten times as much, and a board's worth: $524 is short")
+	check(not m.rank.ordered(), "level 3 costs ten times as much: $499 is short")
 	v.wallet = 600.0
 	w.levels.step(1.0)
-	check(not m.rank.ordered() and w.levels.missing_source(v) == "old_skateboard", "and wants someone near who makes boards")
+	check(m.rank.ordered() and w.levels.missing_source(v) == "old_skateboard", "it asks for a board, though nobody near makes them yet")
 	w.add_vendor("scrap_camp", Vector2(20, 0))
 	w.levels.step(1.0)
-	check(m.rank.ordered() and m.input.room("old_skateboard") == 1 and is_equal_approx(v.wallet, 100.0), "paid; a runner is to bring the board")
+	check(m.input.room("old_skateboard") == 1 and v.wallet == 600.0, "now one does; a runner is to bring it, and nothing is paid till then")
 	var runner := w.add_runner(Vector2(10, 3), 0.0)
 	for d in w.drones:
 		d.bars = Fixtures.bars(1.0, 1.0, 1.0)
@@ -166,29 +158,36 @@ func test_a_trade_added_as_data_climbs_all_its_levels() -> void:
 	Fixtures.remove_snack_bar()
 
 
-func test_a_person_s_level_is_the_money_they_are_given() -> void:
-	check(Growth.need(1) == 50.0 and Growth.need(2) == 75.0 and Growth.total_for(3) == 125.0 and is_equal_approx(Growth.total_for(4), 237.5), "for people: $50, $75 more, $112.50 more")
-	var g := Growth.new()
-	check(g.add(49.9) == 0 and g.level == 1 and g.progress() > 0.99, "$49.90 in: still level 1, the bar almost full")
-	check(g.add(0.1) == 1 and g.level == 2 and is_equal_approx(g.progress(), 0.0), "the next dime fills it: level 2, the bar empty again")
-	check(Growth.new().add(100000.0) == Growth.MAX_LEVEL - 1, "there is a top level (%d)" % Growth.MAX_LEVEL)
-	var dw := World.new()
-	var drifter := dw.add_person(Vector2.ZERO)
-	dw.gun.gift(drifter, 55.0)
-	check(drifter.growth.level == 2 and dw.levels.shown(drifter) == 2 and dw.events.size() == 1, "a drifter levels up with it")
+func test_a_business_owner_s_wallet_is_its_account() -> void:
 	var s := _bakery(0.0)
 	var w: World = s[0]
 	var v: Drone = s[1]
-	w.gun.gift(v, 55.0)
-	check(w.levels.shown(v) == 1 and not w.events.any(func(e): return "grew to level" in e), "a baker's level is the bakery's, not the money's")
-	w.logistics.pay_supplier(s[2], 3.0)
-	check(is_equal_approx(v.growth.xp, 55.0) and s[2].value() == Equity.value(s[2].level), "takings are not experience, and neither changes what the business is worth: that goes by its level")
-	var pw := World.new()
-	var pickup := pw.add_person(Vector2.ZERO)
-	var loose := pw.gun.fire(30.0, "gift")
-	pw.gun.land(loose, Vector2(0, 0.5))
-	pw.cash.collect(pickup, loose)
-	check(is_equal_approx(pickup.growth.xp, 30.0), "a bill an NPC picks up is experience for them: it is the player's money")
+	var m: Machine = s[2]
+	w.add_player(Vector2(0, 5))
+	check(w.levels.share_of(v) == 0.0 and w.levels.money_bar(v) == {"tier": 0, "progress": 0.0}, "a bakery of level 1: its bar toward $50, none of it yours")
+	var r := w.gun.invest_ex(v)
+	check(r.accepted == 24.0 and v.wallet == 24.0 and is_equal_approx(w.levels.share_of(v), 0.48), "invest: $24 buys 48%, into the bakery's account")
+	check(is_equal_approx(w.levels.money_bar(v).progress, 0.48), "its bar nearly half way")
+	w.gun.gift(v, 26.0)
+	w.levels.step(1.0)
+	check(m.rank.ordered() and m.level == 1 and v.wallet == 50.0, "a gift of $26 more: at $50 the materials are ordered, the money still in hand")
+	m.input.add("scrap", 40)
+	w.levels.step(1.0)
+	check(m.level == 2 and v.wallet == 0.0 and w.levels.money_bar(v) == {"tier": 1, "progress": 0.0}, "with them in, it dings: $50 paid, a notch, the bar empty")
+	check(is_equal_approx(w.levels.share_of(v), 0.048), "and your share is a tenth of what it was")
+	r = w.gun.invest_ex(v)
+	check(r.accepted == 225.0 and is_equal_approx(w.levels.share_of(v), 249.0 / 500.0), "which $225 more buys back up to $249 of $500")
+	var w2 := _bakery(0.0)
+	var v2: Drone = w2[1]
+	v2.wallet = 52.0
+	w2[0].levels.step(1.0)
+	w2[2].input.add("scrap", 40)
+	v2.wallet = 45.0  # (spent some of it on the materials)
+	w2[0].levels.step(1.0)
+	check(w2[2].level == 1 and w2[2].rank.ordered(), "short of the $50 when the last arrives: it waits until it holds it again")
+	w2[0].gun.gift(v2, 5.0)
+	w2[0].levels.step(1.0)
+	check(w2[2].level == 2 and v2.wallet == 0.0, "and then it is level 2")
 
 
 func test_gifts_do_not_change_what_a_business_is_worth() -> void:
@@ -204,25 +203,22 @@ func test_gifts_do_not_change_what_a_business_is_worth() -> void:
 # ---------------------------------------------------------------- the whole town
 
 
-func test_giving_money_levels_the_hero_up() -> void:
-	note("the hero: every dollar they give away is experience for them, on the same curve as everyone")
+func test_what_the_hero_gives_away_is_counted() -> void:
+	note("the hero: every dollar they give away or put into a business is counted (Ledger.given)")
 	var w := World.new()
 	w.add_player(Vector2(0, 0), 0.0)
 	var vendor := w.add_vendor("bakery", Vector2(10, 0), 0.0, false, false)
 	var drifter := w.add_person(Vector2(20, 0), 0.0)
-	check(w.player.growth.level == 1 and w.player.growth.xp == 0.0, "the hero starts at level 1 with no experience")
+	check(w.ledger.given == 0.0, "nothing given yet")
 	w.gun.gift(drifter, 30.0)
-	check(is_equal_approx(w.player.growth.xp, 30.0) and w.player.growth.level == 1, "a $30 gift is $30 of experience")
 	w.gun.gift(drifter, 30.0)
-	check(w.player.growth.level == 2 and is_equal_approx(w.player.growth.xp, 60.0) and is_equal_approx(w.player.growth.progress(), 10.0 / 75.0), "$60 in all takes them past the $50 for level 2, with $10 of the next $75 done")
-	check(w.events.any(func(e): return "you reached level 2" in e), "and the town is told")
+	check(is_equal_approx(w.ledger.given, 60.0), "two $30 gifts: $60 given")
 	var r := w.gun.hit_contract(w.gun.fire_contract(), vendor)
-	check(is_equal_approx(w.player.growth.xp, 60.0 + r.amount), "an accepted contract counts, but only the accepted $%.0f" % r.amount)
-	var xp := w.player.growth.xp
+	check(is_equal_approx(w.ledger.given, 60.0 + r.amount), "an accepted contract counts, but only the accepted $%.0f" % r.amount)
+	var so_far := w.ledger.given
 	var b := w.gun.fire(5.0, "gift")
 	w.gun.land(b, Vector2(3, 3))
 	w.player.pos = Vector2(3, 3)
 	w.commerce.pick_up_cash()
 	w.cash.collect(drifter, w.gun.fire(2.0, "gift"))
-	check(w.player.growth.xp == xp, "picking up loose money, or others doing so, is not experience for the hero")
-	check(Growth.total_for(3) == 125.0, "the curve is the one everyone has (level 3 at $125 in all)")
+	check(w.ledger.given == so_far, "picking up loose money, or others doing so, is not given by the hero")

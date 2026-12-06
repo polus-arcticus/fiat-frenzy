@@ -36,8 +36,7 @@ func can_save() -> bool:
 
 ## What the model cannot say: where the hero looks.
 func hero_state() -> Dictionary:
-	return {"yaw": game.player.rotation.y, "pitch": game.player.camera.rotation.x, "third_person": game.player.wanted_third_person,
-		"gun_mode": game.gun.mode}
+	return {"yaw": game.player.rotation.y, "pitch": game.player.camera.rotation.x, "third_person": game.player.wanted_third_person}
 
 
 ## Writes the game to `slot`. False if it could not be (or is not at a point where it can be).
@@ -64,10 +63,10 @@ func load_slot(slot: String) -> bool:
 	var h: Dictionary = doc.hero
 	world.hero.mode = Hero.Mode.ON_FOOT  # back on their feet: the bike and board wait where they were left
 	world.skating.speed = 0.0
+	world.banks.settle()
 	player.teleport(Ground.at(world.player.pos, 0.1), float(h.get("yaw", 0.0)))
 	player.camera.rotation.x = float(h.get("pitch", 0.0))
 	player.set_third_person(h.get("third_person", false))
-	game.gun.mode = h.get("gun_mode", "gift")
 	game.gun.set_enabled(world.gun_owned)
 	world.quests.watch(world.player.pos)
 	world.quests.take_news()  # (what was done before the save is not news)

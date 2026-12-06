@@ -28,7 +28,7 @@ var _label: Label3D
 var _bars: BarsRig
 var _bare := false  # no bars or level shown (go_bare)
 var _cart: Node3D = null  # what a runner hauls with (CartView, or BikeTrailerView), for the rig they had when it was made...
-var _rig := -1            # ...the level it was made for (Runner.LADDER)
+var _rig := ""            # ...the rig it was made for (Runner.rig's name)
 var _tractor: TractorView  # a farmer's tractor, while they work the land with one
 var _bubble: Bubble
 var _aura: AuraView
@@ -86,14 +86,17 @@ func setup(d: Drone, w: World) -> DroneView:
 
 ## A runner's cart or bike, made again when they have traded up; a rider sits up over the pedals.
 func _rig_up() -> void:
-	if drone.runner == null or drone.runner.rank.level == _rig:
+	if drone.runner == null or str(drone.runner.rig().name) == _rig:
 		return
-	_rig = drone.runner.rank.level
+	_rig = str(drone.runner.rig().name)
 	if _cart != null:
 		_cart.queue_free()
-	var bike: bool = drone.runner.rig().look == "bike"
-	_cart = BikeTrailerView.new() if bike else CartView.new()
-	add_child(_cart)
+		_cart = null
+	var look := str(drone.runner.rig().look)
+	var bike := look == "bike" or look == Runner.BUGGY
+	if look != Runner.BUGGY:  # (a buggy is its own thing, drawn as a vehicle the hero gets into: BuggyView)
+		_cart = BikeTrailerView.new() if bike else CartView.new()
+		add_child(_cart)
 	_model.position = Vector3(0, BikeTrailerView.SADDLE, -0.2) if bike else Vector3.ZERO  # (the model faces +Z here)
 	_model.rotation.x = BikeTrailerView.LEAN if bike else 0.0
 
@@ -142,7 +145,7 @@ func _process(delta: float) -> void:
 	if world.levels.shown(drone) > _last_level:
 		_celebrate()
 	_model.visible = (drone.sheltered_in == null or not (drone.sheltered_in in _tent_shelters)) and drone.care != "carried"
-	_bars.refresh(drone, _model.visible and not _bare, get_viewport().get_camera_3d())
+	_bars.refresh(drone, _model.visible and not _bare, get_viewport().get_camera_3d(), world.levels.money_bar(drone), world.levels.share_of(drone))
 	_aura.visible = drone.aura and _model.visible and drone.care == ""
 	_lie_down(delta)
 	_play(_pick_animation())
@@ -248,9 +251,9 @@ func _caption() -> String:
 	elif drone.sheltered_in != null:
 		line = "warming up"
 	elif not wants.is_empty():
-		line = {"food": "hungry", "drink": "thirsty", "warmth": "cold", "repair": "wants to fix the stand", "rig": "off to buy a better rig", "haul": "making deliveries", "field": "working the land"}.get(wants[0], "")
+		line = {"food": "hungry", "drink": "thirsty", "warmth": "cold", "repair": "wants to fix the stand", "rig": "off to buy a better rig", "haul": "making deliveries", "field": "working the land", "read": "reading", "swap": "off to swap a book", "buy_book": "off to buy a book"}.get(wants[0], "")
 	var head := drone.shown_name()
-	if not _bare and (drone.kind != "person" or drone.growth.level > 1):
+	if not _bare and world.levels.shown(drone) > 0:
 		head += "  ·  Lv %d" % world.levels.shown(drone)
 	var job := world.profession_of(drone)  # (what they do, under their name)
 	if job != "":

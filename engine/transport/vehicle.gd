@@ -23,6 +23,7 @@ const SPECS := {
 	"train": {"length": 22.0, "width": 2.5, "top": 16.0, "accel": 0.9, "brake": 1.3, "radius": 30.0, "wraps": true, "uturn": 0.0},
 	"tram": {"length": 22.0, "width": 2.5, "top": 12.0, "accel": 1.1, "brake": 1.4, "radius": 14.0, "wraps": true, "uturn": 0.0},  # (it keeps to its street's curves)
 	"taxi": {"length": 4.6, "width": 1.9, "top": 14.0, "accel": 2.0, "brake": 3.0, "radius": 8.0, "wraps": false, "uturn": 9.0},  # (a car: Taxis)
+	"buggy": {"length": 2.6, "width": 1.3, "top": 5.0, "accel": 1.2, "brake": 2.0, "radius": 3.0, "wraps": false, "uturn": 5.0},  # (pedalled: Buggies)
 }
 
 var uid := ""  # see World.mint

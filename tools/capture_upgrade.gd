@@ -12,7 +12,7 @@ func _run() -> void:
 	for m in [bakery, lemonade]:
 		m.working = true
 		m.rank.level = 2
-		m.rank.paid = 2
+		m.rank.ordered_to = 2
 		m.refit()
 	_stand(lemonade.pos + lemonade.front * 7.0, lemonade.pos, 1.2)
 	await _shot("0_glowing", 60)

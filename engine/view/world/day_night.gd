@@ -1,6 +1,7 @@
-## VIEW. The sky and sun, driven by the model's clock: sunrise at 6am, sunset when night falls, a dim
-## blue moon after. The sky is painted (assets/shaders/sky.gdshader: soft washes, toon clouds, a sun with a halo, stars at night),
-## warm at dawn and dusk and clear blue at noon. Also switches the warm lit windows on at night.
+## VIEW. The sky and sun, driven by the model's clock: sunrise at 6am, sunset when night falls. The night is nearly black:
+## the street lamps (LampLights), the fires and the hero's flashlight show the way. The sky is painted
+## (assets/shaders/sky.gdshader: soft washes, toon clouds, a sun with a halo, stars at night), warm at dawn and dusk and clear
+## blue at noon. Also switches the warm lit windows on at night.
 class_name DayNight
 extends Node3D
 
@@ -8,13 +9,14 @@ const DAY_TOP := Color(0.42, 0.62, 0.86)
 const DAY_HORIZON := Color(0.82, 0.86, 0.9)
 const DUSK_HORIZON := Color(1.0, 0.7, 0.48)
 const DUSK_TOP := Color(0.55, 0.56, 0.86)
-const NIGHT_TOP := Color(0.02, 0.03, 0.09)
-const NIGHT_HORIZON := Color(0.07, 0.09, 0.18)
+const NIGHT_TOP := Color(0.005, 0.0075, 0.022)  # (the sky is also what lights the shadows)
+const NIGHT_HORIZON := Color(0.018, 0.022, 0.045)
 
 var sun: DirectionalLight3D
 var env: Environment
 var _sky_mat: ShaderMaterial
 var lit_windows: Node3D
+var _lamps: LampLights
 
 
 func _ready() -> void:
@@ -39,6 +41,8 @@ func _ready() -> void:
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
+	_lamps = LampLights.new()
+	add_child(_lamps)
 
 
 ## `frac` is Clock.fraction(): 0 at 6am, Clock.NIGHT_FROM at sunset.
@@ -49,7 +53,7 @@ func update(frac: float) -> void:
 	var daylight := clampf(sin(PI * day_t) * 2.5, 0.0, 1.0) if is_day else 0.0
 	var low := 1.0 - clampf(sin(PI * day_t) * 2.2, 0.0, 1.0)  # near the horizon
 	sun.rotation = Vector3(-(elevation if is_day else deg_to_rad(35.0)), deg_to_rad(-50.0 + day_t * 100.0), 0)
-	sun.light_energy = lerpf(0.1, 1.15, daylight)
+	sun.light_energy = lerpf(0.012, 1.15, daylight)  # (at night, the faintest moon)
 	sun.light_color = Color(0.7, 0.78, 1.0).lerp(Color(1.0, 0.95, 0.85).lerp(Color(1.0, 0.7, 0.45), low), daylight)
 	# dawn and dusk: a lavender top over a peach horizon; noon: clear blue washing out to pale at the horizon; night: deep blue
 	var lit := clampf(daylight * 2.4, 0.0, 1.0)  # twilight is already bright: the sky does not wait for full day to turn from night
@@ -66,10 +70,14 @@ func update(frac: float) -> void:
 	_sky_mat.set_shader_parameter("cloud_shade", Color(0.07, 0.08, 0.17).lerp(Color(0.66, 0.72, 0.86).lerp(Color(0.78, 0.6, 0.72), low * 0.7), clampf(daylight * 1.5, 0.0, 1.0)))
 	_sky_mat.set_shader_parameter("cloud_cover", (0.5 + 0.08 * sin(frac * 9.0)) * lerpf(0.55, 1.0, lit))  # fewer at night
 	_sky_mat.set_shader_parameter("drift", frac * 6.0)
-	env.ambient_light_energy = lerpf(0.22, 0.62, daylight)
+	env.ambient_light_energy = lerpf(0.05, 0.62, daylight)
+	if _lamps != null:
+		_lamps.set_lit(daylight < 0.35)
 	env.fog_light_color = horizon
 	if lit_windows:
 		lit_windows.visible = daylight < 0.35
 	if is_inside_tree():  # (and the street lamps: StreetThingsBuilder)
 		for n in get_tree().get_nodes_in_group("night_lights"):
 			n.visible = daylight < 0.35
+		for n in get_tree().get_nodes_in_group("day_lights"):  # (what shows only until then: a window's daylight)
+			n.visible = daylight >= 0.35

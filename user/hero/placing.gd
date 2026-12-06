@@ -3,6 +3,7 @@
 ##   a barrel fire   becomes a barrel fire there: anyone near it warms up (see Cold, Needs)
 ##   a tent          founds a tent city of its own at level 1, with a newcomer who keeps it (Lodging.found)
 ##   a camp kit      only in a park (World.parks): a homeless camp with its own fire, a newcomer keeping it (Camp.found)
+##   a solar panel   a socket by day for the hero's phone (SolarPanel, Phone)
 ## It goes only where someone could stand: on open ground (not in a wall or a stand: Navigation.blocked), no steeper than
 ## MAX_GRADE (World.landform), within REACH of the hero, and not on top of anything else that stands in the street.
 class_name Placing
@@ -11,7 +12,7 @@ extends RefCounted
 const REACH := 6.0
 const MAX_GRADE := 0.2  # the steepest ground (rise over run) anything is put down on: a tent pitched on a 20% bank, no more
 ## How much room each needs round its middle: the open ground it must have, and how far it must be from anything else.
-const ROOM := {"barrel_fire": 0.6, "tent": 1.3, "camp_kit": 3.0}  # (a camp: its stall, and its fire beside it)
+const ROOM := {"barrel_fire": 0.6, "tent": 1.3, "camp_kit": 3.0, "solar_panel": 1.3}  # (a camp: its stall, and its fire beside it)
 const GAP := 1.2  # metres of clear ground between it and the next thing
 
 var _w: World
@@ -63,6 +64,9 @@ func place(item: String, at: Vector2, front := Vector2(0, 1)) -> Dictionary:
 		_w.arrivals.append(f)
 		_w.zones.invalidate()
 		return {"ok": true, "text": "A barrel fire, lit: anyone near it warms up."}
+	if item == "solar_panel":
+		_w.arrivals.append(_w.add_panel(at, front, p.zone))
+		return {"ok": true, "text": "A solar panel: by day, its socket charges your phone (E)."}
 	if item == "camp_kit":
 		var camp := Camp.found(_w, at, front, p.zone)
 		return {"ok": true, "text": "A camp in the park: %s has come to keep it, by its fire. Runners will bring it scrap; it puts together old skateboards." % _w.drone(camp.owner).label}
@@ -75,7 +79,10 @@ func _distance(o: Object, at: Vector2) -> float:
 	if o is Machine and o.residence != null:
 		var home: Residence = o.residence
 		var last := home.bed_pos(o, maxi(0, home.tents - 1))
-		return Geometry2D.get_closest_point_to_segment(at, home.bed_pos(o, 0), last).distance_to(at)
+		var nearest := Geometry2D.get_closest_point_to_segment(at, home.bed_pos(o, 0), last).distance_to(at)
+		for p in home.pitches.values():  # (a ring's tents, wherever they stand)
+			nearest = minf(nearest, (p.at as Vector2).distance_to(at))
+		return nearest
 	return o.pos.distance_to(at)
 
 
@@ -85,12 +92,16 @@ func _size(o: Object) -> float:
 		return Residence.TENT_WIDTH * 0.6
 	if o is BarrelFire:
 		return 0.6
+	if o is SolarPanel:
+		return 1.0
 	return 1.5
 
 
 func _name(o: Object) -> String:
 	if o is BarrelFire:
 		return "barrel fire"
+	if o is SolarPanel:
+		return "solar panel"
 	if o is WasteBin:
 		return "fountain" if o.kind == "fountain" else "%s bin" % o.kind
 	return o.display_name().to_lower() if o.has_method("display_name") else "stand"

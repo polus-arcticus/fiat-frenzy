@@ -36,8 +36,11 @@ var gear := Inventory.new()  # what they have on and ride: the hero's loadout (s
 ## (Needs.DAY_COOLING, NIGHT_COOLING). The hero's is much shorter (Cold).
 var cold_spans := Vector2.ZERO
 var bars := Drone.full_bars()
-var rep := 0.0         # how much this one thinks of the player
-var growth := Growth.new()  # the money the player has given them, and the level that adds up to
+var education := 0     # the points their reading has earned (Shelf)
+var pleased := false   # a passer-by who has gone by a prettified street and carries more for it (Areas, Passersby)
+var book := ""         # the one book they have with them, read or not (an item: Shelf)
+var books_read: Array = []  # the titles they have read, each once
+var reading := 0.0     # seconds into the one they are on
 
 var zone := "district"  # which patch of the map it belongs to (see World.build_zone); only that zone ticks it, once zones are fenced
 var pos := Vector2.ZERO

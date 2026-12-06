@@ -293,6 +293,38 @@ func test_a_runner_carts_one_business_s_goods_to_another() -> void:
 	Fixtures.remove_snack_bar()
 
 
+func test_a_load_nobody_will_take_does_not_stop_the_runner() -> void:
+	var s := Fixtures.runner_world()  # (a bakery short of leftovers, their bin beside the runner)
+	var w: World = s[0]
+	var bakery: Machine = s[3]
+	var runner: Drone = s[4]
+	runner.runner.cart.add("scrap", 5)  # (no business here takes scrap)
+	var job := w.logistics.hauling.haul_job(runner)
+	check(job.get("item") == "leftovers" and job.dest == bakery, "they fetch the next thing wanted (%s)" % job.get("item", "nothing"))
+	check(job.get("qty", 0) <= int(runner.runner.rig().load) - 5 and runner.runner.cart.count("scrap") == 5, "in the room left over, the load still aboard")
+	var full := int(runner.runner.rig().load) - Hauling.MIN_LOAD + 1
+	runner.runner.cart.add("scrap", full - 5)
+	job = w.logistics.hauling.haul_job(runner)
+	check(runner.runner.cart.count("scrap") == 0 and job.get("item") == "leftovers", "with no room for a load, it is tipped out")
+	runner.runner.cart.add("scrap", full)
+	runner.runner.bought["scrap"] = {"dest": "elsewhere#0", "each": 1.0}
+	check(w.logistics.hauling.haul_job(runner).is_empty() and runner.runner.cart.count("scrap") == full, "but never what a shop has paid for")
+
+
+func test_the_fund_s_own_line_takes_scrap_for_the_fee_alone() -> void:
+	var w := World.new()
+	var attendant := w.add_bottle_depot(Vector2.ZERO, Vector2(0, 1), 0.1)
+	var line := w.machine_of(attendant)
+	Fixtures.raise(line)
+	line.input.counts["scrap"] = 0
+	var fee := Hauling.fee_for(Catalog.base_price("scrap"), 1)
+	check(w.logistics.hauling.affordable(attendant, "scrap") == int(0.1 / fee), "ten cents pays the fee on %d: the price goes back into the same pocket" % int(0.1 / fee))
+	var runner := w.add_runner(Vector2(5, 0), 0.0)
+	runner.runner.cart.add("scrap", 3)
+	w.logistics.hauling.complete(runner, {"for": "haul", "stage": "drop", "target": line, "item": "scrap", "qty": 3})
+	check(line.input.count("scrap") == 3 and is_equal_approx(runner.wallet, 3.0 * fee) and is_equal_approx(attendant.wallet, 0.1 - 3.0 * fee) and Fixtures.accounted(w), "delivered: only the fee leaves the fund ($%.2f left)" % attendant.wallet)
+
+
 # ---------------------------------------------------------------- vocation
 
 

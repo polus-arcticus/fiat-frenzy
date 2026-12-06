@@ -8,7 +8,7 @@
 ##   how    to the nearest recycling bin with MIN_PICK bottles in it, up to CARRY by hand (the cart's whole load), then to the
 ##          zone's depot; anyone already holding bottles takes them in, whatever their wallet
 class_name Collecting
-extends RefCounted
+extends Errand
 
 ## A resident with less than this goes collecting (a few days' food and drink, about $7 a day): the deposit is for who is short,
 ## not the town's savings.
@@ -17,11 +17,16 @@ const CARRY := 20    # bottles one carries by hand, a bag's worth (a runner's ta
 const MIN_PICK := 2  # a bin with fewer isn't worth the walk ($2: at 4 a broke medic lost every race to the trickle)
 const ITEM := "recyclables"
 
-var _w: World
+func id() -> String:
+	return "collect"
 
 
-func _init(world: World) -> void:
-	_w = world
+func queued() -> bool:  # (at the counter, where there is one: Errand.lines_up)
+	return true
+
+
+func still_valid(_d: Drone, job_: Dictionary) -> bool:
+	return job_.target.offers(job_.item) if job_.stage == "pickup" else _w.bottle_depots.has(job_.target)
 
 
 ## Should `d` go collecting (or take in what they hold)? Needs.demands asks.

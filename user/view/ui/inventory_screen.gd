@@ -16,6 +16,7 @@ signal buy_requested(machine: Machine, item: String)
 signal make_requested(machine: Machine, item: String)  # switch a shop that can make more than one thing over
 signal use_requested(item: String)      # right-click in the bag: what that does is the item's to say (ItemDef.use)
 signal unequip_requested(item: String)  # right-click in the loadout: back into the bag
+signal craft_requested(item: String)    # a recipe's button: put the parts together (Crafting)
 signal add_tent_requested(city: Machine, role: String)
 signal warm_requested(city: Machine)
 signal opened
@@ -33,6 +34,7 @@ var _left_bars := {}
 var _wallet: Label
 var _bag: GridContainer
 var _loadout: GridContainer
+var _craft: VBoxContainer  # what the bag's contents can be put together into (Crafting)
 var _title: Label
 var _status: Label
 var _sale: GridContainer
@@ -90,6 +92,9 @@ func _build_left() -> PanelContainer:
 	_bag = _grid(v, BAG_COLUMNS)
 	var hint := Ui.label(v, "Right-click to eat, drink, equip or put down; right-click the loadout to take off.", 14)
 	hint.modulate.a = 0.7
+	_craft = VBoxContainer.new()
+	_craft.add_theme_constant_override("separation", 4)
+	v.add_child(_craft)
 	return panel
 
 
@@ -175,7 +180,7 @@ func refresh(message := "") -> void:
 
 func _refresh_player() -> void:
 	var p := world.player
-	_wallet.text = "cash  $%.2f   (stakes paid you $%.2f)" % [world.ledger.player_cash, world.ledger.stake_income]
+	_wallet.text = "cash  %s   (stakes paid you %s)" % [Wealth.text(world.ledger.player_cash), Wealth.text(world.ledger.stake_income)]
 	for k in _left_bars:
 		Ui.show_need(_left_bars[k], p.bars[k])
 	Ui.clear(_loadout)
@@ -188,6 +193,7 @@ func _refresh_player() -> void:
 			_loadout.add_child(slot)
 		else:
 			_loadout.add_child(SlotView.new().setup("", 0, "", "an empty slot: a bike, a board or clothes go here"))
+	_refresh_craft()
 	Ui.clear(_bag)
 	var stacks := Stacks.layout(p.carry)
 	for i in Commerce.CARRY_SLOTS:
@@ -195,11 +201,37 @@ func _refresh_player() -> void:
 			var item: String = stacks[i].item
 			var use: String = Catalog.item(item).use()
 			var hint: String = {"equip": "Right-click to equip", "consume": "Right-click to eat or drink", "place": "Right-click to put it down in the street"}.get(use, "can't be used")
+			if Shelf.is_book(item):
+				hint = "%s: give it to someone (Q), or leave it in a street's box" % Shelf.shown(item)
 			var slot := SlotView.new().setup(item, stacks[i].count, "", hint, "good" if use != "" else "")
 			slot.right_clicked.connect(func(): use_requested.emit(item))
 			_bag.add_child(slot)
 		else:
 			_bag.add_child(SlotView.new().setup("", 0))
+
+
+# A row to a recipe: its parts (have / need), then what they make, and a button.
+func _refresh_craft() -> void:
+	Ui.clear(_craft)
+	Ui.label(_craft, "Craft", 18)
+	for item in Crafting.RECIPES:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		_craft.add_child(row)
+		for part in Crafting.RECIPES[item]:
+			row.add_child(ItemIcon.new(part, 34.0))
+			var have := world.player.carry.count(part)
+			var need: int = Crafting.RECIPES[item][part]
+			var n := Ui.label(row, "%d/%d" % [have, need], 15)
+			n.modulate = Color.WHITE if have >= need else Color(0.85, 0.35, 0.3)
+		Ui.label(row, "→", 20)
+		row.add_child(ItemIcon.new(item, 40.0))
+		var make := Button.new()
+		make.text = "Make"
+		make.tooltip_text = "A %s: %s." % [item.replace("_", " "), world.crafting.parts_text(item)]
+		make.disabled = not world.crafting.can_craft(item)
+		make.pressed.connect(func(): craft_requested.emit(item))
+		row.add_child(make)
 
 
 func _refresh_machine() -> void:
@@ -208,8 +240,8 @@ func _refresh_machine() -> void:
 	var m := machine
 	var owner_d := world.drone(m.owner)
 	_title.text = m.display_name()
-	var more := "the most you can at this level" if m.investable() <= 0.0 else "$%.0f more can be invested" % m.investable()
-	var stake := "Level %d, worth $%.0f. You own %d%% (%s)." % [m.level, m.value(), Equity.percent(m.equity.share(world.ledger.local)), more]
+	var more := "the most you can at this level" if m.investable() <= 0.0 else "%s more can be invested" % Wealth.text(m.investable())
+	var stake := "Level %d, worth %s. You own %d%% (%s)." % [m.level, Wealth.text(m.value()), Equity.percent(m.equity.share(world.ledger.local)), more]
 	if not m.working:
 		_status.text = "Wrecked. %s needs $%d to repair it, and nothing is for sale." % [owner_d.label, int(m.repair_needs())]
 	elif m.shelter != null:
@@ -260,6 +292,8 @@ func _refresh_machine() -> void:
 			text = "compost (%s): room for %d. Not needed, but every %d of it makes one more %s. Runners bring it when a bin has plenty." % [raw, cap - have, extra, m.item]
 		if ordered.has(raw):
 			text += " Level %d waits on %d of it." % [m.level + 1, int(ordered[raw])]
+		elif m.ordering(raw):
+			text += " Level %d takes it for scrap: each counts as %d." % [m.level + 1, MachineDef.SCRAP_WORTH]
 		var note := Ui.label(row, text, 14)
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		note.custom_minimum_size.x = 250

@@ -51,20 +51,13 @@ func test_more_come_at_rush_hour_and_never_too_many() -> void:
 		w.tick(1.0)
 		most = maxi(most, w.visitors.size())
 	check(most > 8 and most <= Passersby.MOST, "a day of them: at most %d about at once" % most)
-	var levels := {}
+	var low := INF
+	var high := 0.0
 	for i in 200:
 		var d := w.passersby.arrive("atom", FROM, TO)
-		levels[d.growth.level] = true
-		check_level(d)
-	check(levels.size() >= 3 and _wrong == 0, "they are of different levels, each with the cash that goes with theirs (%s)" % [levels.keys()])
-
-
-var _wrong := 0
-
-
-func check_level(d: Drone) -> void:
-	if absf(d.wallet - (Passersby.CASH + Passersby.CASH_A_LEVEL * d.growth.level)) > Passersby.CASH_GIVE + 0.13:
-		_wrong += 1
+		low = minf(low, d.wallet)
+		high = maxf(high, d.wallet)
+	check(low >= Passersby.CASH + Passersby.CASH_A_LEVEL - Passersby.CASH_GIVE - 0.13 and high > low + 5.0, "they carry different amounts of cash ($%.2f to $%.2f)" % [low, high])
 
 
 func test_they_are_not_counted_as_the_towns() -> void:

@@ -10,21 +10,15 @@ signal opened
 signal closed
 
 const INK := Look.INK
-const PAPER := Color(0.93, 0.9, 0.8)
-const BUILDING := Color(0.74, 0.69, 0.6)
-const WATER := Color(0.62, 0.76, 0.84)
-const FARMS := {"grain": Color(0.90, 0.80, 0.50), "cotton": Color(0.77, 0.69, 0.60), "fruit": Color(0.80, 0.55, 0.52), "allotment": Color(0.70, 0.78, 0.55),
-	"glasshouse": Color(0.78, 0.86, 0.88)}
+const PAPER := MapPicture.PAPER
 ## The colour a marked place (TileLanding.landmarks) gets, by its kind.
 const MARKS := {"market": Color(0.9, 0.7, 0.25), "tents": Color(0.45, 0.35, 0.6), "aid": Color(0.9, 0.25, 0.25), "bins": Color(0.35, 0.7, 0.4),
 	"stall": Color(0.45, 0.6, 0.35), "farm": Color(0.7, 0.55, 0.2), "stop": Color(0.25, 0.45, 0.75), "bike_shop": Color(0.3, 0.5, 0.85),
-	"skate_shop": Color(0.9, 0.5, 0.2), "taxi": Color(1.0, 0.8, 0.15)}
+	"skate_shop": Color(0.9, 0.5, 0.2), "taxi": Color(1.0, 0.8, 0.15), "bank": Color(0.2, 0.45, 0.35)}
 const MIN_SCALE := 0.12  # pixels per metre
 const MAX_SCALE := 5.0
 const START_SCALE := 1.6
 const WINDS: Array[String] = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
-const ROAD_COLORS := {"primary": Color(0.96, 0.78, 0.45), "secondary": Color(0.97, 0.86, 0.58), "tertiary": Color(0.98, 0.92, 0.72), "pedestrian": Color(0.84, 0.88, 0.76)}
-const ROAD_DEFAULT := Color(0.98, 0.96, 0.9)
 
 var world: World
 var player: PlayerController
@@ -33,11 +27,7 @@ var landmarks: Array = []  # TileLanding.landmarks
 var title := ""  # what the place is called (TileLanding.title)
 
 var _district: Dictionary
-var _roads: ArrayMesh
-var _buildings: ArrayMesh
-var _water: ArrayMesh
-var _farms: ArrayMesh
-var _names: Array = []  # [{text, pos, major}]
+var _picture: MapPicture
 var _root: Control
 var _scale := START_SCALE
 var _center := Vector2.ZERO
@@ -71,7 +61,8 @@ func _ready() -> void:
 func open() -> void:
 	if visible:
 		return
-	_build_meshes()
+	if _picture == null:
+		_picture = MapPicture.new(_district)
 	_center = player.ground_pos()
 	_follow = true
 	_scale = START_SCALE
@@ -155,89 +146,9 @@ func _zoom(factor: float, at: Vector2) -> void:
 
 # ---------------------------------------------------------------- drawing
 
-func _build_meshes() -> void:
-	if _roads != null:
-		return
-	var rv := PackedVector3Array()
-	var rc := PackedColorArray()
-	for r in _district.roads:
-		var pts := PackedVector2Array()
-		for k in range(0, r.pts.size(), 2):
-			pts.append(Vector2(r.pts[k], r.pts[k + 1]))
-		var col: Color = ROAD_COLORS.get(String(r["class"]), ROAD_DEFAULT)
-		var half := clampf(float(r.w), 3.0, 12.0) * 0.5
-		for k in pts.size() - 1:
-			var a := pts[k]
-			var b := pts[k + 1]
-			if a.distance_to(b) < 0.1:
-				continue
-			var n := (b - a).normalized().orthogonal() * half
-			for v in [a + n, a - n, b - n, a + n, b - n, b + n]:
-				rv.append(Vector3(v.x, v.y, 0))
-				rc.append(col)
-		var name := String(r.name)
-		if name != "" and pts.size() >= 2:
-			_names.append({"text": name, "pos": pts[pts.size() / 2], "major": String(r["class"]) in ["primary", "secondary", "tertiary"], "n": pts.size()})
-	_roads = _mesh(rv, rc)
-	var wv := PackedVector3Array()  # the water (OsmWater), under the streets: the bridges cross it
-	var wc := PackedColorArray()
-	for poly in _district.get("water", {}).get("pieces", []):
-		for i in Geometry2D.triangulate_polygon(poly):
-			wv.append(Vector3(poly[i].x, poly[i].y, 0))
-			wc.append(WATER)
-	_water = _mesh(wv, wc)
-	var fv := PackedVector3Array()  # the farm land (OsmFarms), under everything built
-	var fc := PackedColorArray()
-	for farm in _district.get("farms", []):
-		var field: PackedVector2Array = farm.poly
-		var col: Color = FARMS[farm.crop if farm.kind == "field" else farm.kind]
-		for i in Geometry2D.triangulate_polygon(field):
-			fv.append(Vector3(field[i].x, field[i].y, 0))
-			fc.append(col)
-	_farms = _mesh(fv, fc)
-	var bv := PackedVector3Array()
-	var bc := PackedColorArray()
-	for b in _district.buildings:
-		var pts := PackedVector2Array()
-		for k in range(0, b.poly.size(), 2):
-			pts.append(Vector2(b.poly[k], b.poly[k + 1]))
-		var tris := Geometry2D.triangulate_polygon(pts)
-		var shade := 1.0 - float(absi(int(b.id)) % 7) * 0.012
-		var col := BUILDING * shade
-		col.a = 1.0
-		for i in tris:
-			bv.append(Vector3(pts[i].x, pts[i].y, 0))
-			bc.append(col)
-	_buildings = _mesh(bv, bc)
-	# one label per street: its longest way (the others repeat it)
-	var best := {}
-	for n in _names:
-		if not best.has(n.text) or n.n > best[n.text].n:
-			best[n.text] = n
-	_names = best.values()
-
-
-func _mesh(verts: PackedVector3Array, colors: PackedColorArray) -> ArrayMesh:
-	var m := ArrayMesh.new()
-	if verts.is_empty():
-		return m
-	var arr := []
-	arr.resize(Mesh.ARRAY_MAX)
-	arr[Mesh.ARRAY_VERTEX] = verts
-	arr[Mesh.ARRAY_COLOR] = colors
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	return m
-
-
 func _draw_map() -> void:
 	var size := _root.size
-	_root.draw_rect(Rect2(Vector2.ZERO, size), PAPER)
-	_root.draw_set_transform(size * 0.5 - _center * _scale, 0.0, Vector2(_scale, _scale))
-	_root.draw_mesh(_farms, null)
-	_root.draw_mesh(_water, null)
-	_root.draw_mesh(_roads, null)
-	_root.draw_mesh(_buildings, null)
-	_root.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	_picture.draw(_root, size, _center, _scale)
 	_draw_street_names(size)
 	for m in landmarks:
 		_draw_landmark(m)
@@ -249,7 +160,7 @@ func _draw_map() -> void:
 
 func _draw_street_names(size: Vector2) -> void:
 	var rect := Rect2(Vector2.ZERO, size).grow(-30)
-	for n in _names:
+	for n in _picture.names:
 		if not (n.major and _scale > 0.3) and _scale < 1.0:
 			continue
 		var at := to_screen(n.pos)

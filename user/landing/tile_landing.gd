@@ -24,6 +24,8 @@ const STOPS_ONE := 60.0     # stops of one name this near each other are marked 
 ## Where the hero sets foot beside a tile's camp: so far along its street from its middle, and out from the kerb.
 const SPAWN_ALONG := 1.5
 const SPAWN_OFF := 2.2
+const RING_SPAWN := 2.5   # and in a ring, so far from the fire toward its way in
+const TREE_CROWN := 2.0   # how far past a ring's clear ground a tree must stand, for its crown
 
 var key := ""        # the first tile, "16/x/y"
 var lat := 0.0       # where the player chose to land on it
@@ -40,6 +42,7 @@ var start_yaw := 0.0
 ## `spawn` are those of its camp ({} and unused for a tile with none).
 var places: Array = []
 var _kerbs: Kerbs
+var _outlets := {}  # tile key -> the positions of its sockets (StreetThings), worked out when first asked
 
 
 ## `district` is the tile's map (OsmImport.tile of the tile that holds lat, lon); `land` the shape of its land (none: flat, as
@@ -67,19 +70,38 @@ func _first() -> void:
 func add(tile_key: String, map: Dictionary, at_lat: float, at_lon: float, land: Landform = null, pending := false) -> Dictionary:
 	var shape: Landform = land if land != null else Landform.new()
 	var camp := _site(map, tile_key, shape, TileKey.local(at_lat, at_lon, TileKey.region_of(tile_key)))
+	if camp.has("plaza"):
+		_fell(map, camp.point)
 	var place := {"key": tile_key, "lat": at_lat, "lon": at_lon, "district": map, "landform": shape, "site": camp,
 		"market": Vector2.ZERO, "spawn": Vector2.ZERO, "pending": pending}
 	if not camp.is_empty():
-		place.market = StreetFrame.spot(camp, 0.0, "kerb", 0.6)
-		place.spawn = StreetFrame.spot(camp, SPAWN_ALONG, "kerb", SPAWN_OFF)
+		if camp.has("plaza"):  # (inside the ring, between its way in and the fire, looking across)
+			place.market = camp.point
+			place.spawn = (camp.point as Vector2) + (camp.out as Vector2) * RING_SPAWN
+		else:
+			place.market = StreetFrame.spot(camp, 0.0, "kerb", 0.6)
+			place.spawn = StreetFrame.spot(camp, SPAWN_ALONG, "kerb", SPAWN_OFF)
 	places.append(place)
 	_kerbs = null  # (the world's are longer now)
 	return place
 
 
-# Where a tile's camp stands: the street nearest the point chosen that has room for it.
+# No trees where a ring is pitched round `middle` (OsmDressing scattered them over the park before anyone came).
+func _fell(map: Dictionary, middle: Vector2) -> void:
+	var green: Dictionary = map.get("green", {})
+	if not green.has("trees"):
+		return
+	var standing := PackedVector2Array()
+	for tree in green.trees:
+		if tree.distance_to(middle) > SiteFinder.PLAZA_CLEAR + TREE_CROWN:
+			standing.append(tree)
+	green["trees"] = standing
+
+
+# Where a tile's camp stands: a plaza with room for a ring near the point chosen, or else the street nearest it with room.
 func _site(map: Dictionary, tile_key: String, shape: Landform, chosen: Vector2) -> Dictionary:
-	return SiteFinder.pick(map, tile_key, Atom.LAYOUT, shape, chosen)
+	var plaza := SiteFinder.plaza(map, tile_key, Atom.RING, shape, chosen)
+	return plaza if not plaza.is_empty() else SiteFinder.pick(map, tile_key, Atom.LAYOUT, shape, chosen, Atom.MARKET)
 
 
 ## `add` a tile from the cache (`dir`: TileSource). False if its map isn't there, it is in another region (TileKey) than the
@@ -170,7 +192,37 @@ func build() -> World:
 	_run_lines(w)
 	_start()
 	_quests(w)
+	w.phone.mains = outlets_near
+	_banks(w)
 	return w
+
+
+# The ways up to an upgrade room: each tile's banks (BankBranches), and the one room they lead to.
+func _banks(w: World) -> void:
+	var doors: Array = []
+	var bounds := TileKey.rect(places[0].key)
+	for place in places:
+		bounds = bounds.merge(TileKey.rect(place.key))
+		if _has_branch(place):
+			doors.append_array(BankBranches.of(place.district, place.key))
+	w.banks.build(doors, bounds)
+
+
+# Do this tile's banks have a way up? (The story's own tiles have the ECB's instead.)
+func _has_branch(_place: Dictionary) -> bool:
+	return true
+
+
+## The map's power sockets in the tile `at` is in (Phone): on its lamps and gas stations, as they are drawn (TileBake).
+func outlets_near(at: Vector2) -> Array:
+	for place in places:
+		if not TileKey.rect(place.key).has_point(at):
+			continue
+		if not _outlets.has(place.key):
+			var things: Array = StreetThings.of(place.district, place.get("kerbs"), place.key).things
+			_outlets[place.key] = things.filter(func(t): return t.kind == "outlet").map(func(t): return t.at)
+		return _outlets[place.key]
+	return []
 
 
 # What the world's quests are: the way up for the town of the tile last landed on.
@@ -194,7 +246,7 @@ func settle(w: World) -> bool:
 		if not place.pending:
 			continue
 		var before := {}
-		for list in [w.drones, w.machines, w.bins, w.fires]:
+		for list in [w.drones, w.machines, w.bins, w.fires, w.boxes]:
 			for o in list:
 				before[o] = true
 		w.zones.add_tile(place.key)  # (the save knew nothing of it)
@@ -202,7 +254,7 @@ func settle(w: World) -> bool:
 		w.seeding = true  # (named by the tile, as at a new game: "16/x/y#0", ...)
 		_seed(w, place)
 		w.seeding = was
-		for list in [w.drones, w.machines, w.bins, w.fires]:
+		for list in [w.drones, w.machines, w.bins, w.fires, w.boxes]:
 			for o in list:
 				if not before.has(o) and not w.arrivals.has(o):
 					w.arrivals.append(o)
@@ -222,7 +274,7 @@ func _ground(w: World, place: Dictionary) -> void:
 	for r in map.roads:
 		w.roads.add_polyline(MapSites.pts(r.pts), STREET_POINTS)  # (a street on two tiles' maps shares its points: one network)
 	w.zones.add_tile(place.key)
-	walls_and_parks(w, map, func(outline: PackedVector2Array): w.nav.add_static(place.key, outline), openings())
+	walls_and_parks(w, map, func(outline: PackedVector2Array): w.nav.add_static(place.key, outline), openings(), outlines)
 	w.farms.append_array(map.get("farms", []))
 	_crowd(w, place)
 
@@ -230,10 +282,11 @@ func _ground(w: World, place: Dictionary) -> void:
 ## What `map` gives `w` that walkers and the cold read: every outline nobody walks through (its buildings, but for the `hollow`
 ## ones, then its water: over a river by the bridges, which are streets cut out of it) goes to `wall`, and its parks (cold for
 ## the hero, and where a camp may go) to the world.
-static func walls_and_parks(w: World, map: Dictionary, wall: Callable, hollow := {}) -> void:
+static func walls_and_parks(w: World, map: Dictionary, wall: Callable, hollow := {}, outlines_of := Callable()) -> void:
 	for b in map.buildings:
 		if hollow.is_empty() or not hollow.has(int(b.id)):
-			wall.call(MapSites.pts(b.poly))
+			for outline in (outlines_of.call(b) if outlines_of.is_valid() else [MapSites.pts(b.poly)]):
+				wall.call(outline)
 	for piece in map.get("water", {}).get("pieces", []):
 		wall.call(piece)
 	for area in map.get("green", {}).get("areas", []):
@@ -262,7 +315,10 @@ func _around(w: World, city: Machine) -> Array:
 	for i in range(int(Catalog.machine("tent").ladder.stat(Catalog.machine("tent").ladder.top(), "cap", 0)) + 1):
 		taken.append(city.residence.bed_pos(city, i))
 	for role in city.residence.slots:  # (and where its workers will set up: Workers)
-		taken.append(city.residence.slots[role].at)
+		var slot: Dictionary = city.residence.slots[role]
+		for key in ["at", "tent", "pile"]:  # (a ring's places have a tent behind, and a camp's a pile)
+			if slot.has(key):
+				taken.append(slot[key])
 	return taken
 
 
@@ -287,11 +343,26 @@ func _litter(w: World, place: Dictionary, taken: Array) -> void:
 		made[f.kind].append(b)
 	for kind in made:
 		WasteBin.litter(made[kind])
+	_book_boxes(w, place, taken + found.map(func(f): return f.at))
+
+
+# The tile's book boxes: one beside a street in each square of BookBox.EVERY, clear of `taken`, the same every time. (Their
+# uids are their own, so the tile's other things are named as they were before there were any.)
+func _book_boxes(w: World, place: Dictionary, taken: Array) -> void:
+	var kinds := {"books": {"point": "", "together": false, "every": BookBox.EVERY}}
+	var spots := MapLitter.of(place.district, place.key, kinds, taken)
+	for i in spots.size():
+		var dice := RandomNumberGenerator.new()
+		dice.seed = hash("%s#box%d" % [place.key, i])
+		var held: Array = []
+		for k in dice.randi_range(BookBox.START.x, BookBox.START.y):
+			held.append(Shelf.id(dice.randi_range(0, Shelf.size() - 1)))
+		w.add_book_box(spots[i].at, spots[i].front, held, "%s#box%d" % [place.key, i])
 
 
 # The yaw that faces a tile's tent keeper from where the hero lands.
 func _facing_camp(place: Dictionary) -> float:
-	var to: Vector2 = StreetFrame.place(place.site, Atom.LAYOUT.tent) - (place.spawn as Vector2)
+	var to: Vector2 = Atom.spot(place.site, "tent").at - (place.spawn as Vector2)
 	return atan2(-to.x, -to.y)
 
 
@@ -345,9 +416,14 @@ func _walls_across(w: World, place: Dictionary) -> void:
 	for other in places:
 		if other.key in round:
 			for b in other.district.buildings:
-				var poly := MapSites.pts(b.poly)
-				if reach.has_point(poly[0]) and not hollow.has(int(b.id)):
-					w.nav.add_static(place.key, poly)
+				if reach.has_point(MapSites.pts(b.poly)[0]) and not hollow.has(int(b.id)):
+					for outline in outlines(b):
+						w.nav.add_static(place.key, outline)
+
+
+## What nobody walks through of `building`: its outline.
+func outlines(building: Dictionary) -> Array:
+	return [MapSites.pts(building.poly)]
 
 
 ## The whole world's map as one district, for the map screen: every tile's buildings, streets, water, greens and farms.
@@ -407,6 +483,8 @@ func landmarks(w: World) -> Array:
 				if not stops.any(func(m): return m.label == called and (m.pos as Vector2).distance_to(s.at) < STOPS_ONE):
 					stops.append({"pos": s.at, "label": called, "kind": "stop"})
 	marks.append_array(stops)
+	for door in w.banks.doors:
+		marks.append({"pos": door.at, "label": "bank" if door.name == "bank" else "bank offices", "kind": "bank"})
 	return marks
 
 

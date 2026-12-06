@@ -1,15 +1,17 @@
-## VIEW. A soft gold glow round someone who needs the player's help (see Attention): a tall translucent column of
-## light around them that breathes slowly, so it can be seen from down the street without hiding the person inside it.
+## VIEW. A soft glow round someone: gold for one who needs the player's help (see Attention), silver for one whose business
+## is waiting on materials (OrderSign). A tall translucent column of light around them that breathes slowly, so it can be
+## seen from down the street without hiding the person inside it.
 class_name AuraView
 extends MeshInstance3D
 
 const GOLD := Color(1.0, 0.8, 0.25)
+const SILVER := Color(0.82, 0.87, 0.95)  # (a business waiting on its level's materials: OrderSign)
 
 var _mat: StandardMaterial3D
 var _t := randf() * TAU
 
 
-func _init() -> void:
+func _init(color := GOLD) -> void:
 	name = "Aura"
 	var cyl := CylinderMesh.new()
 	cyl.top_radius = 0.7
@@ -21,7 +23,7 @@ func _init() -> void:
 	_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_mat.albedo_color = Color(GOLD.r, GOLD.g, GOLD.b, 0.2)
+	_mat.albedo_color = Color(color, 0.2)
 	material_override = _mat
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	visible = false

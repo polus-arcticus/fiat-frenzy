@@ -37,7 +37,7 @@ func _run() -> void:
 	_player_view()
 	for d in w.drones:
 		if d.kind == "vendor":
-			game.gun.apply(d, 70.0)
+			game.gun.apply(d, 70.0, false)
 	game.sim.speed = 8.0
 	await _frames(500)
 	game.player.teleport(Vector3(down.x, 0.1, down.y))

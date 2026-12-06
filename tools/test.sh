@@ -21,8 +21,9 @@ export XDG_DATA_HOME="$out/data"
 
 run() {  # name script [args...]
   local name="$1" script="$2"; shift 2
-  # (a script that does not compile leaves Godot waiting instead of quitting: the timeout is what ends that, so it is short)
-  timeout 120 "$GODOT" --headless --fixed-fps 60 --path . --script "$script" ${1:+-- "$@"} >"$out/$name.txt" 2>&1
+  # (a script that does not compile leaves Godot waiting instead of quitting: the timeout is what ends that, so it is short;
+  # but a shard that draws all the long town simulations takes about two minutes)
+  timeout 240 "$GODOT" --headless --fixed-fps 60 --path . --script "$script" ${1:+-- "$@"} >"$out/$name.txt" 2>&1
   echo $? >"$out/$name.code"
 }
 

@@ -17,7 +17,7 @@ func _run() -> void:
 	var camp: Machine = w.machine_of(game.scenario.cast.camp)
 	camp.working = true  # (it starts wrecked)
 	camp.rank.level = 2  # (as if it had paid and had its scrap: test_levels)
-	camp.rank.paid = 2
+	camp.rank.ordered_to = 2
 	camp.refit()
 	camp.make("old_bike")
 	camp.input.add("scrap", camp.recipe.scrap)

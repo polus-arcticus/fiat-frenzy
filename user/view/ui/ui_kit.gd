@@ -6,7 +6,8 @@ extends RefCounted
 const INK := Look.INK
 const PAPER := Color(0.97, 0.94, 0.86, 0.92)  # (the HUD's; a screen's is `paper(its alpha)`)
 const STACK_COLOR := Color(0.62, 0.07, 0.09)  # the strip over a bar of several levels
-const BAR_COLORS :={"cash": Color(0.32, 0.74, 0.36), "level": Color(0.32, 0.74, 0.36), "hunger": Color(0.85, 0.55, 0.25), "thirst": Color(0.3, 0.6, 0.85), "warmth": Color(0.9, 0.35, 0.25), "rep": Color(0.45, 0.7, 0.4)}
+const BAR_COLORS :={"yours": Color(0.93, 0.76, 0.24), "hunger": Color(0.85, 0.55, 0.25), "thirst": Color(0.3, 0.6, 0.85), "warmth": Color(0.9, 0.35, 0.25),
+	"phone": Color(0.98, 0.8, 0.12)}
 
 
 static func paper(alpha := 1.0) -> Color:
@@ -94,8 +95,8 @@ static func label(parent: Node, text: String, size: int) -> Label:
 	return l
 
 
-## A two-layer row: its name and a LevelBar (how many notches, and how far through this one). The "level" row, and money.
-static func level_row(parent: Node, title := "level") -> LevelBar:
+## A two-layer row: its name and a LevelBar (how many notches, and how far through this one): money, and a need that stacks.
+static func level_row(parent: Node, title: String) -> LevelBar:
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(row)
@@ -147,16 +148,11 @@ static func show_need(b: Control, value: float) -> void:
 		(b as ProgressBar).value = value * 100.0
 
 
-## A row of bars by name: "level" and "money" get the two-layer bar, the rest as `need_bar`. Returns {name: bar}.
+## A row of bars by name: "money" gets the two-layer bar, the rest as `need_bar`. Returns {name: bar}.
 static func bars(parent: Node, names: Array) -> Dictionary:
 	var out := {}
 	for k in names:
-		if k == "money":
-			var m := level_row(parent, "money")
-			m.steps = Wealth.MAX_TIER
-			out[k] = m
-		else:
-			out[k] = level_row(parent) if k == "level" else need_bar(parent, k)
+		out[k] = level_row(parent, k) if k == "money" else need_bar(parent, k)
 	return out
 
 

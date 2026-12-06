@@ -7,7 +7,6 @@ func _city() -> Array:
 	var w := World.new()
 	var keeper := w.add_vendor("tent", Vector2.ZERO, 0.0, true, true)
 	var city := w.machine_of(keeper)
-	w.add_vendor("electronics_bench", Vector2(60, 0), 20.0)  # (every level 2 asks for a battery: someone near makes them)
 	w.add_player(city.pos + Vector2(0, 2))
 	return [w, city, keeper]
 
@@ -58,7 +57,6 @@ func test_the_next_level_waits_on_scrap_over_the_wares_own() -> void:
 	w.levels.step(1.0)
 	var hostel: int = city.materials_wanted().get("scrap", 0)
 	city.input.counts["scrap"] = hostel
-	city.input.counts["battery"] = 1
 	w.levels.step(1.0)
 	check(hostel == 320 and city.level == 1, "320 scrap isn't enough while the wares' stock is short")
 	city.input.counts["scrap"] = city.input.caps["scrap"]

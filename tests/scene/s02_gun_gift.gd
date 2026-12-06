@@ -17,17 +17,15 @@ func run() -> void:
 	check(w.machine_of(seller).working,"and with the money he repairs his stand")
 	var baker: Drone = game.scenario.cast.bakery
 	game.gun.apply(baker, 60.0)
-	for i in 40:
+	for i in 80:  # (he may have the ring to cross)
 		w.tick(0.5)
 	check(w.machine_of(baker).working, "the baker too")
-	check(w.machine_of(seller).level == 1 and w.machine_of(baker).level == 1 and seller.growth.level == 2, "the $60 given to each is theirs, but a repair out of it leaves them short of a level")
-	w.machine_of(game.scenario.cast.electronics).working = true  # (every level 2 asks for a battery: the bench makes them)
+	check(w.machine_of(seller).level == 1 and w.machine_of(baker).level == 1 and seller.wallet < 50.0, "the $60 given to each is theirs, but a repair out of it leaves them short of a level")
 	for m in [w.machine_of(seller), w.machine_of(baker)]:  # (saved up, and its scrap brought)
 		w.levels.give(w.drone(m.owner), 100.0)
 	w.levels.step(1.0)
 	for m in [w.machine_of(seller), w.machine_of(baker)]:
 		m.input.counts["scrap"] = m.input.caps.get("scrap", 0)
-		m.input.counts["battery"] = m.input.caps.get("battery", 0)
 	w.levels.step(1.0)
 	check(w.machine_of(seller).rate_per_min == 7.5 and w.machine_of(baker).capacity() == 60, "with the price paid and the scrap in, both are level 2: 7.5 a minute for the lemonade, a 60-loaf shelf (6 slots) for the bakery")
 	for i in 3:

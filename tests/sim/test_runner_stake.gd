@@ -30,7 +30,7 @@ func test_the_hero_can_invest_in_a_runner() -> void:
 	var wallet := runner.wallet
 	var stake := w.gun.invest(runner)
 	check(is_equal_approx(stake, 0.48), "one contract buys $24 of the $50 cart: 48%")
-	check(is_equal_approx(runner.wallet, wallet + 24.0) and runner.growth.xp >= 24.0, "the runner has the money, and it counts as their experience")
+	check(is_equal_approx(runner.wallet, wallet + 24.0) and w.levels.share_of(runner) > 0.47, "the runner has the money in their business, and the share is yours")
 	check(w.gun.invest(rw[5]) > 0.0 and w.machine_of(rw[5]).kind == "recycling_center", "a recycling center's attendant runs the sorting line: a stake in it can be bought")
 
 
@@ -57,7 +57,8 @@ func test_a_runner_s_stake_is_bought_back_up_after_a_new_rig() -> void:
 	w.add_player(Vector2(50, 50))
 	var r := w.gun.invest_ex(runner, 1000.0)
 	check(is_equal_approx(r.stake, 0.48) and r.accepted == 24.0, "never a majority: $%.0f of the $1000 went in" % r.accepted)
-	runner.runner.rank.paid = 2
+	runner.runner.rank.ordered_to = 2
+	runner.wallet += Ladder.price(2)
 	for item in Runner.LADDER.rows[1].materials:
 		runner.runner.parts.add(item, int(Runner.LADDER.rows[1].materials[item]))
 	w.levels.step(1.0)

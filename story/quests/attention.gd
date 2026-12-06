@@ -19,8 +19,7 @@ func step(_dt := 0.0) -> void:
 
 ## Does this person need the player's help?
 func wants_help(d: Drone) -> bool:
-	var own := _w.machine_of(d)
-	if own != null and own.working and _w.levels.choice_due(own) > 0:
+	if _w.levels.awaits_choice(d):
 		return true
 	if d.kind == "vendor" and d.stand != "":
 		var m := _w.machine_of(d)

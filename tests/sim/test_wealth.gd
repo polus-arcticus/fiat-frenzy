@@ -1,26 +1,30 @@
-## Sim tests: the money scale: a notch per order of magnitude, and how far through the current one.
+## Sim tests: the money scale (Wealth): marks at $50, $500, $5,000 and on, how far to the next, and how money is written.
 extends TestCase
 
 
-func test_a_notch_for_every_order_of_magnitude() -> void:
-	check(Wealth.tiers(0.0) == 0 and Wealth.tiers(9.99) == 0, "under $10: no notches")
-	check(Wealth.tiers(10.0) == 1 and Wealth.tiers(99.99) == 1, "$10 is the first notch")
-	check(Wealth.tiers(100.0) == 2 and Wealth.tiers(999.0) == 2, "$100 the second")
-	check(Wealth.tiers(1000.0) == 3 and Wealth.tiers(9999.0) == 3, "$1,000 the third")
-	check(Wealth.tiers(10000.0) == 4 and Wealth.tiers(5000000.0) == Wealth.MAX_TIER, "$10,000 the fourth, and the scale stops there")
-
-
-func test_the_bar_fills_toward_the_next_order_and_starts_again() -> void:
-	check(Wealth.progress(0.0) == 0.0 and Wealth.progress(0.5) == 0.0, "broke is empty")
-	check(is_equal_approx(Wealth.progress(1.0), 0.0) and is_equal_approx(Wealth.progress(5.5), 0.5), "from $1 it fills toward the first notch")
-	check(is_equal_approx(Wealth.progress(55.0), 0.5), "$55 is half way from $10 to $100")
-	check(Wealth.progress(9.99) > 0.99 and Wealth.progress(10.0) < 0.001, "reaching $10 gets the notch and the bar starts again from empty")
-	check(Wealth.progress(99.99) > 0.99 and Wealth.progress(100.0) < 0.001, "and again at $100")
-	check(Wealth.progress(20000.0) == 1.0, "at the top of the scale the bar stays full")
+func test_the_money_scale_dings_at_50_500_5000_and_on() -> void:
+	check(Wealth.mark(1) == 50.0 and Wealth.mark(2) == 500.0 and Wealth.mark(3) == 5000.0 and Wealth.mark(4) == 50000.0, "the marks: $50, $500, $5,000, $50,000")
+	check(Wealth.tiers(49.9) == 0 and is_equal_approx(Wealth.progress(25.0), 0.5), "below $50: no notch, $25 half way")
+	check(Wealth.tiers(50.0) == 1 and is_equal_approx(Wealth.progress(50.0), 0.0), "at $50 it dings: a notch, and the bar starts again")
+	check(Wealth.tiers(500.0) == 2 and is_equal_approx(Wealth.progress(275.0), 0.5), "again at $500, half way to which is $275")
+	check(Wealth.tiers(5.0e15) == 15 and Wealth.mark(Wealth.MAX_TIER) >= 5.0e16 and Wealth.progress(1.0e18) == 1.0, "with room for quadrillions")
 	var last := -1.0
 	var rising := true
-	for dollars in [0.0, 1.0, 3.0, 9.0, 10.0, 40.0, 99.0, 100.0, 400.0, 999.0, 1000.0, 5000.0]:
+	for dollars in [0.0, 1.0, 49.0, 50.0, 400.0, 499.0, 500.0, 5000.0, 1.0e9, 1.0e15]:
 		var level := float(Wealth.tiers(dollars)) + Wealth.progress(dollars)
 		rising = rising and level >= last
 		last = level
 	check(rising, "(more money never reads as less)")
+
+
+func test_money_is_written_short() -> void:
+	check(Wealth.text(12.5) == "$12.50" and Wealth.text(50.0) == "$50" and Wealth.text(850.0) == "$850", "small sums as they are: %s %s %s" % [Wealth.text(12.5), Wealth.text(50.0), Wealth.text(850.0)])
+	check(Wealth.text(52500.0) == "$52.5K" and Wealth.text(5.0e7) == "$50M" and Wealth.text(2.5e9) == "$2.5B", "then thousands, millions, billions")
+	check(Wealth.text(5.0e12) == "$5T" and Wealth.text(1.2e15) == "$1.2Qa", "trillions and quadrillions: %s %s" % [Wealth.text(5.0e12), Wealth.text(1.2e15)])
+
+
+func test_someone_with_no_business_has_a_money_bar_and_no_level() -> void:
+	var w := World.new()
+	var d := w.add_person(Vector2.ZERO)
+	w.gun.gift(d, 55.0)
+	check(w.levels.shown(d) == 0 and w.levels.share_of(d) < 0.0 and w.levels.money_bar(d).tier == 1, "no level, nothing to own: a notch of money")

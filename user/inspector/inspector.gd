@@ -10,7 +10,7 @@ static func lines(w: World, d: Drone, still_for := 0.0) -> PackedStringArray:
 	var name := d.shown_name()
 	out.append("#%s  %s    (%s%s)" % [d.uid, name, d.kind, ", looks like a %s" % d.look if d.look != "" and d.look != d.kind else ""])
 	out.append("zone %s (%s)   at (%.1f, %.1f)" % [d.zone, "running" if w.is_active(d.zone) else "dormant", d.pos.x, d.pos.y])
-	out.append("wallet $%.2f    thinks of you %.2f    level %d" % [d.wallet, d.rep, w.levels.shown(d)])
+	out.append("wallet $%.2f    level %d" % [d.wallet, w.levels.shown(d)])
 	out.append("hunger %.2f   thirst %.2f   warmth %.2f" % [d.bars.hunger, d.bars.thirst, d.bars.warmth])
 	var flags := PackedStringArray()
 	if d.aloof:

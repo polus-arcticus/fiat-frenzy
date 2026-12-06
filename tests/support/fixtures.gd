@@ -150,7 +150,7 @@ static func grown_tile(landing: TileLanding) -> World:
 ## `m` at `level`, as if it had paid for it and had its materials (the rule itself is test_levels').
 static func raise(m: Machine, level := 2) -> void:
 	m.rank.level = level
-	m.rank.paid = level
+	m.rank.ordered_to = level
 	for at in range(2, level + 1):  # (and takes what each level opens, as the player might)
 		for p in m.def().ladder.rows[at - 1].opens:
 			m.rank.picks.append([at, "open", p])
@@ -160,7 +160,8 @@ static func raise(m: Machine, level := 2) -> void:
 ## Runner `d` at their next level: paid for, the parts in hand, and Levels takes it from there.
 static func raise_runner(w: World, d: Drone) -> void:
 	var next := Runner.LADDER.next(d.runner.rank.level)
-	d.runner.rank.paid = d.runner.rank.level + 1
+	d.runner.rank.ordered_to = d.runner.rank.level + 1
+	d.wallet += Ladder.price(d.runner.rank.level + 1)  # (the price is paid as the level is reached)
 	for item in next.materials:
 		d.runner.parts.add(item, int(next.materials[item]))
 	w.levels.step(1.0)

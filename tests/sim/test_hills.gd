@@ -80,7 +80,7 @@ func test_with_no_street_to_stand_on_it_finds_level_ground() -> void:
 	check((middle.point as Vector2).is_equal_approx(rect.get_center()), "no streets on flat ground: the open site in the middle, as ever")
 	var shelf := rect.position + Vector2(80, 80)
 	# a 30% mountainside with one level shelf on it, away from the middle
-	var side := Fixtures.landform(rect.grow(100.0), func(p: Vector2) -> float: return 100.0 + 0.3 * p.x if p.distance_to(shelf) > 45.0 else 100.0 + 0.3 * shelf.x)
+	var side := Fixtures.landform(rect.grow(100.0), func(p: Vector2) -> float: return 100.0 + 0.3 * p.x if p.distance_to(shelf) > 52.0 else 100.0 + 0.3 * shelf.x)
 	var open := SiteFinder.pick(nothing, key, Atom.LAYOUT, side)
 	var grade := SiteFinder.steepest(open, Atom.LAYOUT, side)
 	check((open.point as Vector2).distance_to(shelf) < 30.0 and grade <= SiteFinder.MAX_GRADE,

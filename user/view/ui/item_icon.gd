@@ -18,6 +18,9 @@ func _init(item_id := "", px := 48.0) -> void:
 func _draw() -> void:
 	var s := minf(size.x, size.y)
 	var o := (size - Vector2(s, s)) * 0.5
+	if Shelf.is_book(item):
+		BookCover.paint(self, Rect2(o + Vector2(0.22, 0.12) * s, Vector2(0.56, 0.76) * s), Shelf.number(item))
+		return
 	match item:
 		"grain":  # a tied sheaf
 			for k in 3:
@@ -39,6 +42,36 @@ func _draw() -> void:
 			_line(o, s, Vector2(0.26, 0.44), Vector2(0.5, 0.44), Color(0.9, 0.8, 0.4), 2.0)
 			_line(o, s, Vector2(0.5, 0.44), Vector2(0.5, 0.6), Color(0.9, 0.8, 0.4), 2.0)
 			draw_rect(Rect2(o + Vector2(0.58, 0.4) * s, Vector2(0.16, 0.16) * s), Color(0.15, 0.17, 0.22))
+		"book":  # a closed book, its spine and the edge of its pages
+			draw_rect(Rect2(o + Vector2(0.24, 0.18) * s, Vector2(0.52, 0.64) * s), Color(0.62, 0.24, 0.2))
+			draw_rect(Rect2(o + Vector2(0.68, 0.22) * s, Vector2(0.08, 0.56) * s), Color(0.95, 0.92, 0.82))
+			draw_rect(Rect2(o + Vector2(0.24, 0.18) * s, Vector2(0.52, 0.64) * s), INK, false, 2.0)
+			_line(o, s, Vector2(0.34, 0.18), Vector2(0.34, 0.82), INK, 2.0)
+			_line(o, s, Vector2(0.42, 0.34), Vector2(0.62, 0.34), Color(0.93, 0.8, 0.4), 3.0)
+		"compost":  # a sack of dark earth with a green leaf on it
+			draw_colored_polygon(PackedVector2Array([o + Vector2(0.22, 0.85) * s, o + Vector2(0.26, 0.4) * s, o + Vector2(0.36, 0.25) * s, o + Vector2(0.64, 0.25) * s, o + Vector2(0.74, 0.4) * s, o + Vector2(0.78, 0.85) * s]), Color(0.36, 0.26, 0.17))
+			_blob(o, s, Vector2(0.5, 0.58), Vector2(0.14, 0.09), Color(0.35, 0.7, 0.3))
+			_line(o, s, Vector2(0.4, 0.66), Vector2(0.6, 0.5), INK, 2.0)
+		"charge_bank":  # a cell with a little panel on its face
+			draw_rect(Rect2(o + Vector2(0.2, 0.3) * s, Vector2(0.6, 0.5) * s), Color(0.3, 0.7, 0.4))
+			draw_rect(Rect2(o + Vector2(0.2, 0.3) * s, Vector2(0.6, 0.5) * s), INK, false, 2.0)
+			draw_rect(Rect2(o + Vector2(0.42, 0.2) * s, Vector2(0.16, 0.1) * s), Color(0.8, 0.8, 0.82))
+			draw_rect(Rect2(o + Vector2(0.28, 0.4) * s, Vector2(0.44, 0.28) * s), Color(0.16, 0.28, 0.55))
+			_line(o, s, Vector2(0.5, 0.4), Vector2(0.5, 0.68), Color(0.75, 0.82, 0.95), 1.5)
+			_line(o, s, Vector2(0.28, 0.54), Vector2(0.72, 0.54), Color(0.75, 0.82, 0.95), 1.5)
+		"solar_panel":  # a tilted slab of blue cells
+			var slab := PackedVector2Array([o + Vector2(0.14, 0.7) * s, o + Vector2(0.3, 0.3) * s, o + Vector2(0.88, 0.3) * s, o + Vector2(0.72, 0.7) * s])
+			draw_colored_polygon(slab, Color(0.16, 0.28, 0.55))
+			draw_polyline(PackedVector2Array([slab[0], slab[1], slab[2], slab[3], slab[0]]), INK, 2.0)
+			for k in 1:
+				_line(o, s, Vector2(0.28, 0.5), Vector2(0.8, 0.5), Color(0.75, 0.82, 0.95), 1.5)
+			_line(o, s, Vector2(0.43, 0.7), Vector2(0.59, 0.3), Color(0.75, 0.82, 0.95), 1.5)
+			_line(o, s, Vector2(0.5, 0.7), Vector2(0.5, 0.88), INK, 3.0)
+		"new_book":  # a little stack off the blanket
+			for k in 3:
+				var at := Rect2(o + Vector2(0.18 + 0.06 * (k % 2), 0.62 - 0.18 * k) * s, Vector2(0.6, 0.16) * s)
+				draw_rect(at, BookCover.colour(k * 3 + 1))
+				draw_rect(at, INK, false, 2.0)
 		"battery":  # a cell with its plus
 			draw_rect(Rect2(o + Vector2(0.3, 0.3) * s, Vector2(0.4, 0.56) * s), Color(0.3, 0.7, 0.4))
 			draw_rect(Rect2(o + Vector2(0.3, 0.3) * s, Vector2(0.4, 0.56) * s), INK, false, 2.0)
@@ -53,11 +86,24 @@ func _draw() -> void:
 			draw_rect(Rect2(o + Vector2(0.3, 0.24) * s, Vector2(0.4, 0.5) * s), Color(0.2, 0.25, 0.32))
 			draw_rect(Rect2(o + Vector2(0.3, 0.24) * s, Vector2(0.4, 0.5) * s), INK, false, 2.0)
 			draw_circle(o + Vector2(0.38, 0.32) * s, 0.025 * s, Color(0.9, 0.9, 0.9))
+		"flashlight":  # a torch: a barrel, a wider head and its beam
+			draw_rect(Rect2(o + Vector2(0.14, 0.42) * s, Vector2(0.42, 0.18) * s), Color(0.8, 0.62, 0.2))
+			draw_rect(Rect2(o + Vector2(0.56, 0.36) * s, Vector2(0.14, 0.3) * s), Color(0.22, 0.24, 0.3))
+			draw_rect(Rect2(o + Vector2(0.14, 0.42) * s, Vector2(0.42, 0.18) * s), INK, false, 2.0)
+			for k in [-1, 0, 1]:
+				draw_line(o + Vector2(0.74, 0.51 + 0.09 * k) * s, o + Vector2(0.9, 0.51 + 0.2 * k) * s, Color(0.95, 0.8, 0.3), 2.0)
 		"cellphone":  # a phone: a screen in a case
 			draw_rect(Rect2(o + Vector2(0.32, 0.14) * s, Vector2(0.36, 0.72) * s), Color(0.22, 0.24, 0.3))
 			draw_rect(Rect2(o + Vector2(0.32, 0.14) * s, Vector2(0.36, 0.72) * s), INK, false, 2.0)
 			draw_rect(Rect2(o + Vector2(0.36, 0.22) * s, Vector2(0.28, 0.5) * s), Color(0.55, 0.8, 0.95))
 			draw_circle(o + Vector2(0.5, 0.79) * s, 0.025 * s, Color(0.85, 0.85, 0.88))
+		"buggy":  # two wheels under a bench and a canopy
+			for x in [0.3, 0.7]:
+				draw_arc(o + Vector2(x, 0.72) * s, 0.14 * s, 0.0, TAU, 20, INK, 3.0)
+			draw_rect(Rect2(o + Vector2(0.28, 0.5) * s, Vector2(0.44, 0.12) * s), Color(0.72, 0.2, 0.18))
+			draw_rect(Rect2(o + Vector2(0.2, 0.2) * s, Vector2(0.6, 0.09) * s), Color(0.98, 0.8, 0.12))
+			for x in [0.28, 0.7]:
+				_line(o, s, Vector2(x, 0.29), Vector2(x, 0.5), INK, 2.0)
 		"fruit":  # a strawberry
 			var berry := PackedVector2Array([o + Vector2(0.24, 0.36) * s, o + Vector2(0.76, 0.36) * s, o + Vector2(0.58, 0.84) * s, o + Vector2(0.42, 0.84) * s])
 			draw_colored_polygon(berry, Color(0.85, 0.16, 0.2))

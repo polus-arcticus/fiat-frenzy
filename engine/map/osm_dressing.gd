@@ -36,6 +36,14 @@ static func kind_of(tags: Dictionary) -> String:
 	return ""
 
 
+## Is green with these tags a park to gather in (a town's ring may be pitched there: SiteFinder.plaza)? Not a cemetery, a
+## verge, a garden or a dog run.
+static func is_park(tags: Dictionary) -> bool:
+	if tags.get("landuse", "") == "cemetery" or tags.get("amenity", "") == "grave_yard":
+		return false
+	return tags.get("leisure", "") == "park" or tags.get("landuse", "") in ["village_green", "recreation_ground"]
+
+
 ## The dressing of `tile_key` from the raw answer, given the tile's district (trees keep off its streets and out of its
 ## buildings): {areas: [{kind, poly}], trees: PackedVector2Array}.
 static func tile(overpass: Dictionary, tile_key: String, district: Dictionary) -> Dictionary:
@@ -62,7 +70,7 @@ static func of(overpass: Dictionary, frame: MapFrame, district: Dictionary) -> D
 		for ring in rings:
 			for part in Geometry2D.intersect_polygons(ring, square):
 				if absf(Geo.signed_area(part)) > 4.0:
-					areas.append({"kind": kind, "poly": part})
+					areas.append({"kind": kind, "poly": part, "park": true} if is_park(tags) else {"kind": kind, "poly": part})
 	areas.sort_custom(func(a, b): return _order(a.kind) < _order(b.kind))  # (drawn in this order)
 	var most := int(MOST_TREES * clampf(rect.get_area() / TILE_AREA, 1.0, MOST_TILES))
 	return {"areas": areas, "trees": _trees(areas, frame.key, district, most)}

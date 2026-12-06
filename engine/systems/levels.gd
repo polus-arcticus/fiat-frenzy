@@ -1,16 +1,13 @@
-## Levels, both kinds.
-##
-## **A business's level** (a stand's, a hauler's) is how far up its Ladder it is, and there is one rule for all of them:
-##   1. when its owner's savings (their wallet: mostly money the hero printed, takings count too) cover the next level's price,
-##      its materials' worth and the reserve everyone keeps, they pay the price, sunk, like a repair;
-##   2. that is an order: the level's materials are brought in (the runners bring a shop's; a hauler fetches its own);
-##   3. when they are all in, they are used up and the business is that level, at once. A level that opens a product then
-##      waits on the player's choice (choose): that product, or what it makes now made faster or leaner. Until then it goes on
-##      as it was, at its new level.
-## A level is only paid for while its materials can be had somewhere near: money isn't sunk into a bike nobody can make.
-##
-## **A person's level** is experience: every dollar the player gives someone (a gift, an investment, a bill they pick up) counts
-## (Growth). For whoever runs a business, the number shown is the business's (shown).
+## Levels: only businesses have them (a stand's, a hauler's). An owner's wallet is their business's account, and one rule climbs
+## its Ladder:
+##   1. when the wallet holds the next level's price ($50, then ten times each: Ladder), and its owner has the education the
+##      level asks (LevelDef.education), the level's materials are ordered: the runners bring a shop's (a hauler fetches its
+##      own), bought out of the same wallet, on top of the price;
+##   2. when they are all in and the wallet still holds the price, the price is paid (sunk, like a repair), the materials used
+##      up, and the business is that level, at once;
+##   3. a level that opens a product then waits on the player's choice (choose): that product, or what it makes now made faster
+##      or leaner. Until then it goes on as it was, at its new level.
+## A business waiting on materials glows silver, with them pictured (OrderSign).
 class_name Levels
 extends RefCounted
 
@@ -21,18 +18,10 @@ func _init(world: World) -> void:
 	_w = world
 
 
-func award(d: Drone, amount: float) -> void:
-	if amount <= 0.0 or d.growth.add(amount) == 0 or d.runner != null or _w.machine_of(d) != null:
-		return
-	_w.events.append("t=%d the %s grew to level %d" % [_w.clock.time, d.shown_name(), d.growth.level])
-
-
-## `d` is given `amount` of money that already exists (a bill that hit them): into their wallet, a little more regard for the
-## giver, and experience.
+## `d` is given `amount` of money that already exists (a bill that hit them): into their wallet, which is their business's
+## account if they run one.
 func receive(d: Drone, amount: float) -> void:
 	d.wallet += amount
-	d.rep = minf(1.0, d.rep + _w.rng.randf() * amount / (amount + 25.0) * 0.1)
-	award(d, amount)
 
 
 ## `d` is given `amount` of new money (printed, as the gun prints it): how a headless run funds someone with no hero about
@@ -53,33 +42,71 @@ func business_of(d: Drone) -> Dictionary:
 	return {"ladder": m.def().ladder, "rank": m.rank, "equity": m.equity, "machine": m} if m != null else {}
 
 
-## The number shown over `d`'s head: their business's level if they run one that has levels, else their own.
+## The level shown over `d`'s head: their business's, or 0 if they run none (people have no level of their own).
 func shown(d: Drone) -> int:
 	var b := business_of(d)
-	return b.rank.level if not b.is_empty() and b.ladder.top() > 1 else d.growth.level
+	return b.rank.level if not b.is_empty() and b.ladder.top() > 1 else 0
 
 
-## What `d`'s savings must come to before the next level is paid for: its price, its materials at base prices, and the reserve.
-## 0 at the top.
+## `d`'s money bar: {tier, progress}. A business owner's wallet is its account, so their bar is toward the price of its next
+## level, with a notch in the strip for each level behind them; full, it waits there until the level is reached. Anyone else's
+## runs mark to mark (Wealth: $50, $500, ...). A business at its top keeps its notches, and gains more as its wallet passes
+## further marks.
+func money_bar(d: Drone) -> Dictionary:
+	var behind: int = business_of(d).rank.level - 1 if shown(d) > 0 else 0
+	var price := savings_needed(d)
+	if price > 0.0:
+		return {"tier": behind, "progress": clampf(d.wallet / price, 0.0, 1.0)}
+	if Wealth.tiers(d.wallet) > behind:
+		return {"tier": Wealth.tiers(d.wallet), "progress": Wealth.progress(d.wallet)}
+	return {"tier": behind, "progress": clampf(d.wallet / Wealth.mark(behind + 1), 0.0, 1.0)}
+
+
+## How much of `d`'s business the local hero owns, 0 to 1, or -1 if `d` runs none.
+func share_of(d: Drone) -> float:
+	var b := business_of(d)
+	return -1.0 if b.is_empty() else b.equity.share(_w.ledger.local)
+
+
+## The materials `d`'s business has ordered and not yet got: item -> how many more. {} if it is waiting on none.
+func waiting_on(d: Drone) -> Dictionary:
+	var b := business_of(d)
+	if b.is_empty() or not b.rank.ordered() or b.ladder.next(b.rank.level) == null:
+		return {}
+	var m: Machine = b.machine
+	var wanted: Dictionary = b.ladder.next(b.rank.level).materials
+	var out := {}
+	for item in wanted:
+		var short: int = int(wanted[item]) - (m.materials_held(item) if m != null else d.runner.parts.count(item))
+		if short > 0:
+			out[item] = short
+	return out
+
+
+## The level of education `d`'s business still asks of them before its next level is started on (LevelDef.education), or 0.
+func lacks_education(d: Drone) -> int:
+	var b := business_of(d)
+	var next: LevelDef = null if b.is_empty() or b.rank.ordered() else b.ladder.next(b.rank.level)
+	return next.education if next != null and Shelf.level(d.education) < next.education else 0
+
+
+## What `d` must hold for their business's next level (its price: its materials are bought on top). 0 at the top.
 func savings_needed(d: Drone) -> float:
 	var b := business_of(d)
-	var next: LevelDef = null if b.is_empty() else b.ladder.next(b.rank.level)
-	if next == null:
+	if b.is_empty() or b.ladder.next(b.rank.level) == null:
 		return 0.0
-	var total: float = Ladder.price(b.rank.level + 1) + Drone.RESERVE
-	for item in next.materials:
-		total += Catalog.base_price(item) * int(next.materials[item])
-	return total
+	return Ladder.price(b.rank.level + 1)
 
 
-## The first of the next level's materials that can't be had near `d`'s business, or "": what the bins give can always be had;
-## anything else wants a working business of the zone that makes it, or has it, within a runner's reach.
+## The first of the next level's materials (still wanted, once ordered) that can't be had near `d`'s business, or "": what the
+## bins give can always be had; anything else wants a working business of the zone that makes it, or has it, within a runner's
+## reach.
 func missing_source(d: Drone) -> String:
 	var b := business_of(d)
 	var next: LevelDef = null if b.is_empty() else b.ladder.next(b.rank.level)
 	if next == null:
 		return ""
-	for item in next.materials:
+	for item in (waiting_on(d) if b.rank.ordered() else next.materials):
 		if not Catalog.item(item).scavenged and _sources(d.zone, d.pos, item).is_empty():
 			return item
 	return ""
@@ -146,6 +173,25 @@ func choose(m: Machine, kind: String, product: String) -> String:
 	return ""
 
 
+## Takes `d`'s level 3 rig (Runner.BUGGY or Runner.FASTER). Returns why not, or "" if it was taken. A buggy's driver gives up
+## hauling, so what they supplied waits on another runner.
+func choose_rig(d: Drone, kind: String) -> String:
+	if d.runner == null or not d.runner.choice_due() or not kind in [Runner.BUGGY, Runner.FASTER]:
+		return "That isn't on offer."
+	d.runner.rank.picks.append([Runner.CHOICE_AT, kind, ""])
+	d.speed = d.runner.rig().speed
+	_w.zones.invalidate()
+	return ""
+
+
+## Does `d` (a stand's owner or a hauler) wait on the player's choice of what their new level builds?
+func awaits_choice(d: Drone) -> bool:
+	if d.runner != null:
+		return d.runner.choice_due()
+	var m := _w.machine_of(d)
+	return m != null and m.working and choice_due(m) > 0
+
+
 ## The first thing `product` lives on that isn't made enough of near `m`, or "".
 func short_supply(m: Machine, product: String) -> String:
 	var needs: Dictionary = m.def().recipe_of(product).get("supply", {})
@@ -189,7 +235,8 @@ func step(_dt: float) -> void:
 			_climb(d)
 
 
-# One business's turn: pay for the next level if it can, and reach it if its materials are all in.
+# One business's turn: order the next level's materials once its wallet holds the price, and reach it (paying the price) once
+# they are all in and the wallet still holds it. The materials are bought on top, out of the same wallet.
 func _climb(d: Drone) -> void:
 	if d == null or d.care != "":
 		return
@@ -198,24 +245,29 @@ func _climb(d: Drone) -> void:
 		return
 	var rank: Rank = b.rank
 	var m: Machine = b.machine
+	var price := Ladder.price(rank.level + 1)
 	if not rank.ordered():
-		if d.wallet < savings_needed(d) or missing_source(d) != "":
+		if d.wallet < price or lacks_education(d) > 0:
 			return
-		var price := Ladder.price(rank.level + 1)
-		d.wallet -= price
-		_w.ledger.sunk += price
-		rank.spent += price
-		rank.paid = rank.level + 1
+		rank.ordered_to = rank.level + 1
 		if m != null:
 			m.refit()  # (room in its store for the materials)
 	var next: LevelDef = b.ladder.next(rank.level)
 	for item in next.materials:
-		var held: int = m.materials_in(item) if m != null else d.runner.parts.count(item)
+		var held: int = m.materials_held(item) if m != null else d.runner.parts.count(item)
 		if held < int(next.materials[item]):
 			return
+	if d.wallet < price:
+		return
+	d.wallet -= price
+	_w.ledger.sunk += price
+	rank.spent += price
 	var was: String = m.display_name() if m != null else d.label
 	for item in next.materials:
-		(m.input if m != null else d.runner.parts).take(item, int(next.materials[item]))
+		if m != null:
+			m.use_materials(item, int(next.materials[item]))
+		else:
+			d.runner.parts.take(item, int(next.materials[item]))
 	rank.level += 1
 	var equity: Equity = b.equity
 	equity.revalue(rank.level - 1, rank.level)
@@ -235,4 +287,7 @@ func _climb(d: Drone) -> void:
 func _equip(d: Drone) -> void:
 	var rig := d.runner.rig()
 	d.speed = rig.speed
+	if d.runner.choice_due():
+		_w.events.append("t=%d %s reached level %d: talk to them (Q) to choose their bike" % [_w.clock.time, d.label, d.runner.rank.level])
+		return
 	_w.events.append("t=%d %s has a %s (level %d): faster, carrying %d" % [_w.clock.time, d.label, rig.name, d.runner.rank.level, rig.load])

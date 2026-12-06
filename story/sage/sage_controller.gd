@@ -61,7 +61,7 @@ func _show_menu() -> void:
 	if not world.sage.name_known:
 		world.sage.learn_name()  # the first meeting is over: now we know his name
 	var intro := "What shall it be, my dear?" if world.sage.told.size() > 1 else "Now. Ask, and I shall answer with something nearby."
-	dialogue.menu(_who(), intro, world.sage.topics_for(world.player.growth.level))
+	dialogue.menu(_who(), intro, world.sage.topics_for(world.sage.open_to()))
 
 
 func dialogue_chosen(id: String) -> void:

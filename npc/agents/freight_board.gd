@@ -25,11 +25,16 @@ func _read_requests(w: World, d: Drone, zone: String) -> void:
 		if not dest.working or dest.owner == "":
 			continue
 		var def := Catalog.machine(dest.kind)
-		var wanted: Dictionary = dest.materials_wanted()
+		var kind: String = def.level_scrap if dest.materials_wanted().has("scrap") else ""
 		for item in dest.input.caps:
-			var short: int = dest.input.room(item) - int(coming.get(dest, {}).get(item, 0))
+			var on_way: Dictionary = coming.get(dest, {})
+			var short: int = dest.input.room(item) - int(on_way.get(item, 0))
+			if kind != "" and item == "scrap":  # (sorted scrap on its way stands in for it, and the other way about)
+				short -= int(on_way.get(kind, 0)) * MachineDef.SCRAP_WORTH
+			elif kind != "" and item == kind:
+				short -= ceili(float(on_way.get("scrap", 0)) / MachineDef.SCRAP_WORTH)
 			var least := mini(Hauling.MIN_LOAD, int(dest.input.caps[item]))
-			if wanted.has(item):
+			if dest.ordering(item):
 				least = mini(Hauling.MIN_LOAD, dest.input.room(item))  # (the last few are worth it: a level waits on them)
 			if short < maxi(least, 1):
 				continue

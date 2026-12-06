@@ -135,7 +135,7 @@ func test_the_engine_runs_without_the_hero_or_the_story() -> void:
 ## the clock and names; and for views, Ground (the height of the street's surface, that every view stands its things on).
 const WORLD_DIRS := ["res://engine/map/", "res://engine/view/world/"]
 const ECONOMY_DIRS := ["res://engine/entities/", "res://engine/deposit/", "res://engine/salvage/", "res://engine/lodging/", "res://npc/agents/", "res://npc/medical/"]
-const ECONOMY_CORE := ["Equity", "Catalog", "Atom", "Stacks", "Shelter", "Growth", "MachineDef", "ItemDef", "Inventory", "Pricing", "Wealth", "Levels", "Ladder", "LevelDef", "Rank", "Heating", "Ledger", "TileSummary"]
+const ECONOMY_CORE := ["Equity", "Catalog", "Atom", "Stacks", "Shelter", "MachineDef", "ItemDef", "Inventory", "Pricing", "Wealth", "Levels", "Ladder", "LevelDef", "Rank", "Heating", "Ledger", "TileSummary"]
 const SHARED := ["Ground"]
 ## Where they still meet, to be undone (README.md, "Open"): each "file uses Class".
 const CONCERN_DEBT := []
@@ -278,7 +278,7 @@ func test_no_space_reaches_up() -> void:
 
 func test_the_end_of_tick_systems_each_take_their_turn_in_order() -> void:
 	var w := World.new()
-	check(w._end_of_tick.size() == 11, "eleven systems take a turn after the drones (%d: the deposit has no turn of its own, it pays when bottles are handed in)" % w._end_of_tick.size())
+	check(w._end_of_tick.size() == 14, "fourteen systems take a turn after the drones (%d: the deposit has no turn of its own, it pays when bottles are handed in)" % w._end_of_tick.size())
 	check(w._end_of_tick.all(func(s): return s.has_method("step")), "each one has a step")
 	check(w._end_of_tick[0] is Hero and w._end_of_tick[1] is Transit and w._end_of_tick[w._end_of_tick.size() - 1] is Attention, "the hero first (their needs, where they are), then the bus; the gold glow last")
 	w.add_player(Vector2(5, 5), 10.0)

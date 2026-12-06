@@ -11,9 +11,6 @@
 class_name TileSummary
 extends RefCounted
 
-## Errands a summary carries out: buying what is eaten (Drone.BARS), and the vocations. (Warmth would move people into berths, and
-## loose cash would have them walk to it.)
-static var ERRANDS: Array = Drone.eaten_classes() + ["repair", "rig", "haul", "collect", "field"]
 const MAX_ERRANDS := 6  # the most one person does in one coarse step
 
 var _w: World
@@ -79,11 +76,11 @@ func _errands(d: Drone) -> void:
 	for i in MAX_ERRANDS:
 		d.job = {}
 		var job := _w.logistics.plan(d)
-		if job.is_empty() or not job["for"] in ERRANDS:
+		if job.is_empty() or not _w.logistics.errand(job["for"]).in_summary():  # (each errand says: Errand.in_summary)
 			break
 		var before := _state(d)
 		_w.logistics.complete(d, job)
-		if job["for"] in ["haul", "collect"] and not d.job.is_empty():
+		if not d.job.is_empty():
 			_w.logistics.complete(d, d.job)  # the pickup set up the drop: take it straight over
 		if _state(d) == before:
 			break  # it could not be done after all (it could not pay, the shelf was bare)

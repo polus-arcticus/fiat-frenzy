@@ -41,10 +41,11 @@ func test_it_keeps_itself_going() -> void:
 	var w := Fixtures.grown_tile(landing)
 	w.begin_play()
 	Fixtures.fund(w, Fixtures.tile_key())
-	for i in int(Clock.DAY_SECONDS) * 10:
+	for i in int(Clock.DAY_SECONDS) * 30:  # (past the day its fund buys the sorting line, about the twelfth)
 		w.tick(1.0)
 	var down := w.events.filter(func(e): return "collapsed" in e).size()
-	check(down == 0 and Fixtures.sold(w, Fixtures.tile_key()) > 100, "funded once, it runs ten days: %d collapses, %d sold" % [down, Fixtures.sold(w, Fixtures.tile_key())])
+	var line: Machine = w.zones.machines_in(Fixtures.tile_key()).filter(func(m): return m.kind == "recycling_center")[0]
+	check(down == 0 and Fixtures.sold(w, Fixtures.tile_key()) > 1000 and line.level == 2, "funded once, it runs thirty days, sorting line and all: %d collapses, %d sold" % [down, Fixtures.sold(w, Fixtures.tile_key())])
 	check(is_equal_approx(w.total_money(), w.ledger.printed), "the money adds up")
 
 
@@ -115,7 +116,6 @@ func test_the_goals_lead_from_the_keeper_to_investing_again() -> void:
 	check(now.call() == "level" and text.call().contains("Level 2"), "bought in: now grow it, with what it takes: %s" % text.call())
 	w.gun.gift(baker, w.levels.savings_needed(baker))
 	shop.input.add("scrap", 40)
-	shop.input.add("battery", 1)
 	check(until.call("level", 600) and shop.level == 2, "given the price and the scrap, it grows")
 	check(now.call() == "again" and text.call().contains("$225 buys your share back"), "and the share is to be bought back: %s" % text.call())
 	w.gun.invest(baker)

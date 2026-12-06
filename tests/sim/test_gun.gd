@@ -32,7 +32,7 @@ func test_bills_hit_people() -> void:
 	var drifter := w.add_person(Vector2(5, 0))
 	var g := w.gun.fire(2.0, "gift")
 	var r := w.gun.hit(g, drifter)
-	check(r.result == "gift" and drifter.wallet == 2.0 and drifter.rep > 0.0 and w.bills.is_empty(), "a gift bill that hits someone is theirs, and earns rep")
+	check(r.result == "gift" and drifter.wallet == 2.0 and w.bills.is_empty(), "a gift bill that hits someone is theirs")
 	var stray := w.gun.fire(2.0, "cash")
 	r = w.gun.hit(stray, drifter)
 	check(r.result == "dropped" and stray.loose and stray.mode == "cash" and stray.pos == drifter.pos and drifter.wallet == 2.0, "a bill that is not a gift drops at their feet as cash")
@@ -54,9 +54,8 @@ func test_npcs_pick_up_loose_cash() -> void:
 	w.gun.land(b, Vector2(9, 0))
 	check(w.needs.demands(d) == ["cash"], "money 9 m away is a demand: cash")
 	var t := Fixtures.until(w, func(): return d.wallet > 0.0, 60)
-	note("    picked it up after %d s, wallet $%.2f, rep %.3f" % [t, d.wallet, d.rep])
+	note("    picked it up after %d s, wallet $%.2f" % [t, d.wallet])
 	check(t >= 4 and t <= 8 and is_equal_approx(d.wallet, 4.0) and w.bills.is_empty(), "they walked over and picked it up")
-	check(d.rep > 0.0, "and thought a little better of the player for it")
 	check(is_equal_approx(w.total_money(), w.ledger.printed), "conserved")
 	var w2 := World.new()
 	var x := w2.add_person(Vector2(0, 0))
@@ -77,22 +76,14 @@ func test_npcs_pick_up_loose_cash() -> void:
 	check(w3.machine_of(baker).sold_total > 0 and hungry.bars.hunger > 0.3, "and with it they go and buy the bread")
 
 
-func test_gift_earns_rep() -> void:
-	note("gun, gift mode: money for nothing, and rep, stochastically")
+func test_gifts_are_money_for_nothing() -> void:
+	note("gun, gift mode: money for nothing, into their wallet")
 	var w := World.new()
-	var big := w.add_person(Vector2.ZERO)
-	var small := w.add_person(Vector2.ZERO)
+	var d := w.add_person(Vector2.ZERO)
 	for i in 10:
-		w.gun.gift(big, 50.0)
-		w.gun.gift(small, 1.0)
-	note("    rep after ten gifts: $50 each %.3f, $1 each %.3f" % [big.rep, small.rep])
-	check(big.rep > small.rep * 5.0 and big.rep <= 1.0, "bigger gifts earn far more rep")
-	var a := w.add_person(Vector2.ZERO)
-	var b := w.add_person(Vector2.ZERO)
-	w.gun.gift(a, 50.0)
-	w.gun.gift(b, 50.0)
-	check(not is_equal_approx(a.rep, b.rep), "and the same gift doesn't always earn the same")
-	check(is_equal_approx(w.ledger.printed, 10 * 51.0 + 100.0) and is_equal_approx(w.total_money(), w.ledger.printed), "the money was printed, and it is all accounted for")
+		w.gun.gift(d, 50.0)
+	check(is_equal_approx(d.wallet, 500.0) and w.levels.money_bar(d).tier == 2, "ten $50 gifts: $500, two notches on their bar")
+	check(is_equal_approx(w.ledger.printed, 500.0) and is_equal_approx(w.total_money(), w.ledger.printed), "the money was printed, and it is all accounted for")
 
 
 func test_invest_buys_a_stake() -> void:
@@ -104,7 +95,7 @@ func test_invest_buys_a_stake() -> void:
 	var stake := w.gun.invest(v)
 	check(is_equal_approx(stake, 0.48) and is_equal_approx(stand.equity.stake, 0.48), "one contract buys it: 48%")
 	check(is_equal_approx(v.wallet, 24.0) and is_equal_approx(w.ledger.printed, 24.0) and w.ledger.player_cash == 0.0, "the money went to the vendor, printed for nothing")
-	check(stand.value() == 50.0 and is_equal_approx(v.growth.xp, 24.0), "it counts as experience for them, and the business is worth what it was")
+	check(stand.value() == 50.0 and is_equal_approx(w.levels.money_bar(v).progress, 0.48), "it is in the bakery's account, nearly half way to $50, and the business is worth what it was")
 	var drifter := w.add_person(Vector2.ZERO)
 	check(w.gun.invest(drifter) == -1.0 and drifter.wallet == 0.0 and is_equal_approx(w.ledger.printed, 24.0), "there is nothing to buy into on a drifter, and nothing is printed")
 
@@ -133,11 +124,9 @@ func test_a_level_dilutes_the_stake_and_it_is_bought_back_up() -> void:
 	var w := World.new()
 	var v := w.add_vendor("bakery", Vector2(0, 0))
 	var stand := w.machine_of(v)
-	w.add_vendor("electronics_bench", Vector2(60, 0), 20.0)  # (every level 2 asks for a battery: someone near makes them)
 	w.gun.hit_contract(w.gun.fire_contract(), v)
 	w.gun.gift(v, w.levels.savings_needed(v))
 	stand.input.add("scrap", 40)
-	stand.input.add("battery", 1)
 	Fixtures.run(w, 5, true)
 	check(stand.level == 2 and stand.value() == 500.0, "given its level's price and materials, it grows: now worth $500")
 	check(is_equal_approx(stand.equity.stake, 0.048) and stand.investable() == 225.0, "the $24 is 4.8% of it, and $225 more can be had")

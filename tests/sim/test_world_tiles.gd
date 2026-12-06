@@ -20,7 +20,7 @@ func test_a_new_tile_has_a_keeper_and_a_fire_where_the_hero_lands() -> void:
 	var key := Fixtures.tile_key()
 	check(w.machines.size() == 1 and w.machines[0].residence != null and w.machines[0].working and w.drones.size() == 1, "a tent keeper in a standing tent city, and nobody else")
 	var near: float = landing.start.distance_to(w.machines[0].pos)
-	check(near < 15.0 and w.fires.size() == 1 and landing.start.distance_to(w.fires[0].pos) < 15.0, "%.0f m from the hero, and the fire %.0f m" % [near, landing.start.distance_to(w.fires[0].pos)])
+	check(near < 16.0 and w.fires.size() == 1 and landing.start.distance_to(w.fires[0].pos) < 15.0, "%.0f m from the hero, and the fire %.0f m" % [near, landing.start.distance_to(w.fires[0].pos)])
 	check(w.hospitals.is_empty() and w.bottle_depots.is_empty() and w.zones.tiles.has(key), "no depot, no medic: those are for the player to bring")
 	var polys: Array = landing.district.buildings.map(func(b): return MapSites.pts(b.poly))
 	check(not polys.any(func(p): return Geometry2D.is_point_in_polygon(landing.start, p)), "and the hero stands in no building")

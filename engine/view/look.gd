@@ -5,9 +5,6 @@ extends RefCounted
 static var _tints: Dictionary[Color, ShaderMaterial] = {}
 
 const INK := Color(0.16, 0.14, 0.2)
-## The player's own cash bar (in the HUD) is full at this much money: the dearest repair plus the reserve.
-## (The bars over NPCs' heads are level progress now, not money; see Growth.)
-const CASH_FULL := 50.0
 
 
 static func tinted(color: Color) -> ShaderMaterial:
@@ -23,6 +20,23 @@ static func box(parent: Node3D, size: Vector3, at: Vector3, color: Color, rot :=
 	var bm := BoxMesh.new()
 	bm.size = size
 	mi.mesh = bm
+	mi.material_override = tinted(color)
+	mi.position = at
+	mi.rotation = rot
+	parent.add_child(mi)
+	return mi
+
+
+## A round bar standing along y (tip it with `rot`: a wheel, a tank, a pole). `length` is its full length.
+static func cylinder(parent: Node3D, radius: float, length: float, at: Vector3, color: Color, rot := Vector3.ZERO) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = radius
+	cm.bottom_radius = radius
+	cm.height = length
+	cm.radial_segments = 16
+	cm.rings = 1
+	mi.mesh = cm
 	mi.material_override = tinted(color)
 	mi.position = at
 	mi.rotation = rot

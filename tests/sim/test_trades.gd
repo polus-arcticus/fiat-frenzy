@@ -42,7 +42,7 @@ func test_a_grown_atom_as_it_is_found_and_funded() -> void:
 	Fixtures.grown_atom(w, "block")
 	var vendors := w.zones.drones_in("block").filter(func(d): return d.kind == "vendor")
 	var kinds := vendors.map(func(d): return w.machine_of(d).kind)
-	check(kinds.size() == 6 and TOWN.all(func(k): return k in kinds), "an atom grown through its founders: %s" % [kinds])
+	check(kinds.size() == 7 and (TOWN + ["book_stall"]).all(func(k): return k in kinds), "an atom grown through its founders: %s" % [kinds])
 	check(vendors.all(func(d): return d.wallet == 0.0 and w.machine_of(d).working == (w.machine_of(d).shelter != null)), "as it is found: every stand wrecked but the tent city, every owner broke")
 	check(w.bottle_depots.size() == 1 and w.zones.runners_in("block").size() == 1 and w.zones.drones_in("block").size() == Atom.size(), "with the bottle depot, a runner, and nobody without a trade")
 	var bins := w.zones.bins_in("block").map(func(b): return b.kind)
@@ -52,7 +52,7 @@ func test_a_grown_atom_as_it_is_found_and_funded() -> void:
 	w.begin_play()
 	Fixtures.fund(w, "block")
 	check(vendors.all(func(d): return w.machine_of(d).working or w.needs.demands(d).has("repair")), "funded once, every owner with a wrecked stand can repair it")
-	check(vendors.all(func(d): return d.wallet < w.levels.savings_needed(d)), "and none has a level's worth: that takes more of the hero's money")
+	check(vendors.all(func(d): return w.levels.savings_needed(d) == 0.0 or d.wallet - (0.0 if w.machine_of(d).working else w.machine_of(d).repair_cost) < w.levels.savings_needed(d)), "and none has a level's price over its repair: that takes more of the hero's money")
 	check(Fixtures.accounted(w), "and the hero's money is counted as printed")
 
 

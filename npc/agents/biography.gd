@@ -28,6 +28,8 @@ const HERE := {"person":"Gets by on what the street gives.", "runner": "Pushes a
 	"bakery": "Bakes the town's bread.", "water_stand": "Pours cups of the fountain's water, and lemonade once there is fruit.",
 	"scrap_camp": "Builds old skateboards and bikes out of scrap.",
 	"electronics_bench": "Builds batteries out of the town's scrap, and chips and phones as the bench grows.", "thrift_stall": "Stitches old coats from scrap.",
+	"compost_toilet": "Keeps the compost toilet, and plants flowers wherever it will let them.",
+	"book_stall": "Sells old books off a blanket, and tells whoever stops how it all ends.",
 	"grain_garden": "Tends a victory garden of grain, and takes the town's compost.",
 	"fruit_garden": "Tends a victory garden of strawberries, and takes the town's compost.",
 	"grain_farm": "Grows grain, and takes the town's compost.",

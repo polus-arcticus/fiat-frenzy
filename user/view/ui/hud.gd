@@ -45,7 +45,7 @@ func _ready() -> void:
 	_hint = Ui.label(null, "", 14)
 	var hint_box := Ui.panel(root, Control.PRESET_BOTTOM_RIGHT, Vector2(-16, -16))
 	hint_box.get_child(0).add_child(_hint)
-	_hint.text = "WASD move · Shift run · Space jump · hold LMB spray (invest: click) · V view · B board · Tab inventory · Q talk · E use a stand · M map · J quests · scroll gun mode · U gun · T time speed · F3 inspect · Esc back"
+	_hint.text = "WASD move · Shift run · Space jump · hold LMB spray · RMB invest · V view · B board · C phone · L light · Tab inventory · Q talk · E use a stand · M map · J quests · scroll guns · U gun · T time speed · F3 inspect · Esc back"
 
 	_prompt = _outlined(root, "", 20, 8)
 	_prompt.set_anchors_preset(Control.PRESET_CENTER)  # (just under the crosshair, centred on it however long the line is)
@@ -85,8 +85,12 @@ func show_player(p: Drone, cash: float) -> void:
 	player_panel.show_player(p, cash)
 
 
-func show_mode(mode: String) -> void:
-	player_panel.show_mode(mode)
+func show_gun(gun_name: String, a_second: float) -> void:
+	player_panel.show_gun(gun_name, a_second)
+
+
+func show_phone(charge: float, plugged: bool) -> void:
+	player_panel.show_phone(charge, plugged)
 
 
 func show_target(d: Drone, w: World) -> void:
@@ -97,7 +101,7 @@ func show_target(d: Drone, w: World) -> void:
 func show_offer(offer: Dictionary) -> void:
 	var text := ""
 	if not offer.is_empty():
-		text = "invest $%d: %d%%" % [offer.room, Equity.percent(offer.after)] if offer.room > 0.0 else "%d%%: all you can own for now" % Equity.percent(offer.share)
+		text = "right click: invest $%d: %d%%" % [offer.room, Equity.percent(offer.after)] if offer.room > 0.0 else "%d%%: all you can own for now" % Equity.percent(offer.share)
 	crosshair.show_offer(text)
 
 

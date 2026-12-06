@@ -16,6 +16,37 @@ var queue: Array[String] = []  # who has been chosen for a tent and not come yet
 var slots := {}
 const STEP := 4.0
 var wing := 1.0      # the side the row goes on, along its machine's own x (+1 or -1: down the street, away from the market)
+## In a ring (Atom.ring_site) there is no row: the machine's own tent is its keeper's, and everyone else pitches their own
+## beside their stall as they come: {drone uid: {at, front}}.
+var pitches := {}
+
+
+## Is this town a ring? Read off the places it keeps (a ring's say where the tent by each goes), so an old save's row
+## stays a row.
+func ringed() -> bool:
+	return slots.values().any(func(s): return s.has("tent"))
+
+
+## How far the row of tents runs from its machine (a ring has none).
+func row_length() -> float:
+	return 0.0 if ringed() else tents * TENT_WIDTH
+
+
+## The tents pitched round a ring, as solid things (none for a row).
+func pitched() -> Array[Footprint]:
+	var out: Array[Footprint] = []
+	if ringed():
+		var shape: Array = Catalog.footprint_of("tent").tent
+		for p in pitches.values():
+			var f := Footprint.new(p.at, p.front)
+			f.tent(shape[0], shape[1], shape[2])
+			out.append(f)
+	return out
+
+
+## Where someone sleeps in the tent pitched at `pitch`.
+static func bed_in(pitch: Dictionary) -> Vector2:
+	return (pitch.at as Vector2) - (pitch.front as Vector2) * 0.3
 
 
 func _init(cap := 1, warm := 0.0, at := Vector2.ZERO) -> void:
@@ -26,13 +57,14 @@ func _init(cap := 1, warm := 0.0, at := Vector2.ZERO) -> void:
 ## The middle of the `index`th tent in the row of `home` (its machine), where its person sleeps: the tents side by side down
 ## `wing`. (Well clear of the walls: Navigation holds a margin round every wall, and someone who woke in it couldn't get out.)
 func bed_pos(home: Premises, index: int) -> Vector2:
-	return home.pos + Vector2(-home.front.y, home.front.x) * index * TENT_WIDTH * wing - home.front * 0.3
+	var along := 0 if ringed() else index  # (a ring's row is the keeper's tent alone: the rest are `pitches`)
+	return home.pos + Vector2(-home.front.y, home.front.x) * along * TENT_WIDTH * wing - home.front * 0.3
 
 
 ## The ground the whole row takes up: one long tent, open along the front (its kind's tent shape, stretched).
 func footprint(home: Premises) -> Footprint:
 	var shape: Array = Catalog.footprint_of(home.kind).tent
-	var k := maxi(1, tents)
+	var k := 1 if ringed() else maxi(1, tents)
 	var centre := home.pos + Vector2(-home.front.y, home.front.x) * wing * (k - 1) * TENT_WIDTH * 0.5
 	var f := Footprint.new(centre, home.front)
 	f.tent(float(shape[0]) + (k - 1) * TENT_WIDTH * 0.5, shape[1], shape[2])

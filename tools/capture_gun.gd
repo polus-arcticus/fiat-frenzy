@@ -1,5 +1,5 @@
-## Windowed screenshots of the money gun: idle, mid mode-switch, what a contract would buy, and an investment
-## contract in flight. Needs a real window and GPU.
+## Windowed screenshots of the money gun: each of the guns that work, in hand and firing, what a contract would buy, and an
+## investment contract in flight. Needs a real window and GPU.
 ##   godot --path . --script tools/capture_gun.gd -- <output dir>
 extends CaptureTool
 
@@ -30,16 +30,20 @@ func _run() -> void:
 	game.player.look_toward(Vector3(baker.pos.x, 1.2, baker.pos.y))
 	game.hud.show_target(null, w)
 	await _frames(30)
-	await _shot("1_gift_idle")
-	game.gun.cycle_mode(1)
-	await create_timer(0.12).timeout
-	await _shot("2_toggle_mid_roll")
-	await create_timer(0.5).timeout
-	await _shot("3_invest_idle")
+	for id in ["gun_pistol", "gun_smg", "gun_shotgun"]:
+		w.gun_tree.unlock(id)
+		w.gun_tree.held = id
+		game.gun.step(false, 0.1)
+		await create_timer(0.6).timeout
+		await _shot("%s_idle" % id)
+		await _hold(0.5)
+		await _shot("%s_firing" % id)
+		await create_timer(2.0).timeout
 	game.hud.show_target(baker, w)
 	game.hud.show_offer(w.gun.offer(baker))
 	await _shot("4_the_offer")
-	game.gun.step(true, 0.016)
+	game.gun.step(false, 1.0)
+	game.gun.step(false, 0.016, true)
 	game.gun.step(false, 0.016)
 	game.hud.show_offer({})
 	await create_timer(0.12).timeout

@@ -51,9 +51,16 @@ void fragment() {
 }
 
 void light() {
-	float wob = (texture(pigment_noise, world_pos.xz * 0.21 + world_pos.y * 0.13).r - 0.5) * band_wobble;
-	float lit = clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION + wob;
-	float band = smoothstep(0.04, 0.04 + band_softness, lit) * 0.6
-		+ smoothstep(0.5, 0.5 + band_softness, lit) * 0.4;
+	float band;
+	if (LIGHT_IS_DIRECTIONAL) {
+		// the sun and moon: flat bands, their edges broken up by the pigment
+		float wob = (texture(pigment_noise, world_pos.xz * 0.21 + world_pos.y * 0.13).r - 0.5) * band_wobble;
+		float lit = clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION + wob;
+		band = smoothstep(0.04, 0.04 + band_softness, lit) * 0.6
+			+ smoothstep(0.5, 0.5 + band_softness, lit) * 0.4;
+	} else {
+		// lamps, fires and the flashlight fall off softly (the root of it, so the ground a beam only grazes still shows)
+		band = sqrt(clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * clamp(ATTENUATION, 0.0, 1.0));
+	}
 	DIFFUSE_LIGHT += band * LIGHT_COLOR / PI;
 }

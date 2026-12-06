@@ -53,6 +53,11 @@ func begin(what: String) -> void:
 		box.size = Vector3(2.4, 1.6, 1.8)
 		mesh.mesh = box
 		mesh.position.y = 0.8
+	elif item == "solar_panel":
+		var slab := BoxMesh.new()
+		slab.size = Vector3(2.0, 0.9, 0.9)
+		mesh.mesh = slab
+		mesh.position.y = 0.45
 	else:
 		var barrel := CylinderMesh.new()
 		barrel.top_radius = 0.33

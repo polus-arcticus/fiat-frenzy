@@ -15,17 +15,21 @@ const BIKE_SHOP_BUILDING := 174326357
 ## Mr. Nobody's house: a building on Battonnstraße, a little way along from the museum (which is left alone).
 const SAGE_STREET := "Battonnstraße"
 const SAGE_BUILDING := 249389854
-## The story begins on the station forecourt (Emilie-und-Oskar-Schindler-Platz): the market's middle (StoryPlaces.FORECOURT),
+## The story begins on the station forecourt (Emilie-und-Oskar-Schindler-Platz): a point on it (StoryPlaces.FORECOURT),
 ## and the way it runs, in front of the arched train halls, between them and the road. Distances along it (`_fore`) are from
 ## the middle that way.
 const FORECOURT_NAME := "Emilie-und-Oskar-Schindler-Platz"
 const FORECOURT_DIR := Vector2(0.8, 0.6)
-const START_ALONG := -24.0
+## The first market is a ring on the square (Atom.ring_middle), its middle here: back toward the trams, where the paving has
+## room for it clear of the station's front, the road and the rails. Its way in faces where the hero begins.
+const RING_ALONG := -12.0
+const RING_ACROSS := 2.0   # (toward the station)
+const START_ALONG := -34.0
 const WRECK_ALONG := 34.0
 const WRECK_OFF := 4.0     # (toward the road)
-const HOSPITAL_ALONG := -4.0
-const HOSPITAL_OFF := 11.0  # (toward the road)
-## The market's site (Atom.seed): the square taken as a street this wide, with its far edge this far across it, toward the station.
+const HOSPITAL_ALONG := 12.0  # past the ring
+const HOSPITAL_OFF := 2.0     # (toward the road)
+## The bank's town's site (Atom.seed): its grounds taken as a street this wide, with its far edge this far across it.
 const SITE_WIDTH := 8.0
 const SITE_LINE := 12.0
 const ECB_STREET := "Sonnemannstraße"
@@ -146,6 +150,11 @@ func sites() -> Dictionary:
 	return {StoryGround.HOME_TILE: market_site(), ECB_ZONE: BANK_SITE, FARM_ZONE: FARM_SITE, HARBOUR_ZONE: HARBOUR_SITE}
 
 
+# The story's own tiles have no branch doors: its upgrade room is the ECB's.
+func _has_branch(place: Dictionary) -> bool:
+	return not place.key in StoryGround.keys()
+
+
 # A camp only where the story has a town; every other tile is streets and bins.
 func _site(_map: Dictionary, tile_key: String, _shape: Landform, _chosen: Vector2) -> Dictionary:
 	return sites().get(tile_key, {})
@@ -165,6 +174,11 @@ func _plan_ecb_stop() -> Dictionary:
 	return {}
 
 
+## The station has its entrance hall open to walkers (StationHall).
+func outlines(building: Dictionary) -> Array:
+	return StationHall.solid(MapSites.pts(building.poly)) if int(building.id) == StationHall.BUILDING else super(building)
+
+
 ## Which buildings get a door cut into them, for CityBuilder: {building id: {edge, t, width, height}}.
 func openings() -> Dictionary:
 	var out := {}
@@ -177,7 +191,7 @@ func openings() -> Dictionary:
 func build() -> World:
 	var dir := _forecourt_dir()
 	var station := _toward_station()
-	start = _fore(START_ALONG, 0.0)  # across the square from the tent city: a real first walk
+	start = _fore(START_ALONG, RING_ACROSS)  # outside the ring's way in, the tent city straight across: a real first walk
 	start_yaw = atan2(-dir.x, -dir.y)
 	wreck_pos = _fore(WRECK_ALONG, -WRECK_OFF)  # on the square, under the arched halls
 	wreck_yaw = start_yaw + 0.5
@@ -189,7 +203,7 @@ func build() -> World:
 	w.zones.home_town = StoryGround.HOME_TILE
 	w.clock.time = 0.033 * Clock.DAY_SECONDS  # 6:47 in the morning, the time the intro names
 	w.passersby.near_hero = false
-	# The medical tent on the forecourt's road side, a little back toward where the hero begins, its open end to the square:
+	# The medical tent on the forecourt past the market, its open end to the square:
 	# where the hero is brought when they collapse (the story's own: an atom's is a first aid post).
 	var clinic := _fore(HOSPITAL_ALONG, -HOSPITAL_OFF)
 	w.build_zone = zone_at(clinic)
@@ -209,6 +223,8 @@ func build() -> World:
 	for layout in [bike_shop, skate_shop, sage_house]:  # the shops and the sage's house are warm inside
 		if not layout.is_empty():
 			w.heating.add_building(layout.poly)
+	for room in StationHall.rooms():
+		w.heating.add_building(room)
 	for prop in LandmarkStyles.PROPS:  # nobody walks through a fountain
 		var ground := Landmarks.footprint(prop)
 		if not ground.is_empty():
@@ -280,10 +296,12 @@ func _start() -> void:
 	pass
 
 
-## The first market's site (Atom.seed): the forecourt, taken as a street along it, the stalls with their backs to the station.
-## Not read off a street of the map, so it is the story's to say (StoryPlaces.FORECOURT, SITE_WIDTH, SITE_LINE).
+## The first market's site (Atom.seed): a ring on the forecourt. Not found on the map by SiteFinder, so it is the story's to
+## say (StoryPlaces.FORECOURT, RING_ALONG, RING_ACROSS).
 func market_site() -> Dictionary:
-	return {"point": StoryPlaces.FORECOURT, "along": _forecourt_dir(), "out": _toward_station(), "width": SITE_WIDTH, "line": SITE_LINE, "street": FORECOURT_NAME}
+	var site := StreetFrame.ring_site(_fore(RING_ALONG, RING_ACROSS), -_forecourt_dir())
+	site["street"] = FORECOURT_NAME
+	return site
 
 
 ## Who is who now: the story's own, the tent keepers, and the founders who have come (`cast`).
@@ -399,6 +417,7 @@ func _add_lift(w: World) -> void:
 	w.heating.add_building(PackedVector2Array([c - h, c + Vector2(h.x, -h.y), c + h, c + Vector2(-h.x, h.y)]))  # (warm upstairs)
 	w.heating.add_building(ecb.poly)  # and the bank itself
 	lift = {"up": door_up, "down": door_down, "centre": c, "half": h}
+	w.banks.benches.append(Banks.bench_in(c, h))  # (the story's gun bench)
 	w.zones.regions[LIFT_ZONE] = Rect2(c - h - Vector2(12, 12), (h + Vector2(12, 12)) * 2.0)
 	w.build_zone = LIFT_ZONE
 	var t := w.cast.add_technician(w, c + Vector2(-2.0, -h.y + 3.2))

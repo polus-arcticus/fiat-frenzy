@@ -50,6 +50,12 @@ var garden := false
 var boost := {}
 var boost_cap := 10  # how many of each it holds
 var footprint := {"boxes": [[0.0, 0.0, 1.1, 0.45]]}
+## Where its charging post for the hero's phone stands (Phone): x across its front, y toward its customers. ZERO: it has none.
+var port := Vector2.ZERO
+## What it does to the ground round it while it works (Areas): effect kind -> {radius metres, amount}.
+var area := {}
+## Where its pedal machine stands (Phone: a bike on a stand that charges the phone, for hunger), same frame. ZERO: it has none.
+var pedal := Vector2.ZERO
 
 
 func _init(machine_id: String, display_name: String, made: String) -> void:
@@ -76,6 +82,10 @@ var fund := false
 ## What a business makes instead when sorted scrap is to be had near it (a working sorting line: Levels): product -> inputs. A
 ## product it doesn't name keeps its raw ones.
 var sorted := {}
+## The sorted scrap its levels take in place of raw ("" for none): a piece counts as SCRAP_WORTH of the scrap a level asks
+## for, and the two mix. (A third of what is sorted is of one kind, so a piece costs about three of raw: the saving.)
+var level_scrap := ""
+const SCRAP_WORTH := 10
 
 
 ## What a business of this kind is called at `level`.

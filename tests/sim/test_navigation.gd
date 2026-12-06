@@ -148,6 +148,23 @@ func test_zones_keep_their_own_grids() -> void:
 	check(not w.nav.blocked("district", Vector2(500, 0)) and w.nav.blocked("far", Vector2(500, 0)), "a fire is solid in its own zone and not in another")
 
 
+func test_a_walker_pinned_to_a_wall_by_a_stale_leg_plans_it_again() -> void:
+	var w := World.new()
+	var m := w.machine_of(w.add_vendor("tent", Vector2(0, 0), 5.0))
+	m.front = Vector2(0, 1)
+	var d := w.add_runner(Vector2(0, -10), 20.0)
+	var goal := Vector2(5, -6)
+	d.pos = Vector2(-0.7, -0.7)  # (inside the tent by a side wall, with a leg already checked that now runs out through it)
+	d.route = PackedVector2Array([goal])
+	d.route_goal = goal
+	d.route_nav = w.nav.version("district")
+	var start := d.pos
+	w.walking.step(d, goal, 1.0)
+	check(d.pos == start, "the walls hold them: the leg goes nowhere")
+	var steps := _walk(w, d, goal)
+	check(steps < 1500, "so it is planned again, and they get there (%.1f m short after %d steps)" % [d.pos.distance_to(goal), steps])
+
+
 func test_a_next_point_deep_in_a_building_does_not_stop_a_walker_dead() -> void:
 	var w := World.new()
 	w.add_fire(Vector2(0, 20))  # (something solid, so the zone has a grid)

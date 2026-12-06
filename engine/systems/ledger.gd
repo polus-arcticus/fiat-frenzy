@@ -16,6 +16,7 @@ var taken := 0.0    # ...and left it with
 var pockets := {}   # hero uid -> spending money: what they have picked up, plus their stakes' share
 var incomes := {}   # hero uid -> lifetime total of what their stakes have paid them
 var local := ""     # the uid of the hero at this machine (see World.add_player)
+var given := 0.0    # dollars the hero has given away and put into businesses, all told (what opens Mr. Nobody's stories)
 
 ## The local hero's spending money.
 var player_cash: float:

@@ -23,6 +23,8 @@ const AGENT := "FiatFrenzy/0.1 (game; tile import)"
 ## Which version of a layer's query the cache holds: when a layer asks for more (the land's street furniture, say), its number
 ## goes up, and a tile cached with the older answer fetches it once more, the next time anyone lands there.
 const VERSIONS := {"land": 7}  # (3: drinking fountains; 4: railways: OsmRail; 5: farm land; 6: waste yards; 7: routes)
+# (Bank points joined the land's query without a new number: the story's maps, shipped under this one, have their ECB, and a
+# tile cached before does with its offices until it is fetched again. BankBranches.)
 
 
 ## The cached raw answer's file for `key` and `layer` ("osm" or "land").
@@ -164,6 +166,7 @@ static func land_query(box: String, timeout := TIMEOUT) -> String:
 		areas += "way%s(%s);" % [f, box]
 	for f in OsmRail.NODES:  # (stations and halts)
 		areas += "node%s(%s);" % [f, box]
+	areas += "node[\"amenity\"=\"bank\"](%s);" % box  # (bank branches mapped as points: BankBranches)
 	var ways := "way[\"waterway\"~\"^(%s)$\"](%s);" % ["|".join(OsmWater.RIVER_WIDTH.keys()), box]
 	for f in OsmRail.WAYS:  # (a track whole too: OsmRail cuts it to the tile)
 		ways += "way%s(%s);" % [f, box]

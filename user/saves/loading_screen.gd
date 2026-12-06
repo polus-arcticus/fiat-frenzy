@@ -19,7 +19,7 @@ const OUT_AT := 4.1        # when, after release, the picture is gone
 const TIPS := [
 	"Hold left mouse to print money. Try it on the locals.",
 	"Money that misses lands in the street. Anyone can pick it up.",
-	"Scroll the wheel to switch from gifting to investing.",
+	"Left click gives. Right click invests.",
 	"A stake in a business pays you forever.",
 	"Nights are cold. A barrel fire warms whoever stands near it.",
 	"Press B on a skateboard. Press jump twice for a kickflip: it strews cash.",

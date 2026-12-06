@@ -11,7 +11,6 @@ func run() -> void:
 	if talker.unconscious() or talker.care != "":  # (someone down or in the medical tent says nothing: any vendor up and about will do)
 		talker = game.world.drones.filter(func(d): return d.kind == "vendor" and not d.unconscious() and d.care == "" and not d.needless)[0]
 	var talker_view: DroneView = drone_views.filter(func(v): return v.drone == talker)[0]
-	game.gun.mode = "gift"
 	game.gun.apply(talker, 5.0)
 	await tree.process_frame
 	await tree.process_frame

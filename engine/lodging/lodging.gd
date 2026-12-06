@@ -18,11 +18,13 @@ extends RefCounted
 const RUNNER_PURSE := 20.0  # (a runner's cart is no stall to mend: they come with enough to buy a load off a shelf)
 const STALL_ROOM := 2.5      # metres a stall needs clear round it
 const SEARCH := 12           # how many steps (Residence.STEP) out along the street a place is looked for, either way
+const RING_OUT := 9.0        # how much wider each further ring of a plaza's town is
 const FARM_REACH := 220.0    # metres from the tent city a gardener will walk to their garden
 const PARK_NEAR := 25.0      # a tent city this close to a park's edge is in it, as far as its gardeners go
 const GARDEN_ROOM := 10.0    # metres between one victory garden's stand and the next
 const BED_HALF := 3.8        # a garden's bed (FieldView), behind its stand: half as wide as that...
 const BED_DEEP := 8.0        # ...and this deep
+const GARDEN_OFF_RING := 8.0 # how far outside a ring's stalls a garden is dug (past its tents and piles)
 const ARRIVE_EVERY := 30.0   # seconds between arrivals, while someone is awaited
 const NEWCOMER_PURSE := 15.0  # what the keeper of a tent city put down in the street brings (`found`)
 
@@ -47,7 +49,37 @@ func free_tents(city: Machine) -> int:
 
 ## Where `d` sleeps in `city`: the middle of their own tent.
 func bed_of(city: Machine, d: Drone) -> Vector2:
+	if city.residence.pitches.has(d.uid):
+		return Residence.bed_in(city.residence.pitches[d.uid])
 	return city.residence.bed_pos(city, maxi(0, housed(city).find(d)))
+
+
+## In a ring, `d` of `city` pitches their tent at `at`, its open end toward `front`. (A row's tents are the row.)
+func pitch_tent(city: Machine, d: Drone, at: Vector2, front: Vector2) -> void:
+	if city.residence.ringed():
+		city.residence.pitches[d.uid] = {"at": at, "front": front}
+		_w.zones.invalidate()
+
+
+## A place in a ring for someone with none kept: round it again further out (or in a gap of the first), facing the middle,
+## the stall's spot and its tent's beside it both clear. `piled`: a camp's, with its pile. {} if none.
+func _ring_place(city: Machine, piled := false) -> Dictionary:
+	var middle := Atom.ring_middle(city)
+	var kept: Array = []
+	var taken: Array = housed(city).map(role_of)
+	for role in city.residence.slots:
+		if not role in taken:
+			kept.append(city.residence.slots[role].at)
+	for k in 5:
+		var radius := Atom.RING + RING_OUT * k
+		for step in Atom.RING_STEPS * 2:
+			var turn: float = city.front.angle() + PI / Atom.RING_STEPS * (step + 0.5)
+			var place := Atom.around(middle, turn, radius, piled)
+			var spots: Array = [place.at, place.tent] + ([place.pile] if piled else [])
+			if spots.all(func(p): return not _w.nav.blocked(city.zone, p) and _clear(city.zone, p)) \
+					and not kept.any(func(p): return (p as Vector2).distance_to(place.at) < STALL_ROOM):
+				return place
+	return {}
 
 
 ## A tent in `city` for everyone in its zone who has none, but for `except` (the story's own people, say), putting up as many as
@@ -211,25 +243,30 @@ func role_of(d: Drone) -> String:
 
 ## Where `city`'s next worker of `role` sets up: the place kept for them (Atom.seed lays one out for each of the default
 ## workers), or else, for the first of them without one and for every one after, the nearest clear ground along the city's own
-## street: either way from it, past the tent row on the side it grows, and off the places still kept for others. {} if none.
+## street: either way from it, past the tent row on the side it grows, and off the places still kept for others; in a market
+## (Atom.market) on either side of the street, facing in. {} if none.
 func _place_for(city: Machine, role: String) -> Dictionary:
 	var res := city.residence
 	var taken: Array = housed(city).map(role_of)
 	if res.slots.has(role) and not role in taken:
 		return res.slots[role]
+	if res.ringed():
+		return _ring_place(city, Workers.row(role).get("camp", false))
 	if role == "runner":  # (nothing to put down: they wait in front of the city)
 		return {"at": city.pos + city.front * STALL_ROOM, "front": city.front}
 	var along := Vector2(-city.front.y, city.front.x) * res.wing
 	var row_end := maxi(city.tent_room(), res.tents_cap) * Residence.TENT_WIDTH + STALL_ROOM
+	var market := Atom.market(city)
 	for k in range(1, SEARCH + 1):
 		for side in [-1.0, 1.0]:
-			var out := Residence.STEP * k
-			var at: Vector2 = city.pos + along * side * out
-			if (side > 0.0 and out < row_end) or _w.nav.blocked(city.zone, at) or not _clear(city.zone, at):
-				continue
-			if res.slots.keys().any(func(r): return not r in taken and r != role and (res.slots[r].at as Vector2).distance_to(at) < STALL_ROOM):
-				continue
-			return {"at": at, "front": city.front}
+			for far in ([false] if market.is_empty() else [false, true]):
+				var out := Residence.STEP * k
+				var at: Vector2 = city.pos + along * side * out + (market.tents if far else Vector2.ZERO)
+				if (not far and side > 0.0 and out < row_end) or _w.nav.blocked(city.zone, at) or not _clear(city.zone, at):
+					continue
+				if res.slots.keys().any(func(r): return not r in taken and r != role and (res.slots[r].at as Vector2).distance_to(at) < STALL_ROOM):
+					continue
+				return {"at": at, "front": -city.front if far else city.front}
 	return {}
 
 
@@ -255,8 +292,10 @@ func _garden_sites(city: Machine, want: int) -> Array:
 
 
 ## The nearest clear ground in `park` for a garden, facing the tent city: its stand and the bed behind it all in the park, clear
-## of walls and water, off the stands about and of the gardens `chosen` (stand places). {} if there is none within reach.
+## of walls and water, off the stands about and of the gardens `chosen` (stand places), and outside a town's ring. {} if there
+## is none within reach.
 func _park_site(city: Machine, park: PackedVector2Array, chosen: Array) -> Dictionary:
+	var ring := Atom.ring_middle(city)
 	for k in range(1, int(FARM_REACH / 4.0)):
 		var radius := 4.0 + 4.0 * k
 		for step in 24:
@@ -267,6 +306,7 @@ func _park_site(city: Machine, park: PackedVector2Array, chosen: Array) -> Dicti
 			for part in [[0.0, 0.0], [0.0, BED_HALF], [0.0, -BED_HALF], [BED_DEEP * 0.5, 0.0], [BED_DEEP, BED_HALF], [BED_DEEP, -BED_HALF]]:
 				var p: Vector2 = at + back * part[0] + side * part[1]
 				fits = fits and Geometry2D.is_point_in_polygon(p, park) and not _w.nav.blocked(city.zone, p)
+				fits = fits and not (ring.is_finite() and p.distance_to(ring) < Atom.RING + GARDEN_OFF_RING)
 			fits = fits and not chosen.any(func(c): return (c as Vector2).distance_to(at) < GARDEN_ROOM)
 			fits = fits and not _w.machines.any(func(m): return m.def().by_area and m.pos.distance_to(at) < GARDEN_ROOM)
 			if fits:
@@ -307,7 +347,7 @@ func _settle(city: Machine, role: String) -> Drone:
 		_:
 			var stall: Machine
 			if row.get("camp", false):
-				stall = Camp.pitch(_w, at, front, 0.0, role, row.title, false, city)
+				stall = Camp.pitch(_w, at, front, 0.0, role, row.title, false, city, place.get("pile", Vector2.INF))
 				keeper = _w.drone(stall.owner)
 				_w.arrivals.append(_w.bins[_w.bins.size() - 1])  # (its pile)
 				_share(city.zone, "garbage")
@@ -320,6 +360,10 @@ func _settle(city: Machine, role: String) -> Drone:
 	_w.build_zone = was
 	keeper.bed = city.uid
 	keeper.arrived_at = _w.clock.time
+	if city.residence.ringed():  # (their tent: beside their stall; a gardener's, out at their garden, a spare one by the ring)
+		var spare := place if place.has("tent") else _ring_place(city)
+		if not spare.is_empty():
+			pitch_tent(city, keeper, spare.tent, spare.front)
 	if made != null:
 		_w.arrivals.append(made)
 	_w.arrivals.append(keeper)
@@ -339,4 +383,5 @@ func _share(zone: String, kind: String) -> void:
 
 ## Is there room for a stall at `at`: nothing else of the street's within STALL_ROOM of it?
 func _clear(zone: String, at: Vector2) -> bool:
-	return _w.zones.standing_in(zone).all(func(o): return o.pos.distance_to(at) >= STALL_ROOM)
+	return _w.zones.standing_in(zone).all(func(o): return o.pos.distance_to(at) >= STALL_ROOM \
+		and (not o is Machine or o.residence == null or o.residence.pitches.values().all(func(p): return (p.at as Vector2).distance_to(at) >= STALL_ROOM)))

@@ -10,6 +10,10 @@ const REGION := "10/536/346"  # the zoom-10 region the whole story lies in
 static var FORECOURT := at(50.1077173, 8.6637916)
 ## The station's doors onto the square, where its passersby come out and go in.
 static var STATION_GATES: Array[Vector2] = [at(50.1076811, 8.6633574), at(50.1075002, 8.6635255)]
+## The middle of the Hauptbahnhof's main entrance, on the front of its outline, and the way it faces (east and a little
+## north, onto the square).
+static var STATION_ENTRANCE := at(50.1072610, 8.6640775)
+const STATION_FACES := Vector2(0.857, -0.515)
 ## The forecourt's paving, between the station's front and the road (the map has no area for it), as [lat, lon].
 const FORECOURT_PAVING := [[50.1077263, 8.6625170], [50.1080700, 8.6628812], [50.1081604, 8.6632454], [50.1080700, 8.6636516],
 	[50.1079343, 8.6639737], [50.1077715, 8.6642539], [50.1076088, 8.6645060], [50.1074279, 8.6647021], [50.1072199, 8.6648702],

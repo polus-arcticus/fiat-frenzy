@@ -31,7 +31,7 @@ static func found(w: World, at: Vector2, toward_street: Vector2, zone: String) -
 ## zone's tent city if there is one with room; or, `with_fire`, the camp has a barrel fire of its own and its keeper lives by it
 ## (a camp in a park: Placing). Returns the camp. Any stall that works the street's scrap is pitched the same
 ## way (`kind`: the thrift stall too, which stitches coats from it).
-static func pitch(w: World, at: Vector2, toward_street: Vector2, wallet := KEEPER_WALLET, kind := "scrap_camp", label := "Camp keeper", with_fire := false, home: Machine = null) -> Machine:
+static func pitch(w: World, at: Vector2, toward_street: Vector2, wallet := KEEPER_WALLET, kind := "scrap_camp", label := "Camp keeper", with_fire := false, home: Machine = null, pile := Vector2.INF) -> Machine:
 	var keeper := w.add_stall(kind, at, toward_street, wallet)  # (open, with a few things already made)
 	keeper.profession = label  # (what they are called: their name is their own)
 	var camp := w.machine_of(keeper)
@@ -39,7 +39,8 @@ static func pitch(w: World, at: Vector2, toward_street: Vector2, wallet := KEEPE
 	if with_fire:  # (a park camp shares the town's scrap: a pile of its own doubled what the runner hauls, and the fees he earns)
 		w.add_fire(at + along * FIRE_AT.x + toward_street * FIRE_AT.y)
 		return camp
-	w.add_bin("garbage", at + along * PILE_AT.x + toward_street * PILE_AT.y).front = toward_street
+	var beside: Vector2 = pile if pile.is_finite() else at + along * PILE_AT.x + toward_street * PILE_AT.y  # (a ring says where)
+	w.add_bin("garbage", beside).front = toward_street
 	if home != null:  # (a newcomer to that tent city: the tent that was waiting for them)
 		keeper.bed = home.uid
 		return camp
@@ -47,5 +48,6 @@ static func pitch(w: World, at: Vector2, toward_street: Vector2, wallet := KEEPE
 		if m.residence != null and m.working and w.lodging.room_for(m) > 0:
 			keeper.bed = m.uid
 			w.lodging.set_tents(m, maxi(m.residence.tents, w.lodging.housed(m).size()))
+			w.lodging.pitch_tent(m, keeper, at + Atom.beside_of(toward_street), toward_street)
 			break
 	return camp

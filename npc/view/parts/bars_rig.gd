@@ -8,8 +8,8 @@ extends Node3D
 
 const BAR_W := 0.62
 const BAR_H := 0.07
-const COLORS := {"money": Color(0.32, 0.74, 0.36), "hunger": Color(0.9, 0.58, 0.22), "thirst": Color(0.28, 0.62, 0.92), "warmth": Color(0.93, 0.32, 0.24)}
-const STANDING_Y := 2.48
+const COLORS := {"money": Color(0.32, 0.74, 0.36), "share": Color(0.93, 0.76, 0.24),"hunger": Color(0.9, 0.58, 0.22), "thirst": Color(0.28, 0.62, 0.92), "warmth": Color(0.93, 0.32, 0.24)}
+const STANDING_Y := 2.56
 const LYING_Y := 1.2
 
 const TIER := Color(0.16, 0.52, 0.28)  # the dark strip above the money bar: one notch per order of magnitude
@@ -21,20 +21,23 @@ var _fills := {}  # bar name -> the quad whose width shows the level
 var _tier: MeshInstance3D  # money's strip
 var _stacks := {}  # bar name -> its strip, for a bar of several levels
 var _strip_parts: Array[MeshInstance3D] = []
+var _share_parts: Array = []  # the ownership bar, shown only over someone who runs a business
 
 
 func _init() -> void:
 	name = "Bars"
 	position = Vector3(0, STANDING_Y, 0)
 	var y := 0.0
-	for key in ["money"] + Drone.NEEDS:
-		var stacked: bool = key != "money" and int(Drone.BARS[key].levels) > 1
+	for key in ["money", "share"] + Drone.NEEDS:
+		var stacked: bool = not key in ["money", "share"] and int(Drone.BARS[key].levels) > 1
 		if stacked:
 			y -= STRIP_ROOM
 			_stacks[key] = _strip(y, STACK)
-		_quad(Vector3(0, y, 0), 0.0, BORDER, -1, BAR_W + 0.08, BAR_H + 0.07)
-		_quad(Vector3(0, y, 0), 0.0, Color(0.1, 0.09, 0.14, 1.0), 0, BAR_W + 0.04, BAR_H + 0.03)
+		var frame := _quad(Vector3(0, y, 0), 0.0, BORDER, -1, BAR_W + 0.08, BAR_H + 0.07)
+		var back := _quad(Vector3(0, y, 0), 0.0, Color(0.1, 0.09, 0.14, 1.0), 0, BAR_W + 0.04, BAR_H + 0.03)
 		_fills[key] = _quad(Vector3(-BAR_W * 0.5, y, 0.002), BAR_W * 0.5, COLORS.get(key, Color(0.7, 0.7, 0.7)), 1, BAR_W, BAR_H)
+		if key == "share":
+			_share_parts = [frame, back, _fills[key]]
 		y -= BAR_H + 0.03
 	_tier = _strip(0.0, TIER)
 
@@ -71,14 +74,18 @@ func _quad(at: Vector3, anchor: float, color: Color, priority: int, w: float, h:
 
 
 ## Fills the bars from the drone, turns to face `camera`, and hides when `shown` is false.
-func refresh(drone: Drone, shown: bool, camera: Camera3D) -> void:
+## `money`: their money bar ({tier, progress}: Levels.money_bar). `share`: how much of their business the hero owns, or -1 if
+## they run none (that bar is not shown).
+func refresh(drone: Drone, shown: bool, camera: Camera3D, money := {"tier": 0, "progress": 0.0}, share := -1.0) -> void:
 	if camera != null:
 		global_basis = camera.global_basis
 	for key in _fills:
-		var level: float = Wealth.progress(drone.wallet) if key == "money" else Drone.level_progress(drone.bars[key])
+		var level: float = float(money.progress) if key == "money" else (maxf(0.0, share) if key == "share" else Drone.level_progress(drone.bars[key]))
 		_fills[key].scale.x = maxf(0.001, level)
 		_fills[key].get_parent().visible = shown
-	_tier.scale.x = maxf(0.001, float(Wealth.tiers(drone.wallet)) / float(Wealth.MAX_TIER))
+	for part in _share_parts:
+		part.visible = shown and share >= 0.0
+	_tier.scale.x = maxf(0.001, float(money.tier) / float(Wealth.MAX_TIER))
 	for key in _stacks:
 		_stacks[key].scale.x = maxf(0.001, float(Drone.full_levels(drone.bars[key])) / float(Drone.BARS[key].levels))
 	for part in _strip_parts:

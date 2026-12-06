@@ -37,20 +37,20 @@ func _bike_camp(w: World) -> Machine:
 func test_a_runner_saves_up_pays_and_fetches_a_bike_from_a_camp_making_them() -> void:
 	var w := _town()
 	var d := _runner(w)
-	var need := Ladder.price(2) + Catalog.base_price("old_bike") + Drone.RESERVE
-	check(is_equal_approx(w.levels.savings_needed(d), need), "level 2 asks the price, a bike's worth and the reserve ($%.0f)" % need)
-	w.levels.give(d, need - d.wallet)
-	w.levels.step(1.0)
-	check(not d.runner.rank.ordered() and w.levels.missing_source(d) == "old_bike", "with only a homeless camp about, there is no bike to be had: nothing is paid")
-	var camp := _bike_camp(w)
-	check(camp.item == "old_bike" and camp.offers("old_bike"), "the camp a level up and switched over, there is a bike on its shelf")
-	d.wallet = need - 1.0
+	var price := Ladder.price(2)
+	check(w.levels.savings_needed(d) == price, "level 2 asks $%.0f; the bike is bought on top" % price)
+	w.levels.give(d, price - 1.0 - d.wallet)
 	w.levels.step(1.0)
 	check(not d.runner.rank.ordered() and w.profession_of(d) == "Cart runner", "a dollar short: not yet")
-	d.wallet = need
+	var funds := price + Catalog.base_price("old_bike") * 2.0 + Drone.RESERVE
+	w.levels.give(d, funds - d.wallet)
+	w.levels.step(1.0)
+	check(d.runner.rank.ordered() and w.levels.waiting_on(d) == {"old_bike": 1} and w.levels.missing_source(d) == "old_bike", "with only a homeless camp about, there is no bike to be had: it waits, its money in hand")
+	var camp := _bike_camp(w)
+	check(camp.item == "old_bike" and camp.offers("old_bike"), "the camp a level up and switched over, there is a bike on its shelf")
 	var sold := camp.sold_total
 	w.levels.step(1.0)
-	check(d.runner.rank.ordered() and is_equal_approx(d.wallet, need - Ladder.price(2)) and w.logistics.hauling.rig_job(d).get("target") == camp, "with it saved they pay the price, and the errand is to the camp for the bike")
+	check(d.wallet == funds and w.logistics.hauling.rig_job(d).get("target") == camp, "the errand is to the camp for the bike")
 	for i in 200:
 		w.tick(1.0)
 		if d.runner.rank.level > 1:

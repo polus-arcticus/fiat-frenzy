@@ -7,6 +7,7 @@ extends RefCounted
 
 const METAL := Color(0.30, 0.31, 0.34)
 const LAMP_GLOW := Color(1.0, 0.84, 0.5)
+const SOCKET := Color(0.98, 0.8, 0.12)
 const POOL := Color(1.0, 0.78, 0.42, 0.45)
 const GLASS := Color(0.62, 0.70, 0.76)
 const SIGN_RED := Color(0.78, 0.16, 0.14)
@@ -65,6 +66,7 @@ static func assemble(baked: Dictionary) -> Node3D:
 	if not heads.is_empty():
 		var glow := _many("LampLights", _head().to_mesh(), heads, Watercolor.glowing())
 		glow.add_to_group("night_lights")
+		glow.add_to_group("lamp_heads")  # (a dark night gives the near ones a real light: LampLights)
 		glow.visible = false
 		root.add_child(glow)
 		var pools := _many("LightPools", _pool(), heads, _pool_material())
@@ -98,6 +100,11 @@ static func model(kind: String) -> CityBuilder.Buf:
 			_box(b, Vector3(-0.07, 0, -0.07), Vector3(0.07, 4.6, 0.07), METAL)          # the pole
 			_box(b, Vector3(-0.04, 4.45, -0.8), Vector3(0.04, 4.55, 0.0), METAL)        # its arm, over the road
 			_box(b, Vector3(-0.2, 4.3, -0.95), Vector3(0.2, 4.45, -0.55), METAL.darkened(0.2))  # the lamp's hood
+		"outlet":  # a yellow weatherproof socket, a hand's breadth out from a pole or a wall
+			_box(b, Vector3(-0.14, 0.9, 0.06), Vector3(0.14, 1.28, 0.17), SOCKET)
+			for x in [-0.045, 0.045]:
+				_box(b, Vector3(x - 0.015, 1.02, 0.17), Vector3(x + 0.015, 1.08, 0.18), METAL.darkened(0.5))
+			_box(b, Vector3(-0.025, 1.16, 0.17), Vector3(0.025, 1.24, 0.18), Color(0.2, 0.75, 0.35))  # its light
 		"bus_stop", "tram_stop":
 			_box(b, Vector3(-1.5, 0.15, 0.55), Vector3(1.5, 2.3, 0.6), GLASS)           # the back, glass
 			_box(b, Vector3(-1.5, 0.15, -0.3), Vector3(-1.45, 2.3, 0.6), GLASS)         # a side

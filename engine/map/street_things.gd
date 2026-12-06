@@ -4,6 +4,7 @@
 ## bumps into (hedges and walls are solid). Each thing belongs to the tile it stands in, as its buildings do.
 ##   lamp  bus_stop  tram_stop  stop_sign  give_way  traffic_light  crossing (a zebra across the road)  bike_stand  bench
 ##   bin  recycling  organics  fountain (some of them have a bin of the sim's in front: MapLitter)
+##   outlet (a power socket for the hero's phone: on one lamp in OUTLET_ONE_IN, and on a gas station's walls)
 ##   and lines: hedge  wall  fence
 class_name StreetThings
 extends RefCounted
@@ -26,6 +27,8 @@ const LIT_KINDS := ["primary", "secondary", "tertiary", "residential", "pedestri
 ## How near a road is looked for (further than any is wide): the cells the roads and lamps are sorted into, so that placing
 ## a thing looks only at what is round it, however big the map.
 const ROAD_NEAR := 32.0
+const OUTLET_ONE_IN := 3     # so many lamps to one with a socket on its pole (picked by where it stands: the same every time)
+const FUEL_OUTLETS := 3      # a gas station building has sockets on this many of its walls, the longest
 
 
 ## The points and lines of a raw answer, by kind, in region metres: {points: [{kind, at, tags}], lines: [{kind, pts}]}. (What
@@ -156,7 +159,37 @@ static func of(district: Dictionary, kerbs: Kerbs, tile_key := "") -> Dictionary
 		for piece in Geometry2D.intersect_polyline_with_polygon(l.pts, square):
 			if piece.size() >= 2:
 				lines.append({"kind": l.kind, "pts": piece})
+	for t in things.filter(func(t): return t.kind == "lamp" and has_outlet(t.at)):
+		things.append({"kind": "outlet", "at": t.at, "yaw": t.yaw})
+	things.append_array(_fuel_outlets(district, owned))
 	return {"things": things, "lines": lines}
+
+
+## Does the lamp standing at `at` have a socket on its pole?
+static func has_outlet(at: Vector2) -> bool:
+	return posmod(hash(Vector2i(at.round())), OUTLET_ONE_IN) == 0
+
+
+# The sockets on a gas station's walls (a building the map tags amenity=fuel: OsmImport), in the middle of its longest walls.
+# A socket's yaw turns its front back into the wall, so it stands out from it (as one on a lamp stands out from the pole).
+static func _fuel_outlets(district: Dictionary, owned: Rect2) -> Array:
+	var out: Array = []
+	for b in district.get("buildings", []):
+		if not b.get("fuel", false):
+			continue
+		var pts := MapSites.pts(b.poly)
+		var walls: Array = []
+		for k in pts.size():
+			walls.append([pts[k], pts[(k + 1) % pts.size()]])
+		walls.sort_custom(func(a, c): return a[0].distance_squared_to(a[1]) > c[0].distance_squared_to(c[1]))
+		for wall in walls.slice(0, FUEL_OUTLETS):
+			var mid: Vector2 = (wall[0] + wall[1]) * 0.5
+			var n: Vector2 = (wall[1] - wall[0]).normalized().orthogonal()
+			if Geometry2D.is_point_in_polygon(mid + n * 0.2, pts):
+				n = -n
+			if owned.has_point(mid):
+				out.append({"kind": "outlet", "at": mid, "yaw": _yaw(-n)})
+	return out
 
 
 static func _yaw(facing: Vector2) -> float:

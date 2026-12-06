@@ -12,10 +12,13 @@ static func spawn(parent: Node, world: World, scenario: Scenario) -> void:
 		if view is DroneView and view.drone == world.cast.sage:
 			view.go_bare()  # he is not a thing with bars
 			view.wear(Emblem.new(), PIN_AT)
+	parent.add_child(StationFrontView.new().setup(scenario.district))
+	parent.add_child(StationHallView.new().setup())
+	parent.add_child(StationConcourseView.new().setup())
 	for door in world.portals.all:  # (the one way through is the story's lift)
 		parent.add_child(LiftView.new().setup(door))
 	if not scenario.lift.is_empty():
-		parent.add_child(UpgradeRoomView.new().setup(scenario.lift))
+		parent.add_child(UpgradeRoomView.new().setup(scenario.lift, world.gun_tree))
 	if not scenario.sage_house.is_empty():
 		parent.add_child(SageHouseView.new().setup(scenario.sage_house))
 	if not scenario.ecb_gate.is_empty():

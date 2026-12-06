@@ -73,8 +73,18 @@ func heads_in(zone: String) -> int:
 	return n
 
 
+## The zone's book boxes (BookBox).
+func boxes_in(zone: String) -> Array:
+	return _of(zone).boxes
+
+
 func fires_in(zone: String) -> Array:
 	return _of(zone).fires
+
+
+## The zone's solar panels (SolarPanel).
+func panels_in(zone: String) -> Array:
+	return _of(zone).panels
 
 
 func hospitals_in(zone: String) -> Array:
@@ -84,7 +94,7 @@ func hospitals_in(zone: String) -> Array:
 ## Everything that stands in the street in `zone`, which a thing put down must keep clear of.
 func standing_in(zone: String) -> Array:
 	var out: Array = []
-	for list in [_w.machines, _w.fires, _w.hospitals, _w.bottle_depots, _w.bins]:
+	for list in [_w.machines, _w.fires, _w.panels, _w.hospitals, _w.bottle_depots, _w.bins]:
 		for o in list:
 			if o.zone == zone:
 				out.append(o)
@@ -99,8 +109,12 @@ func solids_in(zone: String) -> Array:
 		var out: Array[Footprint] = []
 		for m in e.machines:
 			out.append(m.solid())
+			if m.residence != null:
+				out.append_array(m.residence.pitched())  # (a ring's tents, beside its stalls)
 		for f in e.fires:
 			out.append(f.solid())
+		for p in e.panels:
+			out.append(p.solid())
 		for h in e.hospitals:
 			out.append(h.solid())
 		e.solids = out
@@ -127,7 +141,7 @@ func _of(zone: String) -> Dictionary:
 	return _index.get(zone, _EMPTY)
 
 
-const _EMPTY := {"drones": [], "runners": [], "machines": [], "bins": [], "fires": [], "hospitals": [], "solids": []}
+const _EMPTY := {"drones": [], "runners": [], "machines": [], "bins": [], "boxes": [], "fires": [], "panels": [], "hospitals": [], "solids": []}
 
 
 func _rebuild() -> void:
@@ -142,15 +156,19 @@ func _rebuild() -> void:
 		_entry(m.zone).machines.append(m)
 	for b in _w.bins:
 		_entry(b.zone).bins.append(b)
+	for b in _w.boxes:
+		_entry(b.zone).boxes.append(b)
 	for f in _w.fires:
 		_entry(f.zone).fires.append(f)
+	for p in _w.panels:
+		_entry(p.zone).panels.append(p)
 	for h in _w.hospitals:
 		_entry(h.zone).hospitals.append(h)
 
 
 func _entry(zone: String) -> Dictionary:
 	if not _index.has(zone):
-		_index[zone] = {"drones": [], "runners": [], "machines": [], "bins": [], "fires": [], "hospitals": [], "solids": null}
+		_index[zone] = {"drones": [], "runners": [], "machines": [], "bins": [], "boxes": [], "fires": [], "panels": [], "hospitals": [], "solids": null}
 	return _index[zone]
 
 

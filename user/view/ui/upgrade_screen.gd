@@ -11,6 +11,7 @@ signal chosen(kind: String, product: String)
 const CARD := Vector2(270, 330)
 
 var machine: Machine
+var courier: Drone = null  # set instead of `machine` when it is a hauler's choice
 var _heading: Label
 var _line: Label
 var _cards: HBoxContainer
@@ -36,7 +37,22 @@ func _ready() -> void:
 	v.add_child(_cards)
 
 
+## A hauler's level 3 (Levels.choose_rig): a passenger buggy, or the trailer made faster.
+func open_courier(w: World, d: Drone) -> void:
+	machine = null
+	courier = d
+	_heading.text = "Congratulations!"
+	_line.text = "%s has the money and the parts for level %d." % [d.shown_name(), d.runner.rank.level]
+	Ui.clear(_cards)
+	var rig := d.runner.rig()
+	_cards.add_child(_frame("Pedal buggy", "buggy", "Carries you for a fare, called from your phone, within %d m of their home.\n\nThey stop hauling for good: put up another cart runner, or the town's shops run out." % int(Runner.LADDER.stat(Runner.CHOICE_AT, "range")), Runner.BUGGY, ""))
+	_cards.add_child(_frame("Faster trailer", "old_bike", "%.1f m a second, up from %.1f.\n\nStill hauls %d a load for the town. No taxi." % [rig.speed * Runner.FASTER_BY, rig.speed, rig.load], Runner.FASTER, ""))
+	visible = true
+	opened.emit()
+
+
 func open(w: World, m: Machine) -> void:
+	courier = null
 	machine = m
 	_heading.text = "Congratulations!"
 	_line.text = "%s's business is now a %s, level %d: it makes more and holds more." % [
@@ -61,19 +77,22 @@ func done() -> void:
 
 # One choice: its picture, what it is, what it does in numbers, and the button that takes it.
 func _card(w: World, m: Machine, kind: String, product: String) -> PanelContainer:
+	return _frame({"open": "New: %s", "faster": "Faster %s", "leaner": "Leaner %s"}[kind] % _name(product), product, _effect(w, m, kind, product), kind, product)
+
+
+func _frame(heading: String, picture: String, words: String, kind: String, product: String) -> PanelContainer:
 	var card := PanelContainer.new()
 	card.add_theme_stylebox_override("panel", Ui.box(Color(1, 0.99, 0.94), 8, 14, Ui.INK, 2))
 	card.custom_minimum_size = CARD
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 8)
 	card.add_child(v)
-	var named := _name(product)
-	var title := Ui.label(v, {"open": "New: %s", "faster": "Faster %s", "leaner": "Leaner %s"}[kind] % named, 22)
+	var title := Ui.label(v, heading, 22)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var icon := ItemIcon.new(product, 96.0)
+	var icon := ItemIcon.new(picture, 96.0)
 	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(icon)
-	var text := Ui.label(v, _effect(w, m, kind, product), 16)
+	var text := Ui.label(v, words, 16)
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var button := Button.new()

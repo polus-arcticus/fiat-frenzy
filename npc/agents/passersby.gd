@@ -51,6 +51,7 @@ var served := {"food": 0, "drink": 0}     # sales to them today...
 var lost := {"food": 0, "drink": 0}       # ...and those who left today still wanting, never having had it
 var yesterday := {}                       # {served, lost}
 var sales := 0                            # every sale to a passerby, all told
+var prettified := 0.0                     # what a pretty street has made them carry, all told (Areas)
 var _due := 0.0
 var _owed := {}                           # zone -> how many of its summary crowd are due (a fraction, carried on)
 var _day := 0
@@ -118,10 +119,21 @@ func _roll(d: Drone, dice: RandomNumberGenerator) -> void:
 	while level < LEVELS.size() and roll > LEVELS[level - 1]:
 		roll -= LEVELS[level - 1]
 		level += 1
-	d.growth.add(Growth.total_for(level))
 	d.wallet = snappedf(CASH + CASH_A_LEVEL * level + dice.randf_range(-CASH_GIVE, CASH_GIVE), 0.25)
 	for bar in NEEDS:
 		d.bars[bar] = dice.randf_range(BAR_FROM, 1.0)
+
+
+# A pretty street does them good: they carry `amount` more of what they brought, once. It is money from outside, so it is
+# counted as brought (the sum of all money still equals what the gun printed and the crowd brought, less what it took away).
+func _please(d: Drone, amount: float) -> void:
+	if amount <= 0.0:
+		return
+	d.pleased = true
+	var extra := snappedf(d.wallet * amount, 0.05)
+	d.wallet += extra
+	_w.ledger.brought += extra
+	prettified += extra
 
 
 ## The crowd of a zone the hero is not in, in summary (TileSummary, and Passersby.step for the tiles round the hero): those who
@@ -155,6 +167,7 @@ func _pass_through(zone: String, from: Vector2, to: Vector2) -> void:
 	d.home = to
 	_roll(d, _w.rng)
 	_w.ledger.brought += d.wallet
+	_please(d, _w.areas.along(zone, from, to, "pretty"))
 	var had := {}
 	for i in NEEDS.size():
 		var job := _errand(d)
@@ -201,6 +214,8 @@ func _go(d: Drone, dt: float) -> void:
 	if _w.clock.time - d.arrived_at > STAY:
 		_leave(d)
 		return
+	if not d.pleased:
+		_please(d, _w.areas.at(d.zone, d.pos, "pretty"))
 	if d.job.get("for") != "cash":
 		var bill := _w.cash.nearest_loose(d.pos, Cash.SCAN, d.zone)
 		if bill != null:  # money in the street comes before anything

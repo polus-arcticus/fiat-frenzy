@@ -16,14 +16,21 @@ static func next_step(w: World, d: Drone) -> String:
 		var wanted := int(next.materials[item])
 		if not b.rank.ordered():
 			return "%d %s" % [wanted, _named(item)]
-		var held: int = m.materials_in(item) if m != null else d.runner.parts.count(item)
+		var held: int = m.materials_held(item) if m != null else d.runner.parts.count(item)
 		return "%d of %d %s" % [mini(held, wanted), wanted, _named(item)])
-	if b.rank.ordered():
-		return "%s: paid for, waiting on %s%s." % [called, ", ".join(parts), "" if m != null else " (they fetch it themselves)"]
-	var missing := w.levels.missing_source(d)
+	if m != null and next.materials.has("scrap") and m.def().level_scrap != "":
+		parts.append("(a %s counts as %d scrap)" % [_named(m.def().level_scrap), MachineDef.SCRAP_WORTH])
 	var need := w.levels.savings_needed(d)
 	var asks := " and %s" % ", ".join(parts) if not parts.is_empty() else ""
-	var text := "%s: $%.0f%s.\nSaved $%.0f of the $%.0f it takes to start." % [called, Ladder.price(b.rank.level + 1), asks, minf(d.wallet, need), need]
+	var text := "%s: %s%s.\nHolds %s of the %s." % [called, Wealth.text(need), asks, Wealth.text(floorf(minf(d.wallet, need))), Wealth.text(need)]
+	var schooling := w.levels.lacks_education(d)
+	if schooling > 0:
+		text += "\nAsks an %s education: %d of %d points, by reading." % [Shelf.NAMES[schooling - 1], d.education, Shelf.LEVELS[schooling - 1]]
+	if b.rank.ordered():
+		if w.levels.waiting_on(d).is_empty():
+			return text  # (all in: only the money is short)
+		text += " Waiting on the materials%s." % ("" if m != null else " (they fetch them themselves)")
+	var missing := w.levels.missing_source(d)
 	if missing != "":
 		text += "\nNot to be had near here yet: %s." % _named(missing)
 	return text

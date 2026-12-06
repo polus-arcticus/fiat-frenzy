@@ -31,6 +31,10 @@ const TABLE := {
 		"wear": [["beanie", "#35475f"]]},
 	"electronics": {"model": "builder", "off": BARE, "colours": {"vest": "#2c6f8f", "shirt": "#cfe6ee", "legs": "#2b3440"},
 		"wear": [["visor", "#2c6f8f"], ["apron", "#3b4350"]]},
+	"wasteman": {"model": "builder", "off": BARE, "colours": {"vest": "#5b7a3a", "shirt": "#c9c08a", "legs": "#4a3f2a"},
+		"wear": [["bucket", "#8aa04c"], ["apron", "#7a5a2e"]]},
+	"wizard": {"model": "builder", "off": BARE, "colours": {"vest": "#3b2766", "shirt": "#5a3f8f", "legs": "#2a1c48"},
+		"wear": [["robe", "#3b2766"], ["beard", "#d9d6cc"], ["pointed", "#3b2766"]]},
 	"tent": {"model": "builder", "off": BARE, "colours": {"vest": "#3a63ab", "shirt": "#87a8de", "legs": "#27334c"},
 		"wear": [["beanie", "#c43c3c"], ["bobble", "#f2ede0"]]},
 	"farmer": {"model": "builder", "off": BARE, "colours": {"vest": "#3d608c", "shirt": "#b53c2f", "legs": "#3d608c"},
@@ -175,6 +179,17 @@ static func _pin(skeleton: Skeleton3D, piece: String, colour: Color) -> void:
 		"bucket":
 			_round(skeleton, "head", 0.19, 0.15, 0.035, Vector3(0, 1.745, 0), colour)
 			_round(skeleton, "head", 0.135, 0.11, 0.1, Vector3(0, 1.805, 0), colour)
+		"robe":  # a skirt down to the shins, tied with rope
+			_round(skeleton, "hips", 0.3, 0.19, 0.66, Vector3(0, 0.66, 0), colour)
+			_round(skeleton, "hips", 0.2, 0.2, 0.045, Vector3(0, 0.99, 0), Color(0.62, 0.5, 0.3))
+		"beard":  # long and unkempt, down the chest
+			_box(skeleton, "head", Vector3(0.17, 0.13, 0.06), Vector3(0, 1.52, 0.13), colour)
+			_box(skeleton, "head", Vector3(0.1, 0.16, 0.045), Vector3(0.01, 1.39, 0.15), colour, Vector3(0, 0, 0.08))
+		"pointed":  # a wide brim and a tall point, bent over, with a star
+			_round(skeleton, "head", 0.23, 0.23, 0.018, Vector3(0, 1.75, 0), colour)
+			_round(skeleton, "head", 0.13, 0.05, 0.28, Vector3(0, 1.9, 0), colour)
+			_round(skeleton, "head", 0.05, 0.005, 0.17, Vector3(0.04, 2.09, -0.01), colour, Vector3(0, 0, -0.55))
+			_box(skeleton, "head", Vector3(0.05, 0.05, 0.01), Vector3(0, 1.85, 0.112), Color(0.96, 0.82, 0.3), Vector3(0, 0, PI / 4.0))
 		"apron":
 			_box(skeleton, "chest", Vector3(0.22, 0.22, 0.02), Vector3(0, 1.2, 0.13), colour)
 			_box(skeleton, "hips", Vector3(0.32, 0.46, 0.02), Vector3(0, 0.83, 0.128), colour)

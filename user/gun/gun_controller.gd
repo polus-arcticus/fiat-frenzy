@@ -1,11 +1,11 @@
-## CONTROLLER. The money gun in the player's hands. Hold fire to print bills: each is a real Bill in the
-## model, and a paper projectile in the world. A bill that hits someone is delivered by its mode, and one
+## CONTROLLER. The money gun in the player's hands. Hold fire to print money: each shot is a real Bill in the
+## model (a note, or a wad of them), and a paper projectile in the world. One that hits someone is theirs, and one
 ## that misses lands in the street for anyone to pick up (the player by walking over it, NPCs by fetching
-## it). The bill's size, the rate of fire and the modes it has are the hero's gun tree's (GunTree). Two modes for now,
-## changed with the scroll wheel:
-##   GIFT    hold to spray bills: money for nothing, earns rep
-##   INVEST  one contract a click: it buys all that can still be bought of the business it hits (Equity), and is void
-##           anywhere else. It is never left on the ground.
+## it). Which gun it is, and so the note, the wad and the rate of fire, is the hero's gun tree's (GunTree); the scroll
+## wheel flips between the guns owned.
+##   left click   hold to spray: money for nothing
+##   right click  one contract a click: it buys all that can still be bought of the business it hits (Equity), and is void
+##                anywhere else. It is never left on the ground.
 ##
 ## Hits are reported in bursts, so a stream of bills on one person reads as one line, not dozens.
 class_name GunController
@@ -19,10 +19,11 @@ const LAYER_MACHINE := 8
 const RANGE := 30.0
 const MUZZLE_SPEED := 17.0
 const CONTRACT_COOL := 0.5  # seconds between one contract and the next
-var mode := "gift"
+const TILT := 0.7  # seconds the panel stays tipped up after a contract
 var world: World
 var camera: Camera3D
-var _was_held := false  # (a contract goes with each pull of the trigger, not for as long as it is held)
+var _was_invest := false  # (a contract goes with each click, not for as long as the button is held)
+var _tilt := 0.0
 ## Off until the player has the gun in their hands (the intro drops it at their feet).
 var enabled := true
 ## Put away without being switched off (riding a bike): invisible, and it won't fire.
@@ -45,27 +46,22 @@ func setup(w: World, cam: Camera3D) -> GunController:
 	return self
 
 
-func toggle_mode() -> void:
-	cycle_mode(1)
-
-
 func set_enabled(on: bool) -> void:
 	enabled = on
 	visible = enabled and not suppressed
+	_was_invest = true  # (a right click that put something away is not a contract too: it must be let go first)
 
 
 func set_suppressed(on: bool) -> void:
 	suppressed = on
 	visible = enabled and not suppressed
+	_was_invest = true
 
 
-## Steps through the modes (the scroll wheel): +1 next, -1 previous.
-func cycle_mode(step: int) -> void:
-	if not enabled:
-		return
-	var modes := world.gun_tree.modes()  # (the finance modes the hero has: see GunTree)
-	mode = modes[posmod(modes.find(mode) + step, modes.size())]
-	rig.set_mode(mode)
+## Flips to the next (+1) or last (-1) of the guns owned (the scroll wheel).
+func cycle_gun(step: int) -> void:
+	if enabled and not suppressed and world.gun_tree.cycle(step):
+		rig.set_gun(world.gun_tree.gun())
 
 
 ## Who the crosshair is on: {drone, point}, with drone null if it's on nothing the gun can pay.
@@ -87,40 +83,49 @@ func aim() -> Dictionary:
 
 
 func _process(delta: float) -> void:
-	step(enabled and not suppressed and Input.is_action_pressed("fire") and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED, delta)
+	var live := enabled and not suppressed and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	step(live and Input.is_action_pressed("fire"), delta, Input.is_action_pressed("invest"), live)
 	_report_in -= delta
 	if _report_in <= 0.0:
 		_report_in = 0.4
 		flush()
 
 
-## Moves the gun on by `delta` with the trigger `held` or not. Gift mode sprays bills while held. Invest mode spits one
-## contract at each pull.
-func step(held: bool, delta: float) -> void:
+## Moves the gun on by `delta`: the trigger `held` or not (money sprays while it is), and the contract button `invest` down
+## or not (one contract as it goes down, if the gun is `live`: out, and the mouse the game's).
+func step(held: bool, delta: float, invest := false, live := true) -> void:
 	_cool = maxf(0.0, _cool - delta)
-	rig.set_mode(mode)  # keeps the rig in step if the mode was set directly
-	if mode == "invest":
-		if held and not _was_held and _cool <= 0.0:
-			_cool = CONTRACT_COOL
-			shoot_contract()
+	_tilt = maxf(0.0, _tilt - delta)
+	rig.set_gun(world.gun_tree.gun())  # (a bench may have fitted a new one)
+	if invest and not _was_invest and live and _cool <= 0.0 and world.gun_tree.invests():
+		_cool = CONTRACT_COOL
+		_tilt = TILT
+		shoot_contract()
 	elif held and _cool <= 0.0:
 		_cool = 1.0 / world.gun_tree.shots_per_second()
 		shoot()
-	_was_held = held
+	_was_invest = invest
+	rig.set_mode("invest" if _tilt > 0.0 else "gift")
 
 
-## Prints one bill and sends it toward whatever the crosshair is on.
+## Prints one shot and throws it toward whatever the crosshair is on: a note, or a wad, split among the gun's pellets. Returns
+## the first.
 func shoot() -> Bill:
 	var a := aim()
 	rig.play_fire()
 	var from := rig.muzzle.global_position
-	var target: Vector3 = a.point
-	var dir := (target - from).normalized()
-	dir = dir.rotated(camera.global_basis.y, randf_range(-0.03, 0.03)).rotated(camera.global_basis.x, randf_range(-0.02, 0.04))
-	var bill := world.gun.fire(world.gun_tree.bill_value(), mode)
-	var p := BillProjectile.new().launch(bill, world, from + dir * 0.5, dir * MUZZLE_SPEED * randf_range(0.92, 1.05), _on_hit)
-	_fx().add_child(p)
-	return bill
+	var gun := world.gun_tree.gun()
+	var aimed: Vector3 = ((a.point as Vector3) - from).normalized()
+	var spread: float = gun.spread
+	var first: Bill = null
+	for k in int(gun.pellets):
+		var dir := aimed.rotated(camera.global_basis.y, randf_range(-spread, spread)).rotated(camera.global_basis.x, randf_range(-spread * 0.7, spread * 1.3))
+		var bill := world.gun.fire(world.gun_tree.shot_value() / int(gun.pellets), "gift")
+		var p := BillProjectile.new().launch(bill, world, from + dir * 0.5, dir * MUZZLE_SPEED * randf_range(0.92, 1.05), _on_hit, gun.size)
+		_fx().add_child(p)
+		if first == null:
+			first = bill
+	return first
 
 
 ## Spits a contract toward whatever the crosshair is on.
@@ -170,9 +175,9 @@ func flush() -> void:
 
 ## Hands someone a gift or an investment of up to `amount` straight away, with no flying bills. For scripted
 ## use (tests and the capture tool); returns a line describing what happened.
-func apply(d: Drone, amount: float) -> String:
+func apply(d: Drone, amount: float, invest := false) -> String:
 	var text := ""
-	if mode == "gift":
+	if not invest:
 		world.gun.gift(d, amount)
 		text = "gift $%d" % roundi(amount)
 	else:
@@ -183,7 +188,7 @@ func apply(d: Drone, amount: float) -> String:
 			text = _full(r.stake)
 		else:
 			text = "invested $%d: you own %d%%" % [roundi(r.accepted), Equity.percent(r.stake)]
-	_float_text(d, text, mode == "invest")
+	_float_text(d, text, invest)
 	applied.emit("%s: %s" % [d.shown_name(), text])
 	return text
 

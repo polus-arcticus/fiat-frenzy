@@ -1,11 +1,9 @@
 ## Survival and Maslow's order: how the bars drain, and what a drone therefore demands.
 ##   1. survival, most pressing bar first: food, drink, and warmth (a barrel fire or a tent bed) when
 ##      it is cold or night is falling
-##   2. its vocation: repairing its machine, then keeping its input inventory stocked from suppliers
-##   3. a runner's deliveries
-##   4. short of cash: collecting bottles for the deposit (Collecting)
-##   5. a farmer's: the work their crop is waiting on (Fieldwork)
-##   6. loose money lying nearby
+##   2. its vocations, each an Errand that says whether it is wanted, in the order of Logistics.vocations: repairing its
+##      machine; a runner's part, then deliveries; collecting bottles when short of cash; a farmer's field work; and last,
+##      loose money lying nearby
 ## Survival comes first when it can be answered. When no supply can answer it (nothing for sale, or
 ## nothing affordable) the drone moves on to its vocation rather than waiting, or a baker too hungry to
 ## buy flour would starve in a town whose only bread is the bakery's.
@@ -194,19 +192,7 @@ func demands(d: Drone) -> Array:
 			survival.append([Drone.BARS[bar].cls, d.bars[bar]])
 	survival.sort_custom(func(a, b): return a[1] < b[1])
 	var out: Array = survival.map(func(x): return x[0])
-	var m = _w.machine_of(d)
-	if m != null:
-		if not m.working:
-			if d.wallet >= m.repair_needs():
-				out.append("repair")
-	if d.kind == "runner":
-		if _w.logistics.hauling.part_wanted(d) != "":
-			out.append("rig")  # before the next load: whether anyone sells it is for the planner to find out
-		out.append("haul")  # whether there is anything to deliver is for the planner to find out
-	if _w.logistics.collecting.wants(d):
-		out.append("collect")  # short of cash: bottles to the depot (Collecting)
-	if m != null and m.crop != null and m.working and m.crop.wants_work(m):
-		out.append("field")  # the crop is waiting on them (Fieldwork)
-	if _w.cash.nearest_loose(d.pos, Cash.SCAN, d.zone) != null:
-		out.append("cash")  # last: loose money is only worth a detour when there is nothing better to do
+	for vocation in _w.logistics.vocations:
+		if vocation.wants(d):
+			out.append(vocation.id())
 	return out

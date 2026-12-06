@@ -45,6 +45,9 @@ func _run() -> void:
 	await _shot("4_screen_arrived", 60)
 	(game.inventory.find_child("Slot_open_0", true, false) as Button).pressed.emit()
 	await _shot("4b_the_table_again", 30)
+	for group in Workers.GROUPS:
+		(game.inventory.find_child("Group_%s" % group.id, true, false) as Button).pressed.emit()
+		await _shot("4b_%s" % group.id, 15)
 	game.inventory._residents.picker.close()
 	(game.inventory.find_child(TentPanel.slot_name(w.lodging.housed(tent)[1].uid), true, false) as Button).pressed.emit()
 	await _shot("4c_someone", 30)

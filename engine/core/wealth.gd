@@ -1,27 +1,51 @@
-## How much money someone has, on a scale you can read at a glance from across the street: a count of orders of magnitude, and how
-## far through the current one they are. Under $1 is nothing at all (broke). Each tenfold is a notch: $10 is one notch, $100 two,
-## $1,000 three, $10,000 four (the most the scale shows). Within a notch the fill runs from empty at the order's start to full as
-## they reach the next: $10 to $100 fills as $10 to $100, so $55 is half.
+## How much money someone has, on a scale you can read at a glance from across the street: the money bar and the strip over it.
+## The marks are $50, $500, $5,000, $50,000 and so on, ten times each (the price curve of the levels: Ladder). The bar fills to
+## the next mark; reaching one, it "dings": the bar starts again and the strip above gains a notch. A business owner's bar is
+## to their business's next level instead (Levels.money_bar), since their wallet is its account. And how money is written.
 class_name Wealth
 extends RefCounted
 
-const MAX_TIER := 4
+const FIRST := 50.0
+const MAX_TIER := 16   # marks the strip has room for: $50 up to $50 quadrillion
+const SUFFIXES := ["", "K", "M", "B", "T", "Qa", "Qi"]
 
 
-## The orders of magnitude of `money`: 0 below $10, 1 from $10, 2 from $100, 3 from $1,000, up to MAX_TIER.
+## The money at mark `tier` (from 1): $50, $500, ...
+static func mark(tier: int) -> float:
+	return FIRST * pow(10.0, tier - 1)
+
+
+## How many marks `money` has passed.
 static func tiers(money: float) -> int:
-	if money < 10.0:
-		return 0
-	return mini(MAX_TIER, int(floor(log(money) / log(10.0) + 0.000001)))
+	var n := 0
+	while n < MAX_TIER and money >= mark(n + 1) - 0.000001:
+		n += 1
+	return n
 
 
-## How far through the current order they are, 0 to 1. Broke (under $1) is empty; $1 to $10 fills the first stretch; after that
-## each order runs from its start (10, 100, ...) to the next.
+## How far from the last mark to the next, 0 to 1.
 static func progress(money: float) -> float:
-	if money < 1.0:
-		return 0.0
 	var t := tiers(money)
 	if t >= MAX_TIER:
 		return 1.0
-	var low := 1.0 if t == 0 else pow(10.0, t)
-	return clampf((money - low) / (pow(10.0, t + 1) - low), 0.0, 1.0)
+	var low := 0.0 if t == 0 else mark(t)
+	return clampf((money - low) / (mark(t + 1) - low), 0.0, 1.0)
+
+
+## "$12.50", "$50", "$850", "$5.25K", "$50M", "$1.2Qa": cents under $100 (unless there are none), whole dollars under
+## $10,000, then three figures and a letter.
+static func text(money: float) -> String:
+	var sign_of := "-" if money < 0.0 else ""
+	var v := absf(money)
+	if v < 100.0 and absf(v - roundf(v)) >= 0.005:
+		return "%s$%.2f" % [sign_of, v]
+	if v < 10000.0:
+		return "%s$%d" % [sign_of, floori(v + 0.005)]
+	var k := 0
+	while v >= 1000.0 and k < SUFFIXES.size() - 1:
+		v /= 1000.0
+		k += 1
+	var shown := "%.2f" % v if v < 10.0 else ("%.1f" % v if v < 100.0 else "%d" % floori(v))
+	if shown.contains("."):
+		shown = shown.rstrip("0").rstrip(".")
+	return "%s$%s%s" % [sign_of, shown, SUFFIXES[k]]

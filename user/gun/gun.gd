@@ -1,9 +1,9 @@
-## The money gun, as the player uses it. Two modes for now (lines of credit come later):
+## The money gun, as the player uses it. Two things it does for now (lines of credit come later):
 ##   gift    money for nothing, sprayed as bills; whoever it reaches keeps it, and thinks better of the player
 ##   invest  one shot spits an investment contract: it buys all that can still be bought of a vendor's business, or of a
 ##           runner's cart (just under half, of what its level is worth: Equity). The money goes to them and the player gets
 ##           that share of the machine's takings on every sale (of the runner's delivery fees), forever.
-## All the money the player hands over, either way, is experience for whoever gets it (see Growth).
+## All the money the player hands over, either way, goes into the wallet of whoever gets it, their business's account if they run one.
 ##
 ## Firing a bill prints it: it exists in the world straight away. If it hits someone it is delivered (hit);
 ## if it misses it lands in the street as loose cash (land) for anyone to pick up. A contract is not money
@@ -36,7 +36,7 @@ func fire(value: float, mode: String) -> Bill:
 
 
 ## The bill hit `d`. Returns {result, amount, stake, overflow}:
-##   "gift"     their wallet (and experience, and rep)
+##   "gift"     their wallet
 ##   "dropped"  anything else: it falls at their feet as loose cash
 func hit(b: Bill, d: Drone) -> Dictionary:
 	if b.mode == "gift":
@@ -111,14 +111,16 @@ func gift(d: Drone, amount: float) -> void:
 	_deliver_gift(d, amount)
 
 
-## Money the hero gives away is experience for the hero too: a gift delivered, a contract accepted (only the dollars that were
+## Money the hero gives away is counted (Ledger.given): a gift delivered, a contract accepted (only the dollars that were
 ## taken), a bed paid for. Bills they pick up, or that others pick up, are not.
 func credit_hero(amount: float) -> void:
 	if _w.player == null or amount <= 0.0:
 		return
-	var gained := _w.player.growth.add(amount)
-	if gained > 0:
-		_w.events.append("t=%d you reached level %d" % [_w.clock.time, _w.player.growth.level])
+	var waiting := _w.gun_tree.to_fit()
+	_w.ledger.given += amount
+	var now := _w.gun_tree.to_fit()
+	if now != waiting and now != "":
+		_w.events.append("t=%d the gun has had its fill: it will take a %s, at a bank's bench" % [_w.clock.time, str(GunTree.node(now).name).to_lower()])
 
 
 ## Buys into `d`'s business (Levels.business_of: a stand's takings, or a runner's cart and its delivery fees): all there is
@@ -156,12 +158,11 @@ func _deliver_gift(d: Drone, amount: float) -> void:
 	_w.chatter.say(d, Lines.GIFT)
 
 
-## Buys the stake, hands the vendor what was accepted, and counts it as experience for them. Returns the dollars accepted.
+## Buys the stake and hands the owner what was accepted, into their business's account. Returns the dollars accepted.
 func _invest_core(d: Drone, b: Dictionary, amount: float) -> float:
 	var accepted: float = (b.equity as Equity).buy(amount, b.rank.level, _hero())
 	if accepted > 0.0:
 		d.wallet += accepted
-		_w.levels.award(d, accepted)
 		credit_hero(accepted)
 		_w.chatter.say(d, Lines.INVEST)
 	return accepted

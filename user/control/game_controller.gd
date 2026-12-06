@@ -46,6 +46,11 @@ var sage_controller: SageController
 var bike_controller: BikeController
 var placement: PlacementController  # putting a tent or a barrel fire down (see Placing)
 var skate_controller: SkateController
+var phone_controller: PhoneController  # C: the phone, and E at an outlet
+var buggy_controller: BuggyController  # the pedal buggies, drawn, and getting into the one called
+var bank_controller: BankController  # the upgrade rooms: the branches' doors, and E at a bench
+var flashlight_controller: FlashlightController  # L: the flashlight's beam
+var books_controller: BooksController  # E at a bin with a book or a street's book box, Q to give one
 var inspector: InspectorController
 var portal_controller: PortalController
 var quest_controller: QuestController
@@ -125,6 +130,16 @@ func _ready() -> void:
 		hub.add_first(quest_controller.board_prompt, quest_controller.board)
 		saves.chapter = world.quests.chapter
 		saves.chapters = QuestBook.CHAPTERS
+	buggy_controller = BuggyController.new().setup(world, player, hud, rides, self, sim)
+	add_child(buggy_controller)
+	hub.add_first(buggy_controller.prompt, buggy_controller.board)
+	phone_controller = PhoneController.new().setup(world, player, gun, hud, screens, landing.map_district(), interaction)
+	add_child(phone_controller)
+	bank_controller = BankController.new().setup(world, player, hud, self, interaction)
+	books_controller = BooksController.new().setup(world, hud, interaction)
+	add_child(bank_controller)
+	flashlight_controller = FlashlightController.new().setup(world, player, hud, self)
+	add_child(flashlight_controller)
 	hub.build()
 	interaction.board_prompt = hub.prompt
 	interaction.board_requested.connect(hub.board)
@@ -146,6 +161,18 @@ func _ready() -> void:
 		grow_town()
 	if scenario != null:
 		StoryBoot.ready_to_play(self, args, not loaded)
+	if "--phone" in args:  # (for a developer: a phone, and the first courier on a buggy; best with --grown)
+		world.phone.dev_grant()
+	if "--night" in args:  # (for a developer: a flashlight in hand, switched on, and a new game starting after dusk)
+		if not flashlight_controller.owned():
+			world.loadout.receive(FlashlightController.ITEM)
+		flashlight_controller.switch(true)
+		if not loaded:
+			world.clock.time = (Clock.NIGHT_FROM + 0.06) * Clock.DAY_SECONDS
+	if "--guns" in args:  # (for a developer: every gun that works, without earning or fitting them)
+		for n in GunTree.in_branch("guns"):
+			if n.live:
+				world.gun_tree.unlock(n.id)
 	for t in landing.tiles():  # (each tile's greenery)
 		if not t.district.get("green", {}).is_empty():
 			var dresser := DressingController.new().setup(t.key, t.district, city)
@@ -402,9 +429,9 @@ func _on_view_changed(third_person: bool) -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed and player.controls_enabled:
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP:
-			gun.cycle_mode(-1)
+			gun.cycle_gun(-1)
 		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			gun.cycle_mode(1)
+			gun.cycle_gun(1)
 	elif e.is_action_pressed("map"):
 		var may_look := player.controls_enabled or player.is_seated()  # (the map can be watched from a seat in a vehicle)
 		if may_look and world.player.care == "" and not inventory.visible and not dialogue.visible and not map_screen.visible:

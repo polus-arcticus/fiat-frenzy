@@ -36,7 +36,7 @@ func run() -> void:
 		guard += 1
 	check(game.dialogue.mode == "menu" and w.sage.met and w.sage.told.has("who"), "reading the first meeting through gives you the list of things to ask (and makes you met)")
 	check(game.dialogue.speaker == "Mr. Nobody" and sage.label == "Mr. Nobody", "and now we know his name")
-	w.player.growth = Growth.new()
+	w.ledger.given = 0.0
 	game.dialogue.chosen.emit("gold")
 	check(game.dialogue.mode == "menu" and not w.sage.told.has("gold"), "asking for a story that isn't open yet at your level just shows the list again")
 	game.dialogue.chosen.emit("shell")

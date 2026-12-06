@@ -163,6 +163,11 @@ func in_talking_range() -> bool:
 	return _w.cast.sage != null and _near(TALK_RANGE) and not _w.player.unconscious()
 
 
+## How far into his stories the hero is let: one, and one more for each mark ($50, $500, ...) of the money they have given away.
+func open_to() -> int:
+	return 1 + Wealth.tiers(_w.ledger.given)
+
+
 ## What he will tell the hero at `level`: [{id, title, told}], in the order of the stories.
 func topics_for(level: int) -> Array:
 	var out: Array = []
@@ -175,7 +180,7 @@ func topics_for(level: int) -> Array:
 ## Starts telling `id`: remembers it, and returns its pages ([] if it isn't open yet at the hero's level).
 func tell(id: String) -> Array:
 	var t := Stories.topic(id)
-	if t.is_empty() or t.level > _w.player.growth.level:
+	if t.is_empty() or t.level > open_to():
 		return []
 	told[id] = true
 	if id == Stories.FIRST:

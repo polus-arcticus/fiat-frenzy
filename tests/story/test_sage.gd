@@ -82,8 +82,8 @@ func test_what_he_will_tell_depends_on_the_level() -> void:
 	var l1 := w.sage.topics_for(1)
 	check(l1.any(func(t): return t.id == "who") and l1.any(func(t): return t.id == "shell") and not l1.any(func(t): return t.id == "gold"), "at level 1 he offers who he is and the shell, not the gold")
 	check(w.sage.tell("gold").is_empty() and not w.sage.told.has("gold"), "he won't tell a story that isn't open yet")
-	w.player.growth.add(Growth.total_for(4))
-	check(w.player.growth.level == 4 and w.sage.topics_for(w.player.growth.level).size() > l1.size(), "as the hero levels up he opens more (level %d)" % w.player.growth.level)
+	w.ledger.given = Wealth.mark(3)
+	check(w.sage.open_to() == 4 and w.sage.topics_for(w.sage.open_to()).size() > l1.size(), "the more the hero has given away, the more he opens (%d)" % w.sage.open_to())
 	check(w.sage.tell("gold").size() >= 2 and w.sage.told.has("gold"), "telling a story returns its pages and remembers it")
 	var again: Dictionary = w.sage.topics_for(4).filter(func(t): return t.id == "gold")[0]
 	check(again.told, "and the list marks it as told")

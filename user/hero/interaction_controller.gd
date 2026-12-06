@@ -54,6 +54,7 @@ func setup(w: World, p: PlayerController, h: Hud, s: InventoryScreen) -> Interac
 		screen.refresh("The %s is making %s now." % [m.display_name().to_lower(), item.replace("_", " ")] if why == "" else why))
 	screen.use_requested.connect(_on_use)
 	screen.unequip_requested.connect(func(item: String): screen.refresh(world.loadout.unequip(item).text))
+	screen.craft_requested.connect(func(item: String): screen.refresh(world.crafting.craft(item).text))
 	screen.add_tent_requested.connect(func(tent: Machine, role: String): screen.refresh(world.commerce.put_up_tent(tent, role).text))
 	screen.warm_requested.connect(func(tent: Machine): screen.refresh(world.commerce.warm_at(tent)))
 	_build_verbs()
@@ -106,7 +107,7 @@ func open_player() -> void:
 func _process(delta: float) -> void:
 	if screen.visible:
 		var m := screen.machine
-		var reach := CLOSE_AT + (m.residence.tents * Residence.TENT_WIDTH if m != null and m.residence != null else 0.0)  # (a tent city's whole row)
+		var reach := CLOSE_AT + (m.residence.row_length() if m != null and m.residence != null else 0.0)  # (a tent city's whole row)
 		if m != null and player.ground_pos().distance_to(m.pos) > reach:
 			screen.close()
 			return

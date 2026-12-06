@@ -212,7 +212,7 @@ func test_money_put_into_the_banks_stands_starts_the_economy_there() -> void:
 	check(stand.sold_total > 0 or stand.crafted_total > 0, "it makes lemonade (%d made, %d sold)" % [stand.crafted_total, stand.sold_total])
 	check(visitors.any(func(v): return v.bars.thirst > 0.3), "and a thirsty visitor has had a drink (%s)" % [visitors.map(func(v): return snappedf(v.bars.thirst, 0.01))])
 	# (The first market's owners may have mended their stands meanwhile, on the deposit on their bottles: but nothing of the hero's.)
-	var first_market_untouched := w.zones.drones_in(StoryGround.HOME_TILE).filter(func(d): return d.kind == "vendor" and d.label != "" and not d.needless).all(func(d): return d.growth.xp == 0.0)
+	var first_market_untouched := w.zones.drones_in(StoryGround.HOME_TILE).filter(func(d): return d.kind == "vendor" and d.label != "" and not d.needless).all(func(d): return w.machine_of(d) == null or w.machine_of(d).equity.stake == 0.0)
 	check(first_market_untouched, "and none of what the hero put in at the bank reached the first market: the zones do not mix")
 
 

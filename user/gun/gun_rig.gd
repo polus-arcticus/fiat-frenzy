@@ -3,7 +3,8 @@
 ## clips have played, for the things the clips don't have:
 ##   charging  the drum spins up faster and faster, the trigger is held back, the whole gun starts to shake
 ##   switching the gun rolls over once, the panel tilts to show the mode, and the drum clicks round
-## While a Fire or Jam clip is playing it is left alone. It only reads what the controller tells it.
+## While a Fire or Jam clip is playing it is left alone. Each gun past the pistol is the same one with bigger parts bolted on
+## (a longer, wider barrel, a magazine, a second barrel). It only reads what the controller tells it.
 class_name GunRig
 extends Node3D
 
@@ -14,6 +15,8 @@ const ROLL_TIME := 0.34
 var model: Node3D
 var muzzle: Marker3D
 var mode := "gift"
+var gun_id := "gun_pistol"
+var parts: Node3D  # what is bolted on for the gun in hand
 
 var _anim: AnimationPlayer
 var _skeleton: Skeleton3D
@@ -52,15 +55,37 @@ func play_fire() -> void:
 		_anim.play("Fire")
 
 
-## Switches to `new_mode`. `animate` rolls the gun over; without it the panel just snaps.
-func set_mode(new_mode: String, animate := true) -> void:
-	if new_mode == mode:
-		return
+## Tips the panel for `new_mode`: up while a contract goes.
+func set_mode(new_mode: String) -> void:
 	mode = new_mode
-	if animate:
-		_roll = 0.0
-	else:
-		_panel = PANEL_ANGLE[mode]
+
+
+## Becomes the gun `gun` (a GunTree node), rolling over as it does.
+func set_gun(gun: Dictionary) -> void:
+	if gun.id == gun_id:
+		return
+	gun_id = gun.id
+	_roll = 0.0
+	if parts != null:
+		parts.queue_free()
+	parts = Node3D.new()
+	model.add_child(parts)
+	var steel := Color(0.22, 0.24, 0.28)
+	var brass := Color(0.85, 0.7, 0.3)
+	muzzle.position = Vector3(0, 0.02, -0.3)
+	match gun_id:
+		"gun_smg":
+			Look.box(parts, Vector3(0.05, 0.05, 0.22), Vector3(0, 0.02, -0.36), steel)        # a longer barrel
+			Look.box(parts, Vector3(0.045, 0.17, 0.06), Vector3(0, -0.13, -0.14), brass)      # and a magazine
+			muzzle.position.z = -0.47
+		"gun_shotgun":
+			for x in [-0.04, 0.04]:
+				Look.box(parts, Vector3(0.07, 0.07, 0.34), Vector3(x, 0.02, -0.42), steel)    # two wide barrels
+				Look.box(parts, Vector3(0.085, 0.085, 0.04), Vector3(x, 0.02, -0.59), brass)  # with brass mouths
+			Look.box(parts, Vector3(0.17, 0.06, 0.12), Vector3(0, -0.05, -0.4), Color(0.4, 0.27, 0.18))  # the pump
+			muzzle.position.z = -0.61
+	for mi in parts.find_children("*", "MeshInstance3D", true, false):
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## Is it in the middle of switching?

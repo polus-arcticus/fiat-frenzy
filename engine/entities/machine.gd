@@ -26,6 +26,7 @@ var wares := {}  # what else it makes and sells, ware -> recipe (MachineDef.ware
 var input_cost := {}  # raw -> what a unit cost last time
 var rate_per_min := 6.0
 var craft_progress := 0.0
+var compost_bonus := 0.0  # how much further a wasteman's area makes its compost go (Areas; kept up to date, not saved)
 var spared := {}  # raw -> the part of a unit a lean recipe has saved up toward the next whole one
 var sorted := false  # it makes what it makes of sorted scrap (MachineDef.sorted: Levels sets it when a sorting line works near)
 var _rng: RandomNumberGenerator = null  # a sorting line's own dice (seeded by its uid: the same every run)
@@ -80,6 +81,18 @@ func _init(machine_kind := "bakery", owner_uid := "", at := Vector2.ZERO, is_wor
 ## Everything about its kind (Catalog).
 func def() -> MachineDef:
 	return Catalog.machine(kind)
+
+
+## Where its charging post stands, or Vector2(INF, INF) for a kind with none (MachineDef.port).
+func port_pos() -> Vector2:
+	var at: Vector2 = def().port
+	return Vector2(INF, INF) if at == Vector2.ZERO else pos + front.orthogonal() * at.x + front * at.y
+
+
+## Where its pedal machine stands, or Vector2(INF, INF) for a kind with none (MachineDef.pedal).
+func pedal_pos() -> Vector2:
+	var at: Vector2 = def().pedal
+	return Vector2(INF, INF) if at == Vector2.ZERO else pos + front.orthogonal() * at.x + front * at.y
 
 
 ## What it is called at its level.
@@ -185,6 +198,30 @@ func materials_wanted() -> Dictionary:
 ## Units of `raw` it holds toward its order, over what its own crafts keep in hand.
 func materials_in(raw: String) -> int:
 	return maxi(0, input.count(raw) - per_craft(raw) * crafts_held())
+
+
+## Is `raw` something its order is waiting on: a material its next level names, or the sorted scrap that stands in for scrap?
+func ordering(raw: String) -> bool:
+	var wanted := materials_wanted()
+	return wanted.has(raw) or (raw == def().level_scrap and wanted.has("scrap"))
+
+
+## How much of the level material `raw` it holds, in that material's units: sorted scrap counts toward "scrap" at
+## MachineDef.SCRAP_WORTH a piece.
+func materials_held(raw: String) -> int:
+	var held := materials_in(raw)
+	if raw == "scrap" and def().level_scrap != "":
+		held += materials_in(def().level_scrap) * MachineDef.SCRAP_WORTH
+	return held
+
+
+## Uses up `n` of the level material `raw`: for scrap, its sorted pieces first, then raw for the rest.
+func use_materials(raw: String, n: int) -> void:
+	if raw == "scrap" and def().level_scrap != "":
+		var pieces := mini(materials_in(def().level_scrap), ceili(float(n) / MachineDef.SCRAP_WORTH))
+		input.take(def().level_scrap, pieces)
+		n = maxi(0, n - pieces * MachineDef.SCRAP_WORTH)
+	input.take(raw, n)
 
 
 ## How many crafts' worth of each input it keeps in hand: one more a level, and (switched to something of a small shelf) no more
@@ -316,7 +353,20 @@ func refit() -> void:
 	var wanted := materials_wanted()
 	for raw in wanted:
 		input.caps[raw] = per_craft(raw) * crafts_held() + int(wanted[raw])
+	_share_scrap_room()
 	refresh()
+
+
+# While a level waits on scrap that a sorted kind can stand in for, either will do: the room for each is what the other has
+# not brought. Redone whenever either's store changes (a delivery, a craft).
+func _share_scrap_room() -> void:
+	var kind := def().level_scrap
+	var wanted := materials_wanted()
+	if kind == "" or not wanted.has("scrap"):
+		return
+	var asked := int(wanted.scrap)
+	input.caps["scrap"] = per_craft("scrap") * crafts_held() + maxi(0, asked - materials_in(kind) * MachineDef.SCRAP_WORTH)
+	input.caps[kind] = per_craft(kind) * crafts_held() + ceili(float(maxi(0, asked - materials_in("scrap"))) / MachineDef.SCRAP_WORTH)
 
 
 ## Keeps the logistics flags honest: what this machine wants delivered and what it offers.
@@ -343,6 +393,8 @@ func receive(raw: String, n: int, unit_price: float, paid_for := false) -> void:
 	else:
 		input.add(raw, n)
 	input_cost[raw] = unit_price
+	_share_scrap_room()
+	refresh()
 	if not def().flat_price:
 		price = maxf(price, floor_price())
 
@@ -357,7 +409,7 @@ func harvested(n: int) -> void:
 func _compost() -> void:
 	var boost := def().boost
 	for raw in boost:
-		var per := int(boost[raw])
+		var per := maxi(1, ceili(float(boost[raw]) / (1.0 + compost_bonus)))  # (a wasteman near makes it go further: Areas)
 		while input.count(raw) >= per and stock() < capacity():
 			input.take(raw, per)
 			harvested(output.add(item, 1))
@@ -394,6 +446,7 @@ func craft() -> void:
 		_sort()
 		return
 	_craft_ware()
+	_share_scrap_room()
 	if residence != null or crop != null:
 		return  # (a tent city's own item is its beds: nothing to make; a farm's grows, and comes in whole: Crop)
 	var use := {}  # raw -> the whole units this craft takes
@@ -413,6 +466,7 @@ func craft() -> void:
 		spared[raw] = left[raw]
 	output.add(item, makes())
 	crafted_total += makes()
+	_share_scrap_room()
 
 
 ## One of its wares, if it has any: the one emptiest against its shelf that its inputs can make.

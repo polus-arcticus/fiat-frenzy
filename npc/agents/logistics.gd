@@ -1,8 +1,8 @@
 ## Planet Crafter's logistics with people as the drones. Machines offer items from their output
 ## inventories and want items in their input inventories; an idle drone looks for a supply that answers
 ## its most pressing demand (Needs.demands), walks there, and moves the item, paying with a plain number
-## moving between wallets. Also repairs, joining a barrel fire or tent, a cart runner's deliveries, and collecting bottles for
-## the deposit (Collecting).
+## moving between wallets. What each kind of errand involves (buying, warmth, repairs, a cart runner's deliveries, collecting
+## bottles, field work, loose money) is its own class (Errand); here they are planned, walked to and carried out alike.
 class_name Logistics
 extends RefCounted
 
@@ -17,6 +17,9 @@ var hauling: Hauling
 var collecting: Collecting
 var fieldwork: Fieldwork
 var queues := Queueing.new()
+var vocations: Array[Errand] = []  # asked after the bars, in this order (Needs.demands): a new vocation takes its place here
+var _errands := {}                 # id -> Errand: every kind there is
+var _other: Errand                 # (buying whatever else: nothing asks for it by name)
 
 
 func _init(world: World) -> void:
@@ -25,6 +28,21 @@ func _init(world: World) -> void:
 	hauling = Hauling.new(world)
 	collecting = Collecting.new(world)
 	fieldwork = Fieldwork.new(world)
+	# (a runner's part before their next load: whether anyone sells it is for the planner to find out. Loose money last:
+	# it is only worth a detour when there is nothing better to do; and a book only when there is nothing else at all)
+	vocations = [RepairErrand.new(world), RigErrand.new(world), hauling, collecting, fieldwork, CashErrand.new(world),
+		ReadErrand.new(world), SwapErrand.new(world), BookBuyErrand.new(world)]
+	var survival: Array = [WarmthErrand.new(world)]
+	for cls in Drone.eaten_classes():
+		survival.append(BuyErrand.new(world, cls))
+	for e: Errand in survival + vocations:
+		_errands[e.id()] = e
+	_other = BuyErrand.new(world)
+
+
+## The kind of errand a job is for (`job["for"]`).
+func errand(id: String) -> Errand:
+	return _errands.get(id, _other)
 
 
 func act(d: Drone, dt: float) -> void:
@@ -42,7 +60,8 @@ func act(d: Drone, dt: float) -> void:
 	if not _still_valid(d, d.job):
 		d.job = {}
 		return
-	if Queueing.applies(d.job):
+	var kind := errand(d.job["for"])
+	if kind.lines_up(d.job):
 		var m: Machine = d.job.target
 		if queues.place(d, m) != 0 and _gives_up_place(d):  # (the one at the front is being served: they stay)
 			queues.leave(d, m)
@@ -61,13 +80,8 @@ func act(d: Drone, dt: float) -> void:
 		_w.walking.step(d, stand, dt * _w.needs.pace(d, d.job))
 		return
 	d.route = PackedVector2Array()
-	if d.job["for"] == "field":  # (on the spot: at it until the spell is over)
-		if fieldwork.work(d.job, dt):
-			d.job = {}
-		return
 	var done := d.job
-	complete(d, done)
-	if is_same(d.job, done):  # a pickup sets up its own drop; anything else is simply finished
+	if kind.work(d, done, dt) and is_same(d.job, done):  # a pickup sets up its own drop; anything else is simply finished
 		d.job = {}
 
 
@@ -101,28 +115,7 @@ func _idle_post(d: Drone):
 
 func plan(d: Drone) -> Dictionary:
 	for cls in _w.needs.demands(d):
-		var job := {}
-		match cls:
-			"repair":
-				job = {"for": "repair", "target": _w.machine_of(d), "item": ""}
-			"warmth":
-				job = supply.warmth_job(d)
-			"haul":
-				job = hauling.haul_job(d)
-			"rig":
-				job = hauling.rig_job(d)
-			"collect":
-				job = collecting.job(d)
-			"field":
-				job = fieldwork.job(d)
-			"cash":
-				var bill: Bill = _w.cash.nearest_loose(d.pos, Cash.SCAN, d.zone)
-				if bill != null:
-					job = {"for": "cash", "target": bill, "item": ""}
-			_:
-				var offer := supply.best_offer(d, cls)
-				if not offer.is_empty():
-					job = {"for": cls, "target": offer.machine, "item": offer.item}
+		var job := errand(cls).job(d)
 		if not job.is_empty():
 			job["stand"] = stand_point(d, job)
 			return job
@@ -131,103 +124,24 @@ func plan(d: Drone) -> Dictionary:
 
 ## Where this drone will stand to do its job: its own place near the target, so nobody ends up on
 ## anyone else's coordinates. The place is picked by how many other drones are already heading for the
-## same target (so it is deterministic, and costs one pass over the drones). Customers of a stand fan out
-## in front of it, sleepers take the next free seat round a fire or go to their own bed in their tent city, bill-fetchers stand a step apart,
-## and a vendor repairing their own stand stands at their post behind it.
+## same target (so it is deterministic, and costs one pass over the drones). Where that is, is the errand's (Errand.stand).
 func stand_point(d: Drone, job: Dictionary) -> Vector2:
 	var target = job.target
 	var rank := 0
 	for o in _w.zones.drones_in(d.zone):
 		if o != d and not o.job.is_empty() and is_same(o.job.target, target):  # (a target may be a tile's name: see Borders)
 			rank += 1
-	if job["for"] == "repair":
-		return target.post()
-	if job["for"] == "field":
-		return fieldwork.spot(target)
-	if target is Bill:
-		return target.pos if rank == 0 else target.pos + Vector2.from_angle(TAU * float(rank) / 5.0) * 0.55
-	if target is BarrelFire:
-		return target.shelter.berth_pos(target.pos, target.shelter.berths.size() + rank)
-	if job["for"] == "warmth" and target is Machine and target.uid == d.bed:
-		return _w.lodging.bed_of(target, d)  # (to sleep, in their own tent: any other errand to a tent city ends at its front)
-	if Queueing.applies(job):
-		return Queueing.spot(target, rank)  # the back of the line (see Queueing)
-	return target.pos + target.front * SLOT_RADIUS
+	return errand(job["for"]).stand(d, job, rank)
 
 
 func _still_valid(d: Drone, job: Dictionary) -> bool:
-	var t = job.target
-	match job["for"]:
-		"haul":
-			var dest = job.dest if job.stage == "pickup" else t
-			if job.stage == "drop" and d.runner.bought.get(job.item, {}).get("dest") == dest.uid:
-				return true  # (the shop's own load, paid for: it goes in, room or not)
-			if not dest.working or dest.input.room(job.item) < 1:
-				return false
-			return t.offers(job.item) if job.stage == "pickup" else true
-		"collect":
-			return t.offers(job.item) if job.stage == "pickup" else _w.bottle_depots.has(t)
-		"cash":
-			return t.loose and _w.bills.has(t)
-		"repair":
-			return not t.working
-		"field":
-			return t.working and t.crop.wants_work(t)
-		"warmth":
-			if t is BarrelFire:
-				return t.shelter.has_room()
-			if t is Machine and t.shelter != null:
-				return t.working and t.shelter.has_room()
-	return t.offers(job.item)
+	return errand(job["for"]).still_valid(d, job)
 
 
-## At the target: repair the machine, join a barrel fire, or move one item from the supplier's output
-## inventory through the drone's hands to where it is going, paying for it. (A dormant tile's summary calls this too, with no
-## walk first: see TileSummary.)
+## At the target: do what the errand does there. (A dormant tile's summary calls this too, with no walk first: see
+## TileSummary.)
 func complete(d: Drone, job: Dictionary) -> void:
-	var t = job.target
-	if job["for"] == "repair":
-		if d.wallet < t.repair_cost:
-			return
-		d.wallet -= t.repair_cost
-		_w.ledger.sunk += t.repair_cost
-		t.working = true
-		t.refresh()
-		_w.events.append("t=%d the %s is repaired" % [_w.clock.time, t.display_name()])
-		return
-	if job["for"] == "cash":
-		_w.cash.collect(d, t)
-		return
-	if job["for"] == "field":
-		fieldwork.work(job, Fieldwork.SPELL)  # (the whole spell at once: a town in summary)
-		return
-	if job["for"] == "haul":
-		hauling.complete(d, job)
-		return
-	if job["for"] == "collect":
-		collecting.complete(d, job)
-		return
-	if t is BarrelFire:
-		t.shelter.admit(d)
-		d.pos = t.shelter.berth_pos(t.pos, t.shelter.berths.size() - 1)
-		return
-	if job["for"] == "warmth" and t is Machine and t.shelter != null:  # into their own bed (free: see Lodging)
-		if t.working and t.shelter.has_room():
-			t.shelter.admit(d)
-			d.pos = _w.lodging.bed_of(t, d)
-		return
-	var item: String = job.item
-	var price: float = t.price_of(item)
-	if d.wallet < price:
-		return
-	t.output.move_to(d.carry, item, 1)
-	d.wallet -= price
-	pay_supplier(t, price)
-	d.carry.take(item, 1)  # and use it
-	if job["for"] == "rig":
-		d.runner.parts.add(item, 1)  # (toward their next level: Levels takes it from there)
-		return
-	_w.needs.eat(d, item)
+	errand(job["for"]).complete(d, job)
 
 
 ## A machine's takings go to its owner, less the heroes' shares (each into their own pocket, whether or not they are here).

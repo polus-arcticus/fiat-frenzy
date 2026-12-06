@@ -12,7 +12,9 @@ var visitors: Array[Drone] = []
 ## The zone that everything added from now on belongs to. A scenario sets it before building each patch.
 var build_zone := "district"
 var fires: Array[BarrelFire] = []
+var panels: Array[SolarPanel] = []  # the hero's solar panels, each a socket by day (Phone)
 var bins: Array[WasteBin] = []  # the town's base inputs: its garbage, recycling and organics bins, and its fountains
+var boxes: Array[BookBox] = []  # the streets' "take a book, leave a book" boxes
 var hospitals: Array[Hospital] = []
 var bottle_depots: Array[BottleDepot] = []  # where bottles are worth their deposit, and the town's fund (see Deposit)
 var vehicles: Array[Vehicle] = []  # what the hero can ride: trams, trains and buses, the golf cart, the taxi (Transit; each by its name)
@@ -89,16 +91,22 @@ var passersby: Passersby
 var gun: Gun
 var gun_tree: GunTree
 var commerce: Commerce
+var crafting: Crafting
 var loadout: Loadout
 var placing: Placing
 var hero: Hero
 var riding: Riding
 var transit: Transit
 var taxis: Taxis
+var buggies: Buggies
+var phone: Phone
+var banks: Banks
+var books: Books
 var skating: Skating
 var sage: Sage
 var quests: Quests
 var attention: Attention
+var areas: Areas
 
 ## The systems that take a turn at the end of every tick, in this order (each has `step(dt)`). A new feature that needs
 ## one adds its system here and nowhere in `tick`.
@@ -107,7 +115,7 @@ var _end_of_tick: Array = []
 ## rebuilds them). This is the one list: a new system with state is added here, beside its field.
 const SAVED := ["clock", "ledger", "needs", "logistics", "gun", "gun_tree", "commerce", "cash", "levels", "rescue", "chatter",
 	"hero", "riding", "sage", "portals", "transit", "taxis", "skating","quests", "attention", "zones", "borders", "deposit",
-	"lodging", "passersby"]
+	"lodging", "passersby", "buggies", "phone", "banks"]
 
 
 ## `game` false makes an engine-only world: the simulation and its people (engine/ and npc/), and none of the hero's or the
@@ -132,7 +140,8 @@ func _init(game := true) -> void:
 	deposit = Deposit.new(self)
 	lodging = Lodging.new(self)
 	passersby = Passersby.new(self)
-	_end_of_tick = [rescue, borders, levels, lodging, passersby, chatter]
+	areas = Areas.new(self)
+	_end_of_tick = [rescue, borders, levels, lodging, passersby, areas, chatter]
 	if game:
 		_attach_game()
 
@@ -143,12 +152,17 @@ func _attach_game() -> void:
 	gun = Gun.new(self)
 	gun_tree = GunTree.new(self)
 	commerce = Commerce.new(self)
+	crafting = Crafting.new(self)
 	loadout = Loadout.new(self)
 	placing = Placing.new(self)
 	hero = Hero.new(self)
 	riding = Riding.new(self)
 	transit = Transit.new(self)
 	taxis = Taxis.new(self)
+	buggies = Buggies.new(self)
+	phone = Phone.new(self)
+	banks = Banks.new(self)
+	books = Books.new(self)
 	skating = Skating.new(self)
 	sage = Sage.new(self)
 	quests = Quests.new(self)
@@ -156,7 +170,7 @@ func _attach_game() -> void:
 	transit.arrived.connect(func(v: Vehicle) -> void:  # (a vehicle's arrival is whatever its flag says to the story: Quests)
 		if v.flag != "":
 			quests.set_flag(v.flag))
-	_end_of_tick = [hero, transit] + _end_of_tick + [sage, quests, attention]
+	_end_of_tick = [hero, transit, buggies, phone] + _end_of_tick + [sage, quests, attention]
 
 
 # ---------------------------------------------------------------- names
@@ -407,6 +421,28 @@ func add_bin_station(at: Vector2, along := Vector2(1, 0), kinds: Array = []) -> 
 
 
 const BIN_APART := 2.2  # metres between the bins of a station
+
+
+## A book box at `at`, readers standing toward `front`, with the books `holding` (items: Shelf). `uid`: its own, where it
+## must not take a number from the zone's other things (a tile's boxes, which saves older than them lack: Snapshot.apply).
+func add_book_box(at: Vector2, front := Vector2(0, 1), holding: Array = [], uid := "") -> BookBox:
+	var box := BookBox.new(at, holding, front)
+	box.zone = build_zone
+	box.uid = uid
+	if uid == "":
+		mint(box)
+	boxes.append(box)
+	zones.invalidate()
+	return box
+
+
+func add_panel(at: Vector2, front := Vector2(0, 1), zone := "") -> SolarPanel:
+	var p := SolarPanel.new(at, front)
+	p.zone = build_zone if zone == "" else zone
+	mint(p)
+	panels.append(p)
+	zones.invalidate()
+	return p
 
 
 func add_fire(at: Vector2) -> BarrelFire:

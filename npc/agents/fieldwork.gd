@@ -2,7 +2,7 @@
 ## another and work there a spell at a time, between eating, drinking and mending the stand (Needs.demands). A spell at a time,
 ## so whatever they need comes first as soon as the spell is over.
 class_name Fieldwork
-extends RefCounted
+extends Errand
 
 const SPELL := 10.0   # seconds of work at one spot
 const ROW := 4.0      # metres between the rows of spots, back from the stand
@@ -10,11 +10,31 @@ const STEP := 3.5     # ...and between the spots of a row
 const ROWS := 4
 const ACROSS := 5
 
-var _w: World
+func id() -> String:
+	return "field"
 
 
-func _init(world: World) -> void:
-	_w = world
+func wants(d: Drone) -> bool:
+	var m := _w.machine_of(d)
+	return m != null and m.crop != null and m.working and m.crop.wants_work(m)
+
+
+func still_valid(_d: Drone, job_: Dictionary) -> bool:
+	return job_.target.working and job_.target.crop.wants_work(job_.target)
+
+
+func stand(_d: Drone, job_: Dictionary, _rank: int) -> Vector2:
+	return spot(job_.target)
+
+
+## On the spot: at it until the spell is over.
+func work(_d: Drone, job_: Dictionary, dt: float) -> bool:
+	return spend(job_, dt)
+
+
+## The whole spell at once: a town in summary.
+func complete(_d: Drone, job_: Dictionary) -> void:
+	spend(job_, SPELL)
 
 
 ## The errand: a spell's work on the next spot of `d`'s land, or {} if there is none to do.
@@ -42,12 +62,12 @@ func spot(m: Machine) -> Vector2:
 
 
 ## `seconds` more of the spell in `job` spent at it. Whether the spell is over.
-func work(job: Dictionary, seconds: float) -> bool:
-	var m: Machine = job.target
-	var spent := minf(seconds, float(job.left))
+func spend(job_: Dictionary, seconds: float) -> bool:
+	var m: Machine = job_.target
+	var spent := minf(seconds, float(job_.left))
 	m.crop.do_work(m, spent)
-	job.left = float(job.left) - spent
-	return job.left <= 0.0 or m.crop.work_left(m) <= 0.0
+	job_.left = float(job_.left) - spent
+	return job_.left <= 0.0 or m.crop.work_left(m) <= 0.0
 
 
 # The ground of the farm whose stand `m` is (World.farms), or empty.

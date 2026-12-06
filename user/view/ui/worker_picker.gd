@@ -1,17 +1,20 @@
 ## VIEW. The table a tent slot opens: every kind of worker (Workers) with a picture, their trade's badge, what they bring, and
-## whether there is only one a town; those who can't be had now are greyed and say why (Lodging.why_not). A click on one asks
-## for a tent for them (`chosen`). It only displays and asks.
+## whether there is only one a town; those who can't be had now are greyed and say why (Lodging.why_not). They are listed a
+## group at a time (Workers.GROUPS), a tab each, and a tab says what the town still can't do without from it (Lodging.missing),
+## so nothing wanted is out of sight. A click on one asks for a tent for them (`chosen`). It only displays and asks.
 class_name WorkerPicker
 extends Control
 
 signal chosen(role: String)
 
 const COLUMNS := 4
-const CARD := Vector2(230, 238)
+const CARD := Vector2(230, 264)
 
 var _portraits: HeadPortraits
 var _heading: Label
-var _grid: GridContainer
+var _tabs := {}   # group id -> its tab
+var _grids := {}  # group id -> its cards
+var _group: String = Workers.GROUPS[0].id  # the one looked at
 var _shown := ""
 
 
@@ -35,18 +38,49 @@ func setup(portraits: HeadPortraits) -> WorkerPicker:
 	cancel.add_theme_font_size_override("font_size", 17)
 	cancel.pressed.connect(close)
 	top.add_child(cancel)
-	_grid = GridContainer.new()
-	_grid.columns = COLUMNS
-	_grid.add_theme_constant_override("h_separation", 12)
-	_grid.add_theme_constant_override("v_separation", 12)
-	v.add_child(_grid)
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 8)
+	v.add_child(tabs)
+	for group in Workers.GROUPS:
+		var tab := Button.new()
+		tab.name = "Group_%s" % group.id
+		tab.focus_mode = Control.FOCUS_NONE
+		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tab.add_theme_font_size_override("font_size", 18)
+		tab.pressed.connect(show_group.bind(group.id))
+		tabs.add_child(tab)
+		_tabs[group.id] = tab
+		var grid := GridContainer.new()
+		grid.columns = COLUMNS
+		grid.custom_minimum_size.x = CARD.x * COLUMNS + 12 * (COLUMNS - 1)  # (as wide whichever group is shown)
+		grid.add_theme_constant_override("h_separation", 12)
+		grid.add_theme_constant_override("v_separation", 12)
+		v.add_child(grid)
+		_grids[group.id] = grid
 	return self
 
 
+## Opened on the group of the first thing the town is missing, else on the one last looked at.
 func open(w: World, city: Machine) -> void:
 	visible = true
 	_shown = ""
+	var missing := w.lodging.missing(city)
+	if not missing.is_empty():
+		_group = Workers.TABLE.filter(func(row): return row.get("covers", "") == missing[0])[0].group
 	refresh(w, city)
+	show_group(_group)
+
+
+func show_group(id: String) -> void:
+	_group = id
+	for group in _grids:
+		_grids[group].visible = group == id
+		var on: bool = group == id
+		var tab: Button = _tabs[group]
+		for state in ["normal", "hover", "pressed"]:
+			tab.add_theme_stylebox_override(state, Ui.box(Ui.INK if on else Color(1, 0.99, 0.95), 8, 8, Ui.INK, 2))
+		for state in ["font_color", "font_hover_color", "font_pressed_color"]:
+			tab.add_theme_color_override(state, Color(1, 0.99, 0.95) if on else Ui.INK)
 
 
 func close() -> void:
@@ -61,13 +95,18 @@ func refresh(w: World, city: Machine) -> void:
 	var short := not w.commerce.can_afford_tent(city)
 	_heading.text = "Who is the new tent for?  ($%.0f)" % price if not short else "A tent is $%.0f; you have $%.2f." % [price, w.ledger.player_cash]
 	var reasons := Workers.TABLE.map(func(row): return w.lodging.why_not(city, row.role))
-	var shown := "%s|%s" % [reasons, short]
+	var missing := w.lodging.missing(city)
+	var shown := "%s|%s|%s" % [reasons, short, missing]
 	if shown == _shown:
 		return
 	_shown = shown
-	Ui.clear(_grid)
+	for group in Workers.GROUPS:
+		var wanting: Array = Workers.TABLE.filter(func(row): return row.group == group.id and row.get("covers", "") in missing) \
+			.map(func(row): return row.covers)
+		_tabs[group.id].text = group.title if wanting.is_empty() else "%s  ·  needs %s" % [group.title, ", ".join(wanting)]
+		Ui.clear(_grids[group.id])
 	for i in Workers.TABLE.size():
-		_grid.add_child(_card(Workers.TABLE[i], reasons[i], short))
+		_grids[Workers.TABLE[i].group].add_child(_card(Workers.TABLE[i], reasons[i], short))
 
 
 func _card(row: Dictionary, why: String, short: bool) -> Button:

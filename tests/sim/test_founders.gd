@@ -3,7 +3,7 @@
 ## farmer needs land in walking reach. Grown without choosing (Atom.grow) it is the default workers, in their order.
 extends TestCase
 
-const ORDER := ["bottle_depot", "first_aid", "runner", "water_stand", "bakery", "thrift_stall", "scrap_camp", "electronics_bench"]
+const ORDER := ["bottle_depot", "first_aid", "runner", "water_stand", "bakery", "thrift_stall", "scrap_camp", "electronics_bench", "book_stall"]
 
 
 func _atom() -> Array:

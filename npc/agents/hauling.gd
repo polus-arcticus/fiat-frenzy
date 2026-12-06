@@ -11,7 +11,7 @@
 ## A runner is a business too (its cart, Drone.runner: Runner): the hero can invest in one (see Gun), and then takes their share of every
 ## fee.
 class_name Hauling
-extends RefCounted
+extends Errand
 
 ## A trip waits for this much (at $2 for two, a tent city's keeper went hungry paying for it), or a store smaller than that
 ## filled. Only what a level waits on goes as the last few of what a
@@ -22,17 +22,33 @@ const MIN_LOAD := 6
 ## full, so the stalls that need it are not left short, and only when no other trip is worth taking.
 const SPARE_SHARE := 0.5
 const BOOST_LAST := 1000.0
+const SORTED_FIRST := 10.0  # worth so much more than a like trip with raw scrap (500 m of walking: DISTANCE_COST)
 ## **The haulers' order of supply.** A business running low (under LOW of its shelf) comes before any that isn't; among those,
 ## what its product is: the classes of ORDER first, in turn, then goods by their tier (the business's level; the materials a
 ## level waits on count as the next tier). Among equals, the fuller and nearer trip. Compost, which nothing needs, comes last.
 const ORDER := [["drink"], ["warmth", "clothes", "camping"], ["food"]]
 const LOW := 0.5
 
-var _w: World
+func id() -> String:
+	return "haul"
 
 
-func _init(world: World) -> void:
-	_w = world
+func wants(d: Drone) -> bool:  # (a buggy driver hauls only what they had aboard; whether there is anything is the planner's)
+	return d.kind == "runner" and (not d.runner.is_buggy() or d.runner.cart.counts.values().any(func(n): return n > 0))
+
+
+func job(d: Drone) -> Dictionary:
+	return haul_job(d)
+
+
+func still_valid(d: Drone, job_: Dictionary) -> bool:
+	var t = job_.target
+	var dest = job_.dest if job_.stage == "pickup" else t
+	if job_.stage == "drop" and d.runner.bought.get(job_.item, {}).get("dest") == dest.uid:
+		return true  # (the shop's own load, paid for: it goes in, room or not)
+	if not dest.working or dest.input.room(job_.item) < 1:
+		return false
+	return t.offers(job_.item) if job_.stage == "pickup" else true
 
 
 ## A part runner `d`'s next level waits on that they can pay for now, over the reserve everyone keeps, or "" (Runner: a hauler
@@ -58,7 +74,9 @@ func rig_job(d: Drone) -> Dictionary:
 	return {"for": "rig", "target": best, "item": item} if best != null else {}
 
 
-## What a runner should do next. Carrying a load: take it to the shop that wants it most. Otherwise read the freight board
+## What a runner should do next. Carrying a load: take it to the shop that wants it most. A load no shop will take just now
+## stays aboard while they go on with other work in the room left over (a runner who waited on it left their town to die of
+## thirst), and if that is less than a load, it is tipped out (_tip). A buggy driver only delivers. Otherwise read the freight board
 ## (FreightBoard) and plan the best trip on it: fetch a load at a source, wheel it to a shop asking for it. A source is a bin
 ## (salvaged, free) or another business's shelf: the buyer
 ## pays for the load there. A shop is only on the board if it is short a load (MIN_LOAD, or all the room it has left, counting
@@ -68,26 +86,35 @@ func rig_job(d: Drone) -> Dictionary:
 func haul_job(d: Drone, from_zone := "", to_zone := "") -> Dictionary:
 	if d.runner == null:
 		return {}
-	for item in d.runner.cart.counts:
-		var carried: int = d.runner.cart.count(item)
+	var cart := d.runner.cart
+	var aboard := 0  # units held that nobody will take just now
+	for item in cart.counts:
+		var carried: int = cart.count(item)
 		if carried <= 0:
 			continue
 		var dest: Machine = _bound_for(d, item) if d.runner.bought.has(item) else best_destination(d, item)
 		if dest != null:
 			return {"for": "haul", "stage": "drop", "target": dest, "item": item, "qty": carried}
-		return {}  # holding a load nobody wants just now
+		aboard += carried
+	if aboard > 0 and d.runner.is_buggy():
+		return {}
+	var free := int(d.runner.rig().load) - aboard
+	if aboard > 0 and free < MIN_LOAD:
+		free += _tip(d)
 	var trips: Array = []  # [value, job, stops]
 	var board := FreightBoard.read(_w, d, from_zone if from_zone != "" else d.zone, to_zone if to_zone != "" else d.zone)
 	for offer in board.offers:
 		var source = offer[0]
 		var item: String = offer[1]
 		var bought: float = offer[2]
+		if cart.count(item) > 0:
+			continue  # (they hold some already, which nobody here will take)
 		for request in board.requests[item]:
 			var dest: Machine = request.dest
 			var spare: bool = request.spare
 			if dest == source or (spare and not (source is WasteBin and source.output.count(item) >= int(source.output.caps[item] * SPARE_SHARE))):
 				continue
-			var qty := mini(mini(request.short, int(d.runner.rig().load)), source.output.count(item))
+			var qty := mini(mini(request.short, free), source.output.count(item))
 			qty = mini(qty, affordable(request.owner, item, bought if source is Machine else -1.0))
 			if qty < request.least:
 				continue
@@ -96,6 +123,8 @@ func haul_job(d: Drone, from_zone := "", to_zone := "") -> Dictionary:
 			if to_zone == "" and not _w.needs.would_last(d, trip):
 				continue  # (not half empty, that far: eat and drink first. A load over the border is Borders' to judge.)
 			var value := need * 10.0 - Logistics.DISTANCE_COST * trip - (BOOST_LAST if spare else 0.0)
+			if item != "scrap" and item == Catalog.machine(dest.kind).level_scrap and dest.ordering(item):
+				value += SORTED_FIRST  # (a level's sorted scrap, where there is some, over carrying ten times the raw)
 			trips.append([rank(dest, item, spare) + [-value], {"for": "haul", "stage": "pickup", "target": source, "dest": dest, "item": item, "qty": qty}, [source.pos, dest.pos]])
 	trips.sort_custom(func(a, b): return a[0] < b[0])
 	for t in trips:  # (the best of those they can get through on what they have eaten and drunk)
@@ -104,13 +133,24 @@ func haul_job(d: Drone, from_zone := "", to_zone := "") -> Dictionary:
 	return {}
 
 
+## Throws away what `d` holds that no shop has paid for, and so cost nobody anything. Returns the room it frees.
+func _tip(d: Drone) -> int:
+	var freed := 0
+	for item in d.runner.cart.counts.keys():
+		var n: int = d.runner.cart.count(item)
+		if n > 0 and not d.runner.bought.has(item):
+			d.runner.cart.take(item, n)
+			freed += n
+	return freed
+
+
 ## Where taking `item` to `dest` comes in the haulers' order: [0 if it is running low, 1 if not, 2 for what nothing needs;
 ## its class's place]. Lower first.
 static func rank(dest: Machine, item: String, spare := false) -> Array:
 	if spare:
 		return [2, 0]
 	var tiers := ORDER.size()
-	if dest.materials_wanted().has(item) and dest.per_craft(item) <= 0:  # (only its next level wants it)
+	if dest.ordering(item) and dest.per_craft(item) <= 0:  # (only its next level wants it)
 		return [1, tiers + dest.level]
 	var low := 0 if running_low(dest) else 1
 	var cls := Catalog.class_of(dest.item)
@@ -168,14 +208,17 @@ static func fee_for(each: float, n: int) -> float:
 
 
 ## How many of `item` the shop's owner can pay for, with the runner's fee, at `price` a unit (its price on the shelf it comes
-## off; unless given, the salvaged good's price into the town's fund).
+## off; unless given, the salvaged good's price into the town's fund). For the keeper of that fund (its sorting line) a
+## salvaged good's price comes straight back, so only the fee has to be found.
 func affordable(owner: Drone, item: String, price := -1.0) -> int:
 	var left := spendable(owner)
 	if left < 0.0:
 		return 0
+	var each := price * Pricing.MARKUP
 	if price < 0.0:
 		price = Catalog.base_price(item)
-	return ANY_AMOUNT if price <= 0.0 else int(left / (price * Pricing.MARKUP))
+		each = fee_for(price, 1) if owner == _w.deposit.fund(owner.zone) else price * Pricing.MARKUP
+	return ANY_AMOUNT if price <= 0.0 else int(left / each)
 
 
 const ANY_AMOUNT := 100000  # (free goods: as many as can be carried)

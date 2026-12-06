@@ -46,15 +46,18 @@ func run() -> void:
 	var wheel := InputEventMouseButton.new()
 	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
 	wheel.pressed = true
-	var mode0: String = game.gun.mode
 	game._unhandled_input(wheel)
-	var mode1: String = game.gun.mode
+	check(w.gun_tree.held == "gun_pistol", "with only a pistol, the wheel has nothing to flip to")
+	w.gun_tree.unlock("gun_smg")
 	game._unhandled_input(wheel)
-	check(mode1 != mode0 and game.gun.mode == mode0, "the scroll wheel changes the gun mode (%s, then back to %s)" % [mode1, game.gun.mode])
+	check(w.gun_tree.held == "gun_smg" and game.gun.rig.gun_id == "gun_smg" and game.gun.rig.rolling(), "with a submachine gun too, the wheel flips to it, rolling over")
 	game.player.controls_enabled = false
 	game._unhandled_input(wheel)
-	check(game.gun.mode == mode0, "but not while a screen is open")
+	check(w.gun_tree.held == "gun_smg", "but not while a screen is open")
 	game.player.controls_enabled = true
+	game._unhandled_input(wheel)
+	w.gun_tree.owned.erase("gun_smg")  # (the later sections have the pistol)
+	check(w.gun_tree.held == "gun_pistol", "and back")
 
 
 	# Buildings stop bills: a ray from above lands on a roof, and a bill that comes down inside a building is put in the street.

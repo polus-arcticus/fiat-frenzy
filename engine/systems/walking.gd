@@ -85,7 +85,12 @@ func step(d, goal: Vector2, dt: float) -> void:
 	if d is Drone:
 		var start: Vector2 = d.pos
 		_walk(d, goal, dt)
-		d.pos = _clip(_w.zones.solids_in(d.zone), start, d.pos)  # (a last guard: nobody ends up inside a wall)
+		var meant: Vector2 = d.pos
+		d.pos = _clip(_w.zones.solids_in(d.zone), start, meant)  # (a last guard: nobody ends up inside a wall)
+		# Stopped dead: the leg no longer fits where they stand (they slid off the line it was checked along), so it is planned
+		# again from here. (Kept as it was, they made the same step for ever: a runner died of thirst against the tents.)
+		if d.pos == start and meant != start:
+			d.route_nav = -1
 	else:
 		_follow_streets(d, goal, dt)  # the ambulance drives on the street, round nothing
 

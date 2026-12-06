@@ -14,8 +14,8 @@ var level := 1:
 	set(v):
 		level = v
 		queue_redraw()
-## How many notches the dark strip has room for: the levels there are (for a level bar), or Wealth.MAX_TIER (for money).
-var steps := Growth.MAX_LEVEL - 1:
+## How many notches the dark strip has room for: the levels of a need that stacks, or Wealth.MAX_TIER (for money).
+var steps := Wealth.MAX_TIER:
 	set(v):
 		steps = v
 		queue_redraw()

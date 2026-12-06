@@ -69,14 +69,19 @@ func buy(m: Machine, item: String) -> Dictionary:
 	var price := m.price_of(item)
 	if _w.ledger.player_cash < price:
 		return _no("Not enough cash: it's $%.2f and you have $%.2f." % [price, _w.ledger.player_cash])
-	var gear: bool = Catalog.item(item).gear and _w.loadout.has_room()  # (gear goes straight into a free loadout slot)
-	if not gear and not Stacks.can_add(p.carry, item, CARRY_SLOTS):
+	var got := Shelf.fresh(_w, p) if item == BookBuyErrand.ITEM else item  # (a book off a stall is some title)
+	var gear: bool = Catalog.item(got).gear and _w.loadout.has_room()  # (gear goes straight into a free loadout slot)
+	if not gear and not Stacks.can_add(p.carry, got, CARRY_SLOTS):
 		return _no("Your bag is full.")
 	m.output.take(item, 1)
 	_w.ledger.player_cash -= price
 	_w.logistics.pay_supplier(m, price)
+	if got != item:
+		p.carry.add(got, 1)
+		return _yes("Bought %s for $%.2f: give it to someone with Q." % [Shelf.shown(got), price])
 	if _w.loadout.receive(item) == "gear":
-		var how: String = {"vehicle": " Press F to ride it, wherever you are.", "board": " Press B to ride it."}.get(Catalog.class_of(item), "")
+		var how: String = {"vehicle": " Press F to ride it, wherever you are.", "board": " Press B to ride it.",
+			"phone": " Press C to take it out.", "light": " Press L to switch it on.", "power": " It boosts your phone while it's there."}.get(Catalog.class_of(item), "")
 		var a := "an" if _name(item).left(1) in ["a", "e", "i", "o", "u"] else "a"
 		return _yes("Bought %s %s for $%.2f: it's in your loadout.%s" % [a, _name(item), price, how])
 	return _yes("Bought 1 %s for $%.2f." % [_name(item), price])

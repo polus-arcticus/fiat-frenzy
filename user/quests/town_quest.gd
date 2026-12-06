@@ -1,5 +1,5 @@
 ## The guide of a tile with no story, for the town of the tile last landed on: meet its keeper, put up tents for the six it
-## can't do without, mend the three stands that feed it and make what its levels ask for (the electronics bench's batteries),
+## can't do without, mend the water stand, the bakery and the electronics bench (where the hero's phone comes from),
 ## see people fed, then the way to grow rich: invest in a stand, give it
 ## what it takes to reach its next level, and invest again (Equity). One at a time, a short line each. What is done is read
 ## off the world and kept, a town at a time.
@@ -35,11 +35,11 @@ static func entry(w: World, zone: String) -> Dictionary:
 	objectives.append_array([
 		{"key": "fed", "title": "Get someone fed", "text": "Wait for the town to buy %d times ({sold %d} so far). Anyone short of money can be sprayed some." % [FED, FED],
 			"done": ["sold %d" % FED], "note": "Your money is going round the town."},
-		{"key": "invest", "title": "Invest in the bakery", "text": "Scroll to INVEST, aim at the baker and click: $%d buys %d%% of every sale." % [Equity.most(1), Equity.percent(Equity.most_share(1))],
+		{"key": "invest", "title": "Invest in the bakery", "text": "Aim at the baker and right click: $%d buys %d%% of every sale." % [Equity.most(1), Equity.percent(Equity.most_share(1))],
 			"at": "role bakery", "done": ["stake bakery 0"], "note": "Part of every sale there is yours now."},
 		{"key": "level", "title": "Grow the bakery", "text": "Spray the baker until the bakery grows.\n{step bakery}",
 			"at": "role bakery", "done": ["level bakery 2"], "note": "It is worth ten times as much, so your share is a tenth of what it was."},
-		{"key": "again", "title": "Invest again", "text": "Click INVEST on the baker again: ${room bakery} buys your share back up.",
+		{"key": "again", "title": "Invest again", "text": "Right click on the baker again:${room bakery} buys your share back up.",
 			"at": "role bakery", "done": ["level bakery 2", "full bakery", "stake bakery 0"], "note": "Invest, spray, grow, invest again: that is the way up."},
 		{"key": "loop", "title": "Grow the town", "text": "Upgrade the other stands and buy into them. The bins in every block are there to grow into.",
 			"closing": true},
@@ -50,7 +50,7 @@ static func entry(w: World, zone: String) -> Dictionary:
 # Mending `role`'s stand.
 static func _mend(role: String, stand: String) -> Dictionary:
 	return {"key": "fund_" + role, "title": "Mend the %s" % stand,
-		"text": "GIFT mode: hold left click on the %s until the stand is mended." % str(Workers.row(role).title).to_lower(),
+		"text": "Hold left click on the %s until the stand is mended." % str(Workers.row(role).title).to_lower(),
 		"at": "role " + role, "done": ["working " + role], "note": "The %s is open." % stand}
 
 

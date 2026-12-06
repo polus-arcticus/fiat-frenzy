@@ -17,6 +17,8 @@ static func register() -> void:
 	_key("map", KEY_M)
 	_key("view", KEY_V)
 	_key("board", KEY_B)
+	_key("phone", KEY_C)
+	_key("flashlight", KEY_L)
 	_key("gun_tree", KEY_U)
 	_key("quest_log", KEY_J)
 	_keys("skip", [KEY_ENTER, KEY_SPACE])
@@ -27,6 +29,11 @@ static func register() -> void:
 		var e := InputEventMouseButton.new()
 		e.button_index = MOUSE_BUTTON_LEFT
 		InputMap.action_add_event("fire", e)
+	if not InputMap.has_action("invest"):
+		InputMap.add_action("invest")
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_RIGHT
+		InputMap.action_add_event("invest", e)
 
 
 static func _key(action: String, keycode: Key) -> void:

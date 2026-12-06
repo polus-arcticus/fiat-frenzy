@@ -26,7 +26,8 @@ static var KINDS := {
 	# people broke, and what kept an atom going left a block of 13 collapsing daily, its fund piling up. Cut further, people
 	# starve however hard they collect: at 60% of this rate an atom had 148 collapses in 60 days. It opens with enough for
 	# everyone short at the start: a broke medic lost the first day's race for 15.)
-	"recycling": {"item": "recyclables", "rate": 0.83, "per_head": true, "cap": 50, "start": 30, "label": "bottles", "map": "recycling", "station": true, "point": true, "share": 0.5},
+	# (`books`: now and then someone throws a book out with the bottles; the most that lie there waiting)
+	"recycling": {"item": "recyclables", "rate": 0.83, "per_head": true, "cap": 50, "start": 30, "label": "bottles", "map": "recycling", "station": true, "point": true, "share": 0.5, "books": 2},
 	# (the organics' and the fountain's rates: what an atom's food and drink stalls are fed by, with some to spare)
 	"organics": {"item": "leftovers", "rate": 7.4, "cap": 60, "start": 20, "label": "leftovers", "map": "organics", "station": true, "point": true, "share": 0.1},
 	"fountain": {"item": "water", "rate": 3.0, "cap": 30, "start": 10, "label": "water", "map": "fountain", "every": 130.0, "share": 0.25},
@@ -106,6 +107,9 @@ var rate := 1.0    # its item a minute here, or a resident's (KINDS per_head) (a
 var source := ""   # "map" (a real bin there), "litter" (one of a tile's, all over it: MapLitter) or "" (laid out by an atom)
 var mapped := false  # it stands at a bin the map has, whose container the city draws (StreetThings): from the map, not saved
 var _progress := 0.0
+var books := 0     # books thrown out here, for whoever fishes them out (Books)
+var _book_progress := 0.0
+const BOOK_EVERY := 600.0  # seconds to the next one
 
 
 func _init(bin_kind := "garbage", at := Vector2.ZERO, start := -1) -> void:
@@ -116,6 +120,7 @@ func _init(bin_kind := "garbage", at := Vector2.ZERO, start := -1) -> void:
 	pos = at
 	output.caps[item] = k.cap
 	output.add(item, k.start if start < 0 else start)
+	books = mini(1, int(k.get("books", 0)))
 	refresh()
 
 
@@ -147,4 +152,9 @@ func step(dt: float, heads := 1) -> void:
 	while _progress >= 1.0:
 		_progress -= 1.0
 		output.add(item, 1)
+	if books < int(KINDS[kind].get("books", 0)):
+		_book_progress += dt
+		if _book_progress >= BOOK_EVERY:
+			_book_progress -= BOOK_EVERY
+			books += 1
 	refresh()

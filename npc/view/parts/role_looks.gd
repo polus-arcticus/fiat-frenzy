@@ -12,6 +12,8 @@ const TABLE := {
 	"thrift_stall": {"outfit": "thrift", "colour": Color(0.55, 0.36, 0.62), "item": "coat"},
 	"scrap_camp": {"outfit": "camp", "colour": Color(0.55, 0.34, 0.24), "item": "skateboard"},
 	"electronics_bench": {"outfit": "electronics", "colour": Color(0.17, 0.44, 0.56), "item": "battery"},
+	"compost_toilet": {"outfit": "wasteman", "colour": Color(0.36, 0.5, 0.24), "item": "compost"},
+	"book_stall": {"outfit": "wizard", "colour": Color(0.28, 0.18, 0.5), "item": "book"},
 	"farmer": {"outfit": "farmer", "colour": Color(0.42, 0.52, 0.2), "item": "grain"},
 	"grain_gardener": {"outfit": "farmer", "colour": Color(0.42, 0.52, 0.2), "item": "grain"},
 	"fruit_gardener": {"outfit": "farmer", "colour": Color(0.72, 0.26, 0.28), "item": "fruit"},

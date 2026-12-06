@@ -28,26 +28,34 @@ func setup(world: World, interaction: InteractionController, screens: ScreenStac
 
 ## Hears `owner` out, if their business waits on a choice.
 func talk(owner: Drone) -> void:
-	var m := _waiting(owner)
-	if m != null:
-		screen.open(_w, m)
+	if not _waiting(owner):
+		return
+	if owner.runner != null:
+		screen.open_courier(_w, owner)
+	else:
+		screen.open(_w, _w.machine_of(owner))
 
 
-# `d`'s business, if it waits on a choice and they are fit to talk about it, or null.
-func _waiting(d: Drone) -> Machine:
-	if d == null or d.care != "":
-		return null
-	var m := _w.machine_of(d)
-	return m if m != null and m.working and _w.levels.choice_due(m) > 0 else null
+# Does `d`'s business wait on a choice, and are they fit to talk about it?
+func _waiting(d: Drone) -> bool:
+	return d != null and d.care == "" and _w.levels.awaits_choice(d)
 
 
 func _prompt() -> String:
 	var d := _ic.aim.person()
-	var m := _waiting(d)
-	return "Q   talk to %s about the %s's upgrade" % [d.shown_name(), m.display_name().to_lower()] if m != null else ""
+	if not _waiting(d):
+		return ""
+	var what: String = "bike" if d.runner != null else _w.machine_of(d).display_name().to_lower()
+	return "Q   talk to %s about the %s's upgrade" % [d.shown_name(), what]
 
 
 func _on_chosen(kind: String, product: String) -> void:
+	if screen.courier != null:
+		var d := screen.courier
+		var refused := _w.levels.choose_rig(d, kind)
+		screen.done()
+		_hud.notify(refused if refused != "" else ("%s drives a buggy now: call it from the phone." if kind == Runner.BUGGY else "%s's trailer is faster now.") % d.shown_name())
+		return
 	var m := screen.machine
 	var why := _w.levels.choose(m, kind, product)
 	screen.done()

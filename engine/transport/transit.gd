@@ -146,7 +146,8 @@ func _set_off(v: Vehicle, dest: Vector2, via: Array, direct: bool, uturn: float,
 	v.s = 0.0
 	v.speed = 0.0
 	v.state = Vehicle.State.DRIVING
-	_w.events.append("t=%d the %s pulls out" % [_w.clock.time, v.name])
+	if v.kind != "buggy":  # (a buggy's name is its driver's uid: Buggies says it)
+		_w.events.append("t=%d the %s pulls out" % [_w.clock.time, v.name])
 	return true
 
 
@@ -189,7 +190,8 @@ func _drive(v: Vehicle, dt: float) -> void:
 		v.pos = v.dest
 		v.speed = 0.0
 		v.state = Vehicle.State.ARRIVED
-		_w.events.append("t=%d the %s has stopped" % [_w.clock.time, v.name])
+		if v.kind != "buggy":
+			_w.events.append("t=%d the %s has stopped" % [_w.clock.time, v.name])
 		arrived.emit(v)
 	if v.aboard and _w.player != null:
 		_w.player.pos = v.pos

@@ -38,6 +38,12 @@ func _tents(screen: InventoryScreen, w: World, city: Machine) -> void:
 	var runner := panel.picker.find_child("Worker_runner", true, false) as Button
 	check(panel.picker.visible and panel.picker.find_children("Worker_*", "Button", true, false).size() == Workers.TABLE.size(), "an open slot opens the table: every kind of worker")
 	check(depot.disabled and depot.tooltip_text == "Already here." and not runner.disabled, "one a town is greyed once here, and says so; a runner can be had again")
+	var baker := panel.picker.find_child("Worker_bakery", true, false) as Button
+	(panel.picker.find_child("Group_food", true, false) as Button).pressed.emit()
+	await tree.process_frame
+	check(baker.is_visible_in_tree() and not runner.is_visible_in_tree(), "the workers are listed a group at a time: the food tab shows the baker, and no runner")
+	(panel.picker.find_child("Group_services", true, false) as Button).pressed.emit()
+	await tree.process_frame
 	var queued := city.residence.queue.duplicate()
 	var cash := w.ledger.player_cash
 	var working := city.working
