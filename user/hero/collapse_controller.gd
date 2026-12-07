@@ -90,7 +90,8 @@ func _wake_up() -> void:
 	gun.set_enabled(_gun_was_on)
 	_fade(0.0, FADE_IN)
 	var lost := world.hero.last_mugged
-	var where := "on a cot by the medical tent" if not world.hospitals.is_empty() else "by a fire"
+	var by := _nearest_tent()
+	var where := "by a fire" if by == null else "on a cot by the %s" % by.display_name().to_lower()
 	if lost > 0.0:
 		hud.show_caption("You wake %s. Your pockets are empty: someone took your $%d. Eat and drink!" % [where, roundi(lost)], 6.0)
 	else:
@@ -105,11 +106,21 @@ func _put_body_at_the_tent() -> void:
 	world.transit.disembark()
 	var at := world.player.pos
 	var yaw := 0.0
-	if not world.hospitals.is_empty():
-		var f := world.hospitals[0].front
+	var tent := _nearest_tent()
+	if tent != null:
+		var f := tent.front
 		yaw = atan2(-f.x, -f.y)
 	player.teleport(Ground.at(at, 0.1), yaw)  # (on the hills the cot is up or down the slope: stood on the ground, not at 0)
 	player.level_gaze()
+
+
+# The medical premises the player is at (or was last nearest), or null in a world with none.
+func _nearest_tent() -> Hospital:
+	var best: Hospital = null
+	for h in world.hospitals:
+		if best == null or h.pos.distance_squared_to(world.player.pos) < best.pos.distance_squared_to(world.player.pos):
+			best = h
+	return best
 
 
 func _fade(alpha: float, seconds: float) -> void:

@@ -31,9 +31,9 @@ tile grid: start the story, whose 90 tiles come with the game, or choose up to n
 
 ## Controls
 
-WASD, Shift, Space: move, run, jump · left mouse: spray bills (a gift) · right mouse: one contract (invest) · scroll: change gun ·
-E: open a stand or tent city, board a vehicle, call the taxi, take a bank's lift, use its cradle, take or leave a book ·
-Q: talk, give a book · Tab: bag · F: bike · B: skateboard · C: phone · L: flashlight · U: the gun's tree ·
+WASD, Shift, Space: move, run, jump · left mouse: use what you face in melee range (a stand, a bin, a door, someone), else spray bills (a gift) · right mouse: one contract (invest) · scroll: change gun ·
+Click (the same left mouse, in melee range): open a stand or tent city, a bin or tap, board a vehicle, call the taxi, take a bank's lift, use its cradle, talk ·
+Tab: bag · F: bike · B: skateboard · C: phone · L: flashlight · U: the gun's tree ·
 V: first or third person · M: map · J: quest log · T: time speed · F5: quicksave · F3: inspector (click anyone; N, P, G) ·
 Esc: close, or pause.
 
@@ -56,6 +56,17 @@ pass bread by.
 out and falls when a tenth is left, never below what the inputs cost and the 30% it adds (`Pricing.MARKUP`). Gear and crops
 sell at flat prices.
 
+**First-level stands show their work** (`StandWorks`): seen from the street, materials on the left, the work in the middle
+(moving only while there are materials and shelf room: `Machine.making`), goods on the right. Water is boiled and dripped, bread
+kneaded and baked, coats stitched, boards hammered together, cells soldered, compost tumbled. The tent keeper's wares, farms and
+levels 2 and up do not yet.
+
+**Stands have lockers** (`Lockers`), read from the street: what goes in on the left (peach signs: a barrel for unfiltered water,
+a crate for the rest, one to a material), what comes out on the right (sage signs: a fridge for drinks, a cabinet for the rest),
+with a line to and from the work, a piece going in as a craft begins and one coming out as it ends. Open an input to pour in
+(paid as a delivery), the output to buy. The six first-level stands, the lemonade stand and the clothing shop have them. The
+counter still sells, and takes what a next level asks. Other looks (bake shop, workshops, farms) do it all at the counter.
+
 **Everything is built on a 30% value-add.** Only the bins' goods have a price of their own
 (`Catalog`): scrap $0.10, water $0.25, leftovers $0.40. A crop from the ground has none: it costs its compost (three leftovers
 make one more), delivered, and the grower's 30%, so 3 × $0.40 × 1.3 × 1.3 = $2.03 (a gardener's living, at two a day). Each
@@ -71,7 +82,7 @@ paid and the business levels up, makes 25% more and holds more (so a $50 level t
 back; a tent city's rent doesn't make back a hostel's scrap). The green bar over an owner fills to the price and dings, a notch
 in the dark strip for each level; anyone else's fills to $50, $500, $5,000 and on (`Wealth`, room for $50 quadrillion; floats are
 exact to the dollar up to about $9 quadrillion). The gold bar under it is your share. There is no reputation and no personal level. Where the level opens a
-product, the shop and its owner glow; talking to the owner (Q) brings up a screen that congratulates the player and holds
+product, the shop and its owner glow; talking to the owner (a click) brings up a screen that congratulates the player and holds
 the game until they choose what it builds next: that product (which it
 can then be switched to and back), or what it makes now **faster** (half as much again) or **leaner** (a third less
 material). One choice a level; what isn't taken is passed up. A line with nothing to choose (haulers, tent cities, farms) upgrades by
@@ -95,24 +106,15 @@ the two mix; a sorted piece costs about three scraps, so it is a discount for a 
 
 **Towns.** A town is an **atom** (`Atom`): a tent city and its keeper, a bin station, a fountain and a barrel fire. The hero
 pays the keeper $15 a tent and chooses who comes (`Workers`), from a tab for each group, which says what the town still
-lacks: **town services** (recycling attendant and medic, one each; cart runner; wasteman; doom wizard), **food and drink** (water seller, baker,
+lacks: **town services** (recycling attendant and medic, one each; cart runner; wasteman), **food and drink** (water seller, baker,
 grain or fruit gardener: one a victory garden, in the park the tents are in or beside, or on allotments and glasshouses
-within 220 m) and **trades** (thrift seller, camp keeper, electronics repairer). They arrive 30 s apart, broke, stands wrecked.
-Ten to a tent city (the keeper and nine founders, the doom wizard last), twenty to a hostel. **Electronics** have one buyer: the hero, of the flashlight (the bench's level 2) and the cellphone (level 4).
+within 220 m) and **trades** (thrift seller, scrap mechanic, electronics repairer). They arrive 30 s apart, broke, stands wrecked.
+Nine to a tent city (the keeper and eight founders), eighteen to a hostel. **Electronics** have one buyer: the hero, of the flashlight (the bench's level 2) and the cellphone (level 4).
 No level asks for a battery or a chip, so until flashlights the bench sells nothing and climbs on the hero's money. A tent put down in the street founds another town; a camp kit in a park, a camp.
 
 **Bins** (`WasteBin.KINDS`) are what a town lives on: garbage (scrap), recycling (bottles, filling with the residents),
 organics (leftovers) and fountains (water). At level 1 everything is made of these. A tile's **littered** bins give a little
 more, for towns and upgrades to grow into. More tent cities on one station bring no more supply.
-
-**Books and education.** Education is points, from reading (`Shelf`). The elementary shelf is a hundred out-of-copyright
-titles, each a thing of its own with its own cover. Reading one is worth 2 points, once; **200 points is elementary**, and
-the levels after it are ten times each (2,000 secondary, 20,000 university: no shelves for those yet). A person has one
-book with them and reads it last of anything, ten seconds at a sitting, thirty to a book. Finished, they **swap** it at a
-"take a book, leave a book" box (`BookBox`, one beside a street in every 150 m square of a tile) within 150 m for one they
-haven't read; when no box has one and there is someone selling, they leave it there and **buy** another. A card shows the
-person's points and a collage of what they have read. Recycling bins now and then have a book thrown out (one every
-600 s, two at the most). The hero can take books from bins and boxes, leave them, or give one somebody hasn't read.
 
 **Areas and the wasteman** (`Areas`, `MachineDef.area`). A working business may do something to the ground round it: one list
 of sources, each a kind, a radius and an amount, and a place that asks. The **wasteman** (`compost_toilet`, only ever chosen
@@ -122,16 +124,6 @@ three, for grain: a modifier, not free supply). **Pretty** (25 m): a passer-by w
 which is new money from outside and is counted as brought (`Passersby.prettified`); a crowd in summary gets it by whether
 its way runs within the radius. A wrecked toilet does neither. He dresses his street: bunting, planters and a compost heap
 at the hut, 64 flowers and shrubs scattered over his area, and petals drifting up over it (they go when he is wrecked).
-
-**The doom wizard** (`book_stall`) is a founder, with a place in every atom: old books off a blanket at $2, bound
-up out of scrap, one new to the town's library while there is one. Their card shows that library. The civic book trades
-(a shop, a library, a school) are for the shelves to come. **No upgrade asks for education yet**: the rule is there
-(`LevelDef.education`, in elementary, secondary, university levels) but nothing uses it, since a hundred books to haul a
-bike was far too much.
-
-In the test tile's town with a wizard, 100 days: no collapses; the wizard sells about five books a day for 90 days and
-then slows; the first person is elementary on day 28, the baker on day 46, the cart runner on day 88. How fast someone
-reads is set by their money, not their time. (Why nothing asks for it yet.)
 
 **Scrap and the recycling center.** The recycling center (the bottle depot, renamed) takes in bottles for the deposit; its
 attendant, whose wallet is the town's fund, also runs a **sorting line** that does nothing until its level 2, which the fund pays
@@ -227,6 +219,18 @@ hero's money. Measure a change with `tools/epoch.gd` (a year) and `tools/probe_c
 
 ## Quests and the story
 
+The story is told in **chapters** (`StoryChapters`; each its own guide in `story/quests/`). A new story world ("Begin story" in the
+menu) begins at **chapter 1, Getting by** (`ChapterGettingBy`): the hero wakes on Kaiserstraße with $0, no gun and a heel of bread,
+a barrel fire at their feet and fires all the way down to the square, and is the only hauler (no cart runner; each vendor has
+the float to mend their own stand). They learn the economy with their hands, one shop at a time, water first: haul water to the
+seller in the first block and drink at the tap, carry leftovers to the baker one street down and buy a loaf with the 30% fee,
+hand bottles in at a depot a block further on ($1 each; the tent city keeps its own), haul scrap to the tailor a block after and buy a coat, then walk to the tent city. A first aid post just north of the water is kept for the hero (`Hospital.for_hero`): passing out anywhere, they come round there, not robbed. The street sellers have no needs (nobody to buy from until the hero
+hauls), and the tent city has no water seller, baker or thrift stall of its own. Chapter 2 (the crash, the
+gun, the tent city funded) is what the story used to begin with; a world with no chapter recorded still begins there, and
+`--chapter=N` jumps a developer there. Chapter 1's later lessons (a building each) and its hand-off to the crash are still to
+write. Bins and taps open like chests on the bag screen (click to move an item across; left click does what E and Q do, at what you are facing and close to, until you hold the
+gun).
+
 Everything asked of the hero is a quest (`Quests`, written as `QuestShelf` says). A tile has its town's (`TownQuest`): meet
 the keeper, five tents, mend two stands, feed, invest, grow, invest again. The story (`story/`, entries in `QuestBook`) opens
 at 6:47 on the Hauptbahnhof's forecourt: bankers crash, the gun drops. Its first town is a ring on that square, as a plaza's
@@ -236,8 +240,10 @@ doors is a warm entrance hall (`StationHall` the model: its size, and the notch 
 `StationHallView` the vault, window and shopfronts, which are dressing and sell nothing). Through its far doorways is the
 concourse (`StationConcourseView`: glass and iron roof, shops down both walls in the same bays the stalls will move to,
 two kiosks, the information desk, gates to the platforms, shut). The walkers' grid reaches only 60 m past the stands it
-holds, so the concourse's walls count for walkers only once stands are inside it. Each trade has a fourth-tier look, a
-trailer or truck (`Trucks`, a level's `look: "<kind>_t4"`; `tools/capture_trucks.gd` shows them all); no level row wears one yet. A **tutorial** brings up that town; once the stands run
+holds, so the concourse's walls count for walkers only once stands are inside it. Above a stand (tiers 1 to 3) a
+business is drawn as a committed stall (4 to 6, `Stalls`: the food and drink trades), a trailer or truck (7 to 9, `Trucks`,
+every trade) and, to come, a storefront (10 up). A level's `look: "<kind>_t<tier>"` names one (`TierLooks`;
+`tools/capture_trucks.gd` shows them); no level row wears one yet. A **tutorial** brings up that town; once the stands run
 and the bankers have eaten, they send a **letter** to the Bank: tram 11, its breakdown by **Mr. Nobody**'s house (stories of
 money, `Sage`), the gate, the golf cart, the receptionist, and a lift to a technician and the first gun cradle. Three more towns wait with only their
 keepers: by the Bank's gate, at the farms of Im Bärengarten, and at the harbour; fires line the ways and a taxi opens. Places
@@ -315,16 +321,14 @@ A running list for the story's next redo and re-render: what was added since it 
 - The electronics bench (batteries, chips, phones); the recycling center's sorting line and sorted scrap.
 - The cellphone (now the bench's level 4), power outlets, pedal buggies.
 - The nearly black night and the flashlight (the bench's level 2): no quest tells of either.
-- Books, education, the street boxes and the doom wizard: no quest tells of them, and no upgrade asks for education.
 - The gun tiers, right click to invest, the scroll wheel.
 - Upgrade rooms: the ECB's cradle works, but no quest leads the player to fit a gun.
 - Re-render: the story's maps were fetched before bank points were asked for.
 - Re-render: street lamps are missing where the night needs them (none within 40 m of the first tent city).
 
-## Next: salvage, books and education
+## Next: salvage
 
-Agreed 2026-12-04 as directions. Of these, education is built (see "Books and education" above); the rest is not. Nothing
-a lone atom needs to survive may ever ask for education.
+Agreed 2026-12-04 as directions; what is listed here is not built unless it says so.
 
 **Power, what is left.** Solar panels, the charge bank and the pedal machine are built (see "Power" above). A pedalling
 keeper (an NPC who pedals for pay, a socket where there is none) is not.

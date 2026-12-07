@@ -71,7 +71,7 @@ func held(d: Drone) -> int:
 ## Holding bottles: to the depot with them. Otherwise to the nearest recycling bin that has enough to be worth it. {} if there
 ## is nothing to do (no depot here, or no bin with bottles).
 func job(d: Drone) -> Dictionary:
-	var depot := _w.deposit.depot_in(d.zone)
+	var depot := _w.deposit.nearest(d.zone, d.pos)
 	if depot == null:
 		return {}
 	var n := held(d)

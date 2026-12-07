@@ -59,12 +59,12 @@ func run() -> void:
 	game.advance(0.3)
 	await tree.physics_frame
 	await tree.physics_frame
-	check(game.story_verbs.aimed_sage(), "once you have met, aiming at him up close offers a chat (Q)")
-	var chat_key := InputEventKey.new()
-	chat_key.physical_keycode = KEY_Q
+	check(game.story_verbs.aimed_sage(), "once you have met, aiming at him up close offers a chat (a click)")
+	var chat_key := InputEventMouseButton.new()  # (a click: up close the hand is the pointer)
+	chat_key.button_index = MOUSE_BUTTON_LEFT
 	chat_key.pressed = true
 	game.interaction._unhandled_input(chat_key)
-	check(game.dialogue.visible and game.dialogue.mode == "menu", "and Q opens the list again")
+	check(game.dialogue.visible and game.dialogue.mode == "menu", "and a click opens the list again")
 	game.dialogue.chosen.emit(DialogueScreen.FAREWELL)
 	check(not game.dialogue.visible and game.player.controls_enabled and not game.sim_paused, "Farewell closes it just the same")
 

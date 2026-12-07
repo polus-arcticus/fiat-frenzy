@@ -39,18 +39,18 @@ var intro: IntroController
 var collapse: CollapseController
 var map_screen: MapScreen
 var gun_tree_screen: GunTreeScreen  # U: the money gun's upgrades
-var upgrades: UpgradeController  # Q at the owner of a business with a new level: what it should build next
+var upgrades: UpgradeController  # a click on the owner of a business with a new level: what it should build next
 var quest_log: QuestLogScreen = null  # J: the quests and the goals
 var dialogue: DialogueScreen
 var sage_controller: SageController
 var bike_controller: BikeController
 var placement: PlacementController  # putting a tent or a barrel fire down (see Placing)
 var skate_controller: SkateController
-var phone_controller: PhoneController  # C: the phone, and E at an outlet
+var phone_controller: PhoneController  # C: the phone, and a click at an outlet
 var buggy_controller: BuggyController  # the pedal buggies, drawn, and getting into the one called
-var bank_controller: BankController  # the upgrade rooms: the branches' doors, and E at a bench
+var bank_controller: BankController  # the upgrade rooms: the branches' doors, and a click at a bench
 var flashlight_controller: FlashlightController  # L: the flashlight's beam
-var books_controller: BooksController  # E at a bin with a book or a street's book box, Q to give one
+var foraging_controller: ForagingController  # a click at a bin, tap or the depot
 var inspector: InspectorController
 var portal_controller: PortalController
 var quest_controller: QuestController
@@ -105,6 +105,9 @@ func _ready() -> void:
 		# (a world says what it is made of; without one, a save is built again on its own landing)
 		landing = _landing_of(WorldStore.spec(record) if not record.is_empty() else saved, saved)
 	scenario = landing as Scenario
+	for a in args:  # (for a developer: the story from one of its chapters on, whatever the world says)
+		if scenario != null and a.begins_with("--chapter="):
+			scenario.chapter = int(a.trim_prefix("--chapter="))
 	if scenario == null:
 		skip_intro = true  # (no opening crash off the story: the gun is in hand)
 	await _step()
@@ -136,7 +139,7 @@ func _ready() -> void:
 	phone_controller = PhoneController.new().setup(world, player, gun, hud, screens, landing.map_district(), interaction)
 	add_child(phone_controller)
 	bank_controller = BankController.new().setup(world, player, hud, self, interaction)
-	books_controller = BooksController.new().setup(world, hud, interaction)
+	foraging_controller = ForagingController.new().setup(world, hud, interaction)
 	add_child(bank_controller)
 	flashlight_controller = FlashlightController.new().setup(world, player, hud, self)
 	add_child(flashlight_controller)
@@ -236,7 +239,9 @@ func _landing_of(spec: Dictionary, saved := {}) -> TileLanding:
 		push_warning("not every tile of %s is in the cache: landing in the story's town" % [spec])
 		record = {}  # (and not saved into that world)
 		save_dir = SaveStore.DIR
-	return Scenario.new(StoryGround.load_tiles())
+	var story := Scenario.new(StoryGround.load_tiles())
+	story.chapter = int(spec.get("chapter", StoryChapters.SETTLING))  # (a world with none began at the crash, as they all did)
+	return story
 
 
 ## The map, the sky and the model, and the views that draw what the model starts with.
@@ -262,7 +267,9 @@ func _build_player() -> void:
 	player = PlayerController.new()
 	add_child(player)
 	player.teleport(Ground.at(landing.start, 0.1), landing.start_yaw)
-	world.add_player(landing.start)
+	var from_nothing := scenario != null and scenario.from_nothing()  # (chapter 1: no money, a heel of bread, and no gun)
+	var hero := StoryChapters.hero(scenario.chapter) if scenario != null else {"cash": 25.0, "kit": Commerce.START_KIT}
+	world.add_player(landing.start, hero.cash, hero.kit)
 	gun = GunController.new()
 	player.camera.add_child(gun)
 	gun.position = Vector3(0.2, -0.22, -0.4)
@@ -272,8 +279,8 @@ func _build_player() -> void:
 	gun.applied.connect(hud.notify)
 	marker = MarkerView.new()
 	add_child(marker)
-	gun.set_enabled(skip_intro)
-	world.gun_owned = skip_intro
+	gun.set_enabled(skip_intro and not from_nothing)
+	world.gun_owned = skip_intro and not from_nothing
 	if scenario != null:
 		StoryBoot.tutorial(self, scenario)
 	else:
@@ -282,8 +289,9 @@ func _build_player() -> void:
 	inventory = InventoryScreen.new()  # added last, so it sees input first
 	add_child(inventory)
 	interaction = InteractionController.new().setup(world, player, hud, inventory)
+	gun.hand = interaction.pointing  # (up close, a click is the hand: the gun does not spray at what can be used)
 	if scenario != null:
-		story_verbs = StoryVerbs.new().setup(world, interaction)  # (the story's talks: Q at its people)
+		story_verbs = StoryVerbs.new().setup(world, interaction)  # (the story's talks: a click on its people)
 	add_child(interaction)
 	bike_controller = BikeController.new().setup(world, player, gun, hud)
 	add_child(bike_controller)

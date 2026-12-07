@@ -14,40 +14,9 @@ const LAST := ["Demir", "Schneider", "Kowalski", "Rossi", "Yılmaz", "Becker", "
 	"Okafor", "Zimmermann", "Celik", "Hartmann", "Ferreira", "Schmitt", "Jovanović", "Werner", "Aydın", "Krause", "Nguyen",
 	"Vogel", "Santos"]
 
-
-## Surnames that began as a trade, from the languages that write in Latin letters: trade -> [surname, what it was]. (A lemonade
-## seller's are brewers', nobody's name meaning lemonade; a camp keeper's carpenters' and wheelwrights'.)
-## Looked up 2026-11-30 in surname dictionaries by web search: each name was named with that meaning in the results, searched,
-## not each page read in full. Meanings are cut to one line, though many names have other origins too (Wagner: carter or
-## cartwright; Becker was also a maker of bricks). Left out as unconfirmed: Woźniak (also a beadle), Spanish and Portuguese
-## bakers (Panadero, Padeiro), Italian and Spanish farmers, innkeepers beyond German, Dutch and English. Sources:
-##   https://en.geneanet.org/surnames/Fornaro  https://surnames.behindthename.com/names/description/occupational
-##   https://www.familysearch.org/en/blog/what-is-a-wright  https://en.wikipedia.org/wiki/Krawiec
-##   https://en.wikipedia.org/wiki/Carpenter_(surname)  https://en.wikipedia.org/wiki/Arzt  https://en.wiktionary.com/wiki/Wirt
-##   https://www.ancestry.com/first-name-meaning/fuhrmann  https://www.ancestry.com.au/first-name-meaning/szabo
-##   https://discover.23andme.com/last-name/Piekarz
-const TRADES := {
-	"bakery": [["Becker", "German: baker"], ["Bakker", "Dutch: baker"], ["Boulanger", "French: baker, who shaped the dough into balls"],
-		["Fournier", "French: baker, from the old word for an oven"], ["Fornaro", "Italian: baker, from the Latin for an oven"],
-		["Piekarz", "Polish: baker"], ["Pék", "Hungarian: baker"], ["Pekař", "Czech: baker"]],
-	"water_stand": [["Brewer", "English: brewer"], ["Brouwer", "Dutch: brewer"], ["Brasseur", "French: brewer"],
-		["Cambier", "French: brewer, from an old word"], ["Piwowarczyk", "Polish: the brewer's apprentice"]],
-	"runner": [["Carter", "English: carter"], ["Fuhrmann", "German: carter, driver of a wagon"], ["Carretero", "Spanish: carter"],
-		["Carraro", "Italian: driver of a cart"], ["Furman", "Polish: carter"], ["Woźnik", "Polish: carter"]],
-	"thrift_stall": [["Taylor", "English: tailor, from the French for a cutter"], ["Schneider", "German: tailor, a cutter"], ["Sarto", "Italian: tailor"],
-		["Sastre", "Spanish: tailor"], ["Krawiec", "Polish: tailor"], ["Szabó", "Hungarian: tailor, who cuts to size"], ["Croitoru", "Romanian: the tailor"]],
-	"scrap_camp": [["Zimmermann", "German: carpenter"], ["Timmerman", "Dutch: carpenter"], ["Charpentier", "French: carpenter"],
-		["Carpintero", "Spanish: carpenter"], ["Ács", "Hungarian: carpenter"], ["Kerekes", "Hungarian: wheelwright"],
-		["Kołodziej", "Polish: wheelwright"], ["Wagner", "German: carter or cartwright"]],
-	"electronics_bench": [["Tinker", "English: a mender of pots and pans"], ["Schmidt", "German: smith"], ["Kovács", "Hungarian: smith"],
-		["Ferrari", "Italian: smith"], ["Herrero", "Spanish: smith"], ["Kowalski", "Polish: smith"]],
-	"tent": [["Wirth", "German: innkeeper, host"], ["de Weerd", "Dutch: innkeeper"], ["Host", "English: innkeeper, host"]],
-	"farmer": [["Bauer", "German: farmer"], ["de Boer", "Dutch: farmer"], ["Farmer", "English: one who rented land to work it"],
-		["Kmiecik", "Polish: from the word for a peasant farmer"]],
-	"first_aid": [["Arzt", "German: physician"], ["Dokter", "Dutch: doctor"], ["Leach", "English: physician, an old word"], ["Barbieri", "Italian: barber-surgeon"]],
-	"bottle_depot": [["Kaufmann", "German: merchant"], ["Koopman", "Dutch: merchant"], ["Kupiec", "Polish: merchant"],
-		["Merchant", "English: merchant"], ["Merchán", "Spanish: merchant, dealer"]],
-}
+## Surnames that began as a trade, from the languages that write in Latin letters (each trade's `names`, in Trades, with where
+## they were looked up): trade -> [[surname, what it was]].
+static var TRADES: Dictionary = Trades.surnames()
 const TRADE_SHARE := 2  # one in this many of a trade carries a name of it
 
 

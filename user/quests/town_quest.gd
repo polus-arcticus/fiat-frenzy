@@ -20,11 +20,11 @@ static func id(zone: String) -> String:
 ## The quest (QuestShelf) for the town of the tile `zone` of `w`.
 static func entry(w: World, zone: String) -> Dictionary:
 	var objectives: Array = [{"key": "meet", "title": "Meet the keeper", "text": "This town is a tent city and its keeper. Walk over to them.",
-		"at": "role tent", "done": ["grown | near tent %f" % NEAR], "note": "Press E at the tent city to see it."}]
+		"at": "role tent", "done": ["grown | near tent %f" % NEAR], "note": "Click the tent city to see it."}]
 	for role in TENTS:
 		var row := Workers.row(role)
 		objectives.append({"key": "tent_" + role, "title": "A tent for the %s" % str(row.title).to_lower(),
-			"text": "E at the tent city: put up a tent (${price}) for a %s (%s).{short}" % [str(row.title).to_lower(), row.brings],
+			"text": "Click the tent city: put up a tent (${price}) for a %s (%s).{short}" % [str(row.title).to_lower(), row.brings],
 			"at": "role tent", "done": ["covered %s" % row.covers if row.get("covers", "") != "" else "who %s" % role], "note": "They are on their way to their tent."})
 		if role == "water_stand":
 			objectives.append(_mend(role, "water stand"))
@@ -50,7 +50,7 @@ static func entry(w: World, zone: String) -> Dictionary:
 # Mending `role`'s stand.
 static func _mend(role: String, stand: String) -> Dictionary:
 	return {"key": "fund_" + role, "title": "Mend the %s" % stand,
-		"text": "Hold left click on the %s until the stand is mended." % str(Workers.row(role).title).to_lower(),
+		"text": "Hold left click on the %s from a few steps back until the stand is mended." % str(Workers.row(role).title).to_lower(),
 		"at": "role " + role, "done": ["working " + role], "note": "The %s is open." % stand}
 
 

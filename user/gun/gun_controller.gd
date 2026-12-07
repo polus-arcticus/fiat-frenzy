@@ -28,6 +28,9 @@ var _tilt := 0.0
 var enabled := true
 ## Put away without being switched off (riding a bike): invisible, and it won't fire.
 var suppressed := false
+## Is the hero's hand busy with something up close (the pointer: a stand, a bin, someone in melee range)? Then a click is that,
+## and the gun does not spray. The interaction controller's `pointing`, set by the game controller.
+var hand: Callable
 ## Where floating text and flying bills are added; the game controller sets this.
 var fx_root: Node
 
@@ -82,9 +85,13 @@ func aim() -> Dictionary:
 	return {"drone": d, "point": hit.position}
 
 
+func _hand_busy() -> bool:
+	return hand.is_valid() and hand.call()
+
+
 func _process(delta: float) -> void:
 	var live := enabled and not suppressed and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
-	step(live and Input.is_action_pressed("fire"), delta, Input.is_action_pressed("invest"), live)
+	step(live and Input.is_action_pressed("fire") and not _hand_busy(), delta, Input.is_action_pressed("invest"), live)
 	_report_in -= delta
 	if _report_in <= 0.0:
 		_report_in = 0.4

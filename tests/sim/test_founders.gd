@@ -3,7 +3,7 @@
 ## farmer needs land in walking reach. Grown without choosing (Atom.grow) it is the default workers, in their order.
 extends TestCase
 
-const ORDER := ["bottle_depot", "first_aid", "runner", "water_stand", "bakery", "thrift_stall", "scrap_camp", "electronics_bench", "book_stall"]
+const ORDER := ["bottle_depot", "first_aid", "runner", "water_stand", "bakery", "thrift_stall", "scrap_camp", "electronics_bench"]
 
 
 func _atom() -> Array:
@@ -78,7 +78,7 @@ func test_what_can_t_be_chosen_says_why() -> void:
 	var city: Machine = s[1]
 	check(w.lodging.why_not(city, "bottle_depot") == "" and w.lodging.why_not(city, "grain_gardener").contains("victory garden"), "a depot can be had; a gardener wants ground in reach")
 	w.lodging.add_tent(city, "bottle_depot")
-	check(w.lodging.why_not(city, "bottle_depot") == "Already here.", "one depot a town, from the moment it is on the way")
+	check(w.lodging.why_not(city, "bottle_depot") == "", "a town may have as many depots as it likes")
 	w.farms = [_farm(Vector2(Lodging.FARM_REACH + 20.0, 0))]
 	check(w.lodging.why_not(city, "grain_gardener") != "", "land too far to walk to doesn't count")
 	w.farms = [_farm(Vector2(60, 40), 3, "grain", "field")]

@@ -32,6 +32,15 @@ func depot_in(zone: String) -> BottleDepot:
 	return null
 
 
+## The depot of `zone` nearest `at` (a town may have several), or null if it has none.
+func nearest(zone: String, at: Vector2) -> BottleDepot:
+	var best: BottleDepot = null
+	for d in _w.bottle_depots:
+		if d.zone == zone and (best == null or at.distance_squared_to(d.pos) < at.distance_squared_to(best.pos)):
+			best = d
+	return best
+
+
 ## Who keeps the fund for `zone`: the attendant of its depot (or of the home town's, or of the first there is); null where there
 ## is none (then the town's salvaged goods are simply free).
 func fund(zone: String) -> Drone:
@@ -48,17 +57,31 @@ func fund(zone: String) -> Drone:
 ## `who` hands `n` bottles in at `depot` and is paid the deposit on each: from the fund while it lasts, then new money. Returns
 ## what they were paid.
 func redeem(who: Drone, depot: BottleDepot, n: int) -> float:
+	var owed := _pay_out(depot, n)
+	who.wallet += owed
+	return owed
+
+
+## The hero hands `n` bottles in: the same deposit, into their pocket (the cash a hero spends: Ledger.player_cash).
+func redeem_hero(depot: BottleDepot, n: int) -> float:
+	var owed := _pay_out(depot, n)
+	_w.ledger.player_cash += owed
+	return owed
+
+
+# What `n` bottles are owed at `depot`, taken from its fund and then printed, and counted as taken in. Whoever hands them in is
+# credited by the caller.
+func _pay_out(depot: BottleDepot, n: int) -> float:
 	if n <= 0:
 		return 0.0
 	var owed := DEPOSIT * n
-	var till := attendant(depot)
+	var till := fund(depot.zone)  # (one fund a town, whichever of its depots they walk to)
 	var from_fund := minf(owed, maxf(till.wallet, 0.0)) if till != null else 0.0
 	if till != null:
 		till.wallet -= from_fund
 	var printed := owed - from_fund
 	_w.ledger.printed += printed
 	_w.ledger.issued += printed
-	who.wallet += owed
 	depot.paid_out += owed
 	depot.taken_in += n
 	return owed

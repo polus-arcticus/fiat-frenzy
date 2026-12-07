@@ -149,8 +149,6 @@ func _update() -> void:
 			var b: WasteBin = near[k][1]
 			_labels[k].position = Ground.at(b.pos) + Vector3(0, 1.7, 0)
 			_labels[k].text = "%s · %d" % [WasteBin.label_of(b.kind), b.output.count(b.item)]
-			if b.books > 0:
-				_labels[k].text += "  ·  %d book%s" % [b.books, "" if b.books == 1 else "s"]
 
 
 # ---------------------------------------------------------------- the shapes, each made once

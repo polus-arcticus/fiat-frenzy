@@ -10,7 +10,6 @@
 ##   clothes   a thrift stall (the tailor), of scrap
 ##   boards    a homeless camp, of scrap
 ##   electronics an electronics bench, of scrap
-##   books     a doom wizard with a blanket of old books, bound out of scrap
 ## Each comes as a newcomer does, into the tent the hero put up; a business is found wrecked and its owner broke (the hero's
 ## money gets it going). The tent city's first level holds the keeper and these (`size`), so a
 ## second of anything, or a farmer, means doing without something else until it is a hostel.
@@ -31,14 +30,12 @@ const LAYOUT := {
 	"runner": [-6.5, "road", 1.5], "fountain": [-10.0, "kerb", 0.6],
 	"bottle_depot": [-14.0, "kerb", 0.6], "first_aid": [-19.0, "wall", 2.0], "bins": [-24.0, "wall", 1.5],
 	"thrift_stall": [-32.0, "wall", 2.0], "scrap_camp": [-39.0, "wall", 2.0], "electronics_bench": [-46.0, "wall", 2.0],  # (past the bins: room for a pile beside each)
-	"book_stall": [-53.0, "wall", 2.0],
 }
 const MARKET := {
 	"tent": [7.0, "wall", 2.0], "water_stand": [2.5, "kerb", 0.6], "bakery": [2.5, "kerb", 0.6, true], "fire": [-4.0, "wall", 1.0],
 	"runner": [-6.5, "road", 1.5], "fountain": [-8.0, "kerb", 0.6],
 	"bottle_depot": [-12.0, "kerb", 0.6], "first_aid": [-17.0, "wall", 2.0], "bins": [-24.0, "wall", 1.5],
 	"thrift_stall": [-4.0, "wall", 2.0, true], "scrap_camp": [-13.0, "wall", 2.0, true], "electronics_bench": [-23.0, "wall", 2.0, true],  # (a camp's pile lies down the street from it)
-	"book_stall": [-32.0, "wall", 2.0, true],
 }
 
 
@@ -58,8 +55,8 @@ const SET_BACK := 0.4      # a tent stands this much further out than its stall
 const PILE_BEHIND := 4.8   # a camp's pile, out behind it: room to stand and load between them (closer, a runner stood at the wall)
 const RING_STEPS := 13
 const RING_PLACES := {"water_stand": 1, "bottle_depot": 2, "first_aid": 3, "fountain": 4, "bins": 5, "tent": 6,
-	"runner": 7, "electronics_bench": 8, "scrap_camp": 9, "thrift_stall": 10, "book_stall": 11, "bakery": 12}
-const RING_PILES := ["thrift_stall", "scrap_camp", "electronics_bench", "book_stall"]  # (the camps: a pile of scrap each)
+	"runner": 7, "electronics_bench": 8, "scrap_camp": 9, "thrift_stall": 10, "bakery": 12}
+const RING_PILES := ["thrift_stall", "scrap_camp", "electronics_bench"]  # (the camps: a pile of scrap each)
 
 
 ## A ring's stall `turn` radians round from `middle`, its keeper's tent `beside` it (toward the next place round): {at, front,

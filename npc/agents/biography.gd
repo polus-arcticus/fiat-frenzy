@@ -20,22 +20,6 @@ const HOPES := ["They want a room with a lock and a window.", "They are saving f
 	"They'd like to work with their hands again.", "They want their kids to visit somewhere that isn't the street.",
 	"They dream of a stall of their own.", "They'd settle for a winter without the cold in their bones.",
 	"They keep a list of every euro they owe, and mean to pay it.", "They want to learn to fix bikes properly."]
-## What their work here is, by role (a vendor by what their stand is).
-const HERE := {"person":"Gets by on what the street gives.", "runner": "Pushes a cart between the bins and the stands.",
-	"attendant": "Takes in the town's empties at the recycling center, and pays a dollar on each.",
-	"recycling_center": "Sorts the town's scrap into metal, fabric and electronics for its workers.",
-	"medic": "Patches people up at the first aid post.", "tent": "Keeps the tent city, and makes tents and barrels from scrap.",
-	"bakery": "Bakes the town's bread.", "water_stand": "Pours cups of the fountain's water, and lemonade once there is fruit.",
-	"scrap_camp": "Builds old skateboards and bikes out of scrap.",
-	"electronics_bench": "Builds batteries out of the town's scrap, and chips and phones as the bench grows.", "thrift_stall": "Stitches old coats from scrap.",
-	"compost_toilet": "Keeps the compost toilet, and plants flowers wherever it will let them.",
-	"book_stall": "Sells old books off a blanket, and tells whoever stops how it all ends.",
-	"grain_garden": "Tends a victory garden of grain, and takes the town's compost.",
-	"fruit_garden": "Tends a victory garden of strawberries, and takes the town's compost.",
-	"grain_farm": "Grows grain, and takes the town's compost.",
-	"fruit_farm": "Grows strawberries under glass, and takes the town's compost.",
-	"cotton_farm": "Grows cotton, and takes the town's compost."}
-
 
 ## {id, hometown, was, fell, hope, here}: `id` an ID-card number, the rest lines of their story.
 static func of(d: Drone, w: World) -> Dictionary:
@@ -56,4 +40,4 @@ static func of(d: Drone, w: World) -> Dictionary:
 # What their work here is: what their business's level says of them, if it says, else by their role.
 static func _here(m: Machine, role: String) -> String:
 	var bio: String = m.def().ladder.at(m.level, "bio") if m != null else ""
-	return bio if bio != "" else HERE.get(role, "")
+	return bio if bio != "" else Trades.of(role).get("here", "")

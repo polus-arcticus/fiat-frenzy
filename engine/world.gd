@@ -14,7 +14,6 @@ var build_zone := "district"
 var fires: Array[BarrelFire] = []
 var panels: Array[SolarPanel] = []  # the hero's solar panels, each a socket by day (Phone)
 var bins: Array[WasteBin] = []  # the town's base inputs: its garbage, recycling and organics bins, and its fountains
-var boxes: Array[BookBox] = []  # the streets' "take a book, leave a book" boxes
 var hospitals: Array[Hospital] = []
 var bottle_depots: Array[BottleDepot] = []  # where bottles are worth their deposit, and the town's fund (see Deposit)
 var vehicles: Array[Vehicle] = []  # what the hero can ride: trams, trains and buses, the golf cart, the taxi (Transit; each by its name)
@@ -101,7 +100,7 @@ var taxis: Taxis
 var buggies: Buggies
 var phone: Phone
 var banks: Banks
-var books: Books
+var foraging: Foraging  # the hero among the bins, taps and the depot
 var skating: Skating
 var sage: Sage
 var quests: Quests
@@ -162,7 +161,7 @@ func _attach_game() -> void:
 	buggies = Buggies.new(self)
 	phone = Phone.new(self)
 	banks = Banks.new(self)
-	books = Books.new(self)
+	foraging = Foraging.new(self)
 	skating = Skating.new(self)
 	sage = Sage.new(self)
 	quests = Quests.new(self)
@@ -348,7 +347,7 @@ func add_runner(at: Vector2, wallet := 15.0) -> Drone:
 
 ## The player's body: survival bars and a bag. They start with a little cash and some bread and water; after
 ## that their money is what they pick up and what their stakes earn.
-func add_player(at: Vector2, cash := 25.0) -> Drone:
+func add_player(at: Vector2, cash := 25.0, kit: Dictionary = Commerce.START_KIT) -> Drone:
 	player = Drone.new(at, 0.0)
 	player.zone = build_zone
 	player.uid = author + "/hero"  # a hero is never seeded: two saves of one tile have two heroes
@@ -365,8 +364,8 @@ func add_player(at: Vector2, cash := 25.0) -> Drone:
 		player.bars[n] = 1.0
 	ledger.player_cash += cash
 	ledger.printed += cash
-	for item in Commerce.START_KIT:
-		player.carry.add(item, Commerce.START_KIT[item])
+	for item in kit:
+		player.carry.add(item, kit[item])
 	return player
 
 
@@ -421,19 +420,6 @@ func add_bin_station(at: Vector2, along := Vector2(1, 0), kinds: Array = []) -> 
 
 
 const BIN_APART := 2.2  # metres between the bins of a station
-
-
-## A book box at `at`, readers standing toward `front`, with the books `holding` (items: Shelf). `uid`: its own, where it
-## must not take a number from the zone's other things (a tile's boxes, which saves older than them lack: Snapshot.apply).
-func add_book_box(at: Vector2, front := Vector2(0, 1), holding: Array = [], uid := "") -> BookBox:
-	var box := BookBox.new(at, holding, front)
-	box.zone = build_zone
-	box.uid = uid
-	if uid == "":
-		mint(box)
-	boxes.append(box)
-	zones.invalidate()
-	return box
 
 
 func add_panel(at: Vector2, front := Vector2(0, 1), zone := "") -> SolarPanel:

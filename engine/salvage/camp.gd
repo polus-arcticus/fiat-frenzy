@@ -15,7 +15,7 @@ const FIRE_AT := Vector2(-3.5, 0.0)  # and its own barrel fire, the other side (
 static func found(w: World, at: Vector2, toward_street: Vector2, zone: String) -> Machine:
 	var was := w.build_zone
 	w.build_zone = zone
-	var camp := pitch(w, at, toward_street, KEEPER_WALLET, "scrap_camp", "Camp keeper", true)
+	var camp := pitch(w, at, toward_street, KEEPER_WALLET, "scrap_camp", "Scrap mechanic", true)
 	w.build_zone = was
 	var keeper := w.drone(camp.owner)
 	keeper.arrived_at = w.clock.time
@@ -31,7 +31,7 @@ static func found(w: World, at: Vector2, toward_street: Vector2, zone: String) -
 ## zone's tent city if there is one with room; or, `with_fire`, the camp has a barrel fire of its own and its keeper lives by it
 ## (a camp in a park: Placing). Returns the camp. Any stall that works the street's scrap is pitched the same
 ## way (`kind`: the thrift stall too, which stitches coats from it).
-static func pitch(w: World, at: Vector2, toward_street: Vector2, wallet := KEEPER_WALLET, kind := "scrap_camp", label := "Camp keeper", with_fire := false, home: Machine = null, pile := Vector2.INF) -> Machine:
+static func pitch(w: World, at: Vector2, toward_street: Vector2, wallet := KEEPER_WALLET, kind := "scrap_camp", label := "Scrap mechanic", with_fire := false, home: Machine = null, pile := Vector2.INF) -> Machine:
 	var keeper := w.add_stall(kind, at, toward_street, wallet)  # (open, with a few things already made)
 	keeper.profession = label  # (what they are called: their name is their own)
 	var camp := w.machine_of(keeper)

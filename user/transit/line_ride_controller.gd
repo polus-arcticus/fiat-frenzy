@@ -37,7 +37,7 @@ func boardable() -> bool:
 func prompt() -> String:
 	if not boardable():
 		return ""
-	return "E   %s to %s" % [CALLED.get(model.kind, "ride"), _called(model.line.stops[model.next_stop()])]
+	return "%s to %s" % [CALLED.get(model.kind, "ride"), _called(model.line.stops[model.next_stop()])]
 
 
 func board() -> void:

@@ -87,7 +87,7 @@ func test_the_goals_lead_from_the_keeper_to_investing_again() -> void:
 	q.watch(at + Vector2(40, 0))
 	check(now.call() == "meet" and q.objective().at == at and text.call().begins_with("1/15  This town is a tent city"), "first: meet the keeper, with the beacon on them")
 	q.watch(at + Vector2(TownQuest.NEAR - 0.5, 0))
-	check(now.call() == "tent_bottle_depot" and q.take_news() == ["Done: Meet the keeper. Press E at the tent city to see it."], "met: the news says so, and the first tent is asked for")
+	check(now.call() == "tent_bottle_depot" and q.take_news() == ["Done: Meet the keeper. Click the tent city to see it."], "met: the news says so, and the first tent is asked for")
 	check(q.take_news().is_empty() and text.call().contains("put up a tent ($15) for a recycling attendant"), "which says how, and for whom: %s" % text.call())
 	w.player.pos = landing.start
 	for role in TownQuest.TENTS:

@@ -441,6 +441,14 @@ func _sort() -> void:
 	harvested(output.add(kinds[_rng.randi_range(0, kinds.size() - 1)], 1))
 
 
+## Is there a craft under way: working, with the materials for the next one and room on the shelf for what it makes? (What
+## a stand's view animates by.) Not a farm, a home or a sorting line, which make nothing this way.
+func making() -> bool:
+	if not working or not active() or crop != null or residence != null or not def().sorts.is_empty():
+		return false
+	return stock() + makes() <= capacity() and recipe.keys().all(func(raw): return input.count(raw) >= int(recipe[raw]) - floori(float(spared.get(raw, 0.0)) + recipe[raw] * saving(item) + 0.001))
+
+
 func craft() -> void:
 	if not def().sorts.is_empty():
 		_sort()

@@ -114,9 +114,9 @@ func _outlet_prompt() -> String:
 	if not world.phone.owned() or not world.hero.is_on_foot():
 		return ""
 	if world.phone.plugged:
-		return "E   unplug your phone (%d%%)" % roundi(world.phone.charge * 100.0)
+		return "unplug your phone (%d%%)" % roundi(world.phone.charge * 100.0)
 	if world.phone.charge < 0.999 and world.phone.outlet_near(world.player.pos).is_finite():
-		return "E   plug in your phone (%d%%)" % roundi(world.phone.charge * 100.0)
+		return "plug in your phone (%d%%)" % roundi(world.phone.charge * 100.0)
 	return ""
 
 
@@ -124,9 +124,9 @@ func _pedal_prompt() -> String:
 	if not world.phone.owned() or not world.hero.is_on_foot():
 		return ""
 	if world.phone.pedalling:
-		return "E   stop pedalling (%d%%)" % roundi(world.phone.charge * 100.0)
+		return "stop pedalling (%d%%)" % roundi(world.phone.charge * 100.0)
 	if world.phone.pedal_near(world.player.pos).is_finite():
-		return "E   pedal to charge your phone (%d%%, costs hunger)" % roundi(world.phone.charge * 100.0)
+		return "pedal to charge your phone (%d%%, costs hunger)" % roundi(world.phone.charge * 100.0)
 	return ""
 
 

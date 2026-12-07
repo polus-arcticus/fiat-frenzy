@@ -246,7 +246,7 @@ func settle(w: World) -> bool:
 		if not place.pending:
 			continue
 		var before := {}
-		for list in [w.drones, w.machines, w.bins, w.fires, w.boxes]:
+		for list in [w.drones, w.machines, w.bins, w.fires]:
 			for o in list:
 				before[o] = true
 		w.zones.add_tile(place.key)  # (the save knew nothing of it)
@@ -254,7 +254,7 @@ func settle(w: World) -> bool:
 		w.seeding = true  # (named by the tile, as at a new game: "16/x/y#0", ...)
 		_seed(w, place)
 		w.seeding = was
-		for list in [w.drones, w.machines, w.bins, w.fires, w.boxes]:
+		for list in [w.drones, w.machines, w.bins, w.fires]:
 			for o in list:
 				if not before.has(o) and not w.arrivals.has(o):
 					w.arrivals.append(o)
@@ -343,21 +343,6 @@ func _litter(w: World, place: Dictionary, taken: Array) -> void:
 		made[f.kind].append(b)
 	for kind in made:
 		WasteBin.litter(made[kind])
-	_book_boxes(w, place, taken + found.map(func(f): return f.at))
-
-
-# The tile's book boxes: one beside a street in each square of BookBox.EVERY, clear of `taken`, the same every time. (Their
-# uids are their own, so the tile's other things are named as they were before there were any.)
-func _book_boxes(w: World, place: Dictionary, taken: Array) -> void:
-	var kinds := {"books": {"point": "", "together": false, "every": BookBox.EVERY}}
-	var spots := MapLitter.of(place.district, place.key, kinds, taken)
-	for i in spots.size():
-		var dice := RandomNumberGenerator.new()
-		dice.seed = hash("%s#box%d" % [place.key, i])
-		var held: Array = []
-		for k in dice.randi_range(BookBox.START.x, BookBox.START.y):
-			held.append(Shelf.id(dice.randi_range(0, Shelf.size() - 1)))
-		w.add_book_box(spots[i].at, spots[i].front, held, "%s#box%d" % [place.key, i])
 
 
 # The yaw that faces a tile's tent keeper from where the hero lands.

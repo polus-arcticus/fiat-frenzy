@@ -38,7 +38,7 @@ func run() -> void:
 	var cash0 := w.ledger.player_cash
 	var sale_slot: SlotView = null
 	for c in screen._sale.get_children():
-		if c.tooltip_text.begins_with("Right-click to buy"):
+		if c.tooltip_text.begins_with("Click to buy"):
 			sale_slot = c
 			break
 	check(sale_slot != null, "the bakery's bread is on the right, for sale")
@@ -62,7 +62,8 @@ func run() -> void:
 	left_click.pressed = true
 	var before_stock := bm.stock()
 	sale_slot._gui_input(left_click)
-	check(bm.stock() == before_stock, "a left-click does nothing")
+	check(bm.stock() == before_stock - 1, "a left-click buys one, as the right does")
+	w.player.carry.take("bread", 1)  # (the next sections start from this bag)
 	screen.close()
 	check(not screen.visible and game.player.controls_enabled, "closing gives the controls back (mouse mode is checked in the windowed run: it can't be captured headless)")
 	game.player.teleport(Vector3(front.pos.x, 0.1, front.pos.y), front.yaw)
@@ -72,4 +73,3 @@ func run() -> void:
 	for i in 3:
 		await tree.process_frame
 	check(not screen.visible, "and walking away closes it")
-

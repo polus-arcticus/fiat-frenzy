@@ -21,7 +21,7 @@ func setup(w: World, p: PlayerController, h: Hud, d: DialogueScreen, interaction
 	ic.add_verb("chat",
 		func() -> String:
 			var m := farm_of(ic.aim.person())
-			return "Q   ask about the %s" % _crop_word(m) if m != null else "",
+			return "ask about the %s" % _crop_word(m) if m != null else "",
 		func(): talk(ic.aim.person()))
 	return self
 

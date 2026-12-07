@@ -91,7 +91,7 @@ func _the_story_and_deleting() -> void:
 	check(picker._story_keys.size() == StoryGround.keys().size() and not picker._go.disabled, "starting the story shows its %d tiles" % picker._story_keys.size())
 	picker._on_go()
 	var game := await _built()
-	check(game.scenario != null and game.record.story and game._intro_running(), "creating it plays the story from its opening")
+	check(game.scenario != null and game.record.story and game.scenario.chapter == StoryChapters.FIRST and not game._intro_running(), "creating it begins the story at chapter 1: the hero from nothing, no crash yet")
 	title = await _to_title(game)
 	var rows := _texts(title)
 	check(rows.filter(func(t): return t.contains("  ·  ")).size() == 2 and rows[0].begins_with("The story") and rows[0].contains("not saved yet"), "both worlds are listed, the story first (%s)" % [rows])

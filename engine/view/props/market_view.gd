@@ -12,8 +12,8 @@ const HIGH := 3.5        # how high the strings are tied
 const SAG := 0.45
 const BEHIND := 0.35     # how far behind the stalls' line a pole stands
 const CLEAR := 1.4       # and how far along from a stall at the kerb
-const BULBS := [Color(1.0, 0.85, 0.5), Color(1.0, 0.6, 0.35), Color(1.0, 0.95, 0.75), Color(0.7, 0.9, 1.0)]
-const FLAGS := [Color(0.9, 0.35, 0.3), Color(0.98, 0.8, 0.3), Color(0.3, 0.6, 0.75), Color(0.4, 0.65, 0.35), Color(0.95, 0.95, 0.9)]
+const BULBS := [Color(1.0, 0.86, 0.6), Color(1.0, 0.9, 0.7)]  # warm white, all of a kind
+const FLAGS := [Color(0.88, 0.84, 0.75), Color(0.72, 0.66, 0.6)]  # undyed cloth: cream and taupe
 const WOOD := Color(0.45, 0.33, 0.24)
 const CRATE := Color(0.62, 0.46, 0.28)
 
@@ -167,7 +167,7 @@ func _banner(pair: Array, inward: Vector2, text: String) -> void:
 	var middle := a.lerp(b, 0.5) + Vector3(0, 0.15, 0)
 	var turn := atan2(-inward.x, -inward.y)  # (its face to whoever comes in)
 	Look.box(self, Vector3(a.distance_to(b), 0.04, 0.04), middle + Vector3(0, 0.3, 0), WOOD, Vector3(0, turn, 0))
-	Look.box(self, Vector3(2.8, 0.6, 0.03), middle, Color(0.85, 0.35, 0.3), Vector3(0, turn, 0))
+	Look.box(self, Vector3(2.8, 0.6, 0.03), middle, Color(0.56, 0.45, 0.42), Vector3(0, turn, 0))
 	for face in [0.0, PI]:
 		var words := Look.label3d(self, text, Vector3.ZERO, 48, 60.0)
 		words.billboard = BaseMaterial3D.BILLBOARD_DISABLED

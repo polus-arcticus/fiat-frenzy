@@ -36,7 +36,7 @@ func run() -> void:
 	p.teleport(Vector3(farm.sign.x, 0.1, farm.sign.y), 0.0)
 	game.advance(0.2)
 	await tree.process_frame
-	check(game.hub.prompt() == "E   call a taxi", "with the taxi away, the stand offers to call it")
+	check(game.hub.prompt() == "call a taxi", "with the taxi away, the stand offers to call it")
 	await game.hub.board()
 	check(w.taxis.cab().state == Vehicle.State.DRIVING and game.hub.prompt().begins_with("A taxi is on its way"), "and it is on its way")
 	_drive_over()

@@ -25,8 +25,8 @@ const ESSENTIALS := ["hauling", "drink", "food"]
 ## The checkpoints the game writes by itself the first time the story reaches them (a quest's `chapters` says when), in the order
 ## of the story, by save slot. Each can be loaded again from the pause menu and the title's Load Game, to try a part again.
 const CHAPTERS := {
-	"chapter-letter": "Chapter 1: A letter for the bank",
-	"chapter-bank": "Chapter 2: The bank's gate",
+	"chapter-letter": "Chapter 3: A letter for the bank",
+	"chapter-bank": "Chapter 4: The bank's gate",
 }
 ## Flags that are not set by anything: they stand for a condition.
 const DERIVED := {"met_sage": "sage met"}
@@ -45,43 +45,43 @@ const BOOK := {
 	"letter": {
 		"title": "A letter for the bank",
 		"offer": {"when": ["running banker", "fed banker"], "giver": "banker", "titled": "Banker with a letter",
-			"news": "The bankers want a word with you: aim at any of them and press Q.",
-			"objective": "The bankers have a letter and want a word: aim at any of them and press Q."},
+			"news": "The bankers want a word with you: click any of them.",
+			"objective": "The bankers have a letter and want a word: click any of them."},
 		"on_accept": ["give letter"],
 		"objectives": [
-			{"text": "Take tram 11 to the European Central Bank. It waits at the Hauptbahnhof stop, across the road from the square (E at its door to board).", "key": "rode_tram", "at": "home " + Scenario.TRAM_QUEST},
+			{"text": "Take tram 11 to the European Central Bank. It waits at the Hauptbahnhof stop, across the road from the square (click its door to board).", "key": "rode_tram", "at": "home " + Scenario.TRAM_QUEST},
 			{"text": "The tram has broken down at Börneplatz. Look around: someone is watching you.", "key": "met_sage", "at": "cast sage"},
 			{"text": "Talk with Mr. Nobody as long as you like: when you are ready to move on, say farewell, and the tram will be mended.", "key": "repaired", "at": "cast sage"},
-			{"text": "The tram is mended and waiting. Get back on (E at its door) to carry on to the European Central Bank.", "key": "rode_on", "at": "vehicle " + Scenario.TRAM_QUEST},
-			{"text": "This is the stop for the European Central Bank. Cross to the security gate and report to the doorman (aim at him and press Q).", "key": "cleared_gate", "at": "cast doorman"},
-			{"text": "The gate is open. Hop on the shuttle just inside (E at the cart): it will take you to the main entrance.", "key": "rode_shuttle", "at": "vehicle shuttle"},
-			{"text": "Give the letter to the receptionist at the main entrance (aim at them and press Q).", "key": "delivered", "at": "cast receptionist"},
+			{"text": "The tram is mended and waiting. Get back on (click its door) to carry on to the European Central Bank.", "key": "rode_on", "at": "vehicle " + Scenario.TRAM_QUEST},
+			{"text": "This is the stop for the European Central Bank. Cross to the security gate and report to the doorman (click him).", "key": "cleared_gate", "at": "cast doorman"},
+			{"text": "The gate is open. Hop on the shuttle just inside (click the cart): it will take you to the main entrance.", "key": "rode_shuttle", "at": "vehicle shuttle"},
+			{"text": "Give the letter to the receptionist at the main entrance (click them).", "key": "delivered", "at": "cast receptionist"},
 		],
 		"talks": [
 			{"who": "banker", "when": ["offered letter"], "read": "request", "do": ["accept letter"]},
 			{"who": "banker", "when": ["active letter"], "say": "reminder"},
 			{"who": "doorman", "when": ["active letter", "done rode_on", "!done cleared_gate", "has letter"], "read": "gate",
-				"do": ["set cleared_gate", "news The doorman at the gate lifts the barrier."], "prompt": "Q   show the doorman the letter"},
+				"do": ["set cleared_gate", "news The doorman at the gate lifts the barrier."], "prompt": "show the doorman the letter"},
 			{"who": "doorman", "when": ["done cleared_gate"], "say": "gate_reminder"},
 			{"who": "doorman", "when": [], "say": "gate_asked"},
 			{"who": "receptionist", "when": ["active letter", "done cleared_gate", "has letter", "!done delivered"], "read": "delivery",
 				"do": ["take letter", "set delivered", "finish letter", "open taxi",
 					"news A taxi now waits on the road by the bank's gate: it will run you out to the farms at Im Bärengarten."],
-				"prompt": "Q   give the letter to the receptionist"},
+				"prompt": "give the letter to the receptionist"},
 		],
 		"rides": [
 			{"id": "tram_out", "when": ["active letter", "!done rode_tram"], "vehicle": Scenario.TRAM_QUEST, "to": Scenario.TRAM_BREAKS_AT,
-				"flag": "rode_tram", "prompt": "E   board tram " + Scenario.TRAM, "walk": 3.4, "off": 2.4,
+				"flag": "rode_tram", "prompt": "board tram " + Scenario.TRAM, "walk": 3.4, "off": 2.4,
 				"says": ["Line " + Scenario.TRAM + " to Fechenheim. The European Central Bank is near the far end. Everyone aboard is a banker.",
 					"The tram shudders and dies. The driver opens the doors: \"Technical fault. Everybody out. We are not going anywhere.\""]},
 			{"id": "tram_on", "when": ["active letter", "done repaired", "!done rode_on"], "vehicle": Scenario.TRAM_QUEST, "to": Scenario.TRAM_BANK_AT,
-				"flag": "rode_on", "prompt": "E   board tram " + Scenario.TRAM, "walk": 3.4, "off": 2.4,
+				"flag": "rode_on", "prompt": "board tram " + Scenario.TRAM, "walk": 3.4, "off": 2.4,
 				"says": ["The tram hums again. On to the European Central Bank. The bankers aboard are checking their watches.",
 					Scenario.TRAM_BANK_AT + ". The driver opens the doors: \"European Central Bank. Mind the step, and the interest rates.\""]},
 			{"id": "shuttle_first", "when": ["done cleared_gate", "!done rode_shuttle"], "vehicle": "shuttle", "flag": "rode_shuttle",
-				"prompt": "E   hop on the shuttle", "walk": 1.8, "off": 1.6, "says": SHUTTLE_OFF},
+				"prompt": "hop on the shuttle", "walk": 1.8, "off": 1.6, "says": SHUTTLE_OFF},
 			{"id": "shuttle", "when": ["done cleared_gate", "done rode_shuttle"], "vehicle": "shuttle",
-				"prompt": "E   hop on the shuttle", "walk": 1.8, "off": 1.6, "says_by_stop": {
+				"prompt": "hop on the shuttle", "walk": 1.8, "off": 1.6, "says_by_stop": {
 					"the gate": ["The shuttle sets off on its own. \"Leaving so soon? The exit is this way.\"", "The gate. The doorman nods you through."],
 					"the main entrance": ["The shuttle sets off on its own. \"Please keep your hands inside the vehicle. The Bank is that way.\"",
 						"The main entrance. The receptionist looks up, and down again."]}},
@@ -120,7 +120,7 @@ const BOOK := {
 		"title": "Instrument maintenance",
 		"objectives": [
 			{"text": "The receptionist has sent you to the lift beside the desk. Step in: it has one button.", "key": "rode_lift", "at": "cast lift"},
-			{"text": "Someone upstairs has been expecting you. Talk to the technician (aim and press Q).", "key": "met_technician", "at": "cast technician"},
+			{"text": "Someone upstairs has been expecting you. Talk to the technician (click them).", "key": "met_technician", "at": "cast technician"},
 		],
 		"watch": [{"when": ["zone " + LIFT_ZONE], "do": ["set rode_lift"]}],
 		"talks": [
@@ -162,8 +162,8 @@ static func shelve(w: World) -> void:
 static func tutorial(who: Callable, with_pickup: bool) -> Dictionary:
 	var objectives: Array = []
 	if with_pickup:
-		objectives.append({"key": "gun", "title": "Take the gun", "text": "Pick up the money gun at your feet: aim at it and press E.",
-			"at": "player", "done": ["gun"], "note": "You have the money gun. Hold left click to print money."})
+		objectives.append({"key": "gun", "title": "Take the gun", "text": "Pick up the money gun at your feet: look at it and click.",
+			"at": "player", "done": ["gun"], "note": "You have the money gun. Hold left click to print money; up close, a click uses things instead."})
 	objectives.append_array([
 		{"key": "walk", "after": ["gun"] if with_pickup else [], "title": "Meet the tent keeper",
 			"text": "Welcome to the station district. It's abandoned: all that is left is a tent city and its keeper, broke, hungry and cold. Walk over to the tent keeper. (Anyone with a gold glow needs your help.)",
@@ -172,11 +172,11 @@ static func tutorial(who: Callable, with_pickup: bool) -> Dictionary:
 		{"key": "tent", "after": ["walk"], "title": "Put up tents", "at": "role tent",
 			"text": [{"when": ["!who tent"], "text": ""},
 				{"when": ["covered hauling", "covered drink", "covered food", "!arrived"], "text": "They are on the way to their tents."},
-				{"text": "The town is its tent city: press E at it and put up a tent (${price} of your cash, to its keeper), choosing who comes to live in it.{next} Each comes broke, with their stand wrecked."}],
+				{"text": "The town is its tent city: click it and put up a tent (${price} of your cash, to its keeper), choosing who comes to live in it.{next} Each comes broke, with their stand wrecked."}],
 			"done": ["covered hauling", "covered drink", "covered food", "arrived"],
 			"note": "The town has what it can't do without: a cart runner, drink and food. Put up more tents for whoever else you want."},
 		{"key": "lemonade", "after": ["walk"], "ready": ["who lemonade"], "title": "Fund the water seller", "at": "role lemonade",
-			"text": "Something to drink: the water stand is wrecked. Aim at the seller and hold LEFT CLICK to spray $1 bills. Every dollar you give fills the green bar over a head; fill it, bring in the materials pictured, and their business levels up.",
+			"text": "Something to drink: the water stand is wrecked. Aim at the seller from a few steps back and hold LEFT CLICK to spray $1 bills. Every dollar you give fills the green bar over a head; fill it, bring in the materials pictured, and their business levels up.",
 			"done": ["working lemonade"], "note": "The water stand is running: the fountain's water, poured into cups."},
 		{"key": "bakery", "after": ["walk"], "ready": ["who bakery"], "title": "Fund the baker", "at": "role bakery",
 			"text": "Something to eat: the baker's stand is wrecked too. Gift about $50 so they can bake.",

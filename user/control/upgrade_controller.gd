@@ -46,7 +46,7 @@ func _prompt() -> String:
 	if not _waiting(d):
 		return ""
 	var what: String = "bike" if d.runner != null else _w.machine_of(d).display_name().to_lower()
-	return "Q   talk to %s about the %s's upgrade" % [d.shown_name(), what]
+	return "talk to %s about the %s's upgrade" % [d.shown_name(), what]
 
 
 func _on_chosen(kind: String, product: String) -> void:

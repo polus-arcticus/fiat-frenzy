@@ -31,16 +31,14 @@ var kind := "person"  # person, vendor, runner, attendant, medic, passerby, play
 var look := ""         # which model to wear, if not the one for its kind (e.g. "banker")
 var wallet := 0.0
 var carry := Inventory.new()
+var hauled := {}   # item -> units this one has delivered to a stand by hand (the hero: Commerce.deliver); a runner's are its Runner's
+var bought := {}   # item -> units this one has bought at a stand (the hero: Commerce.buy)
 var gear := Inventory.new()  # what they have on and ride: the hero's loadout (see Loadout); nobody else's yet
 ## Seconds a full warmth bar lasts in the open without clothes, for this one: x by day, y at night. Zero: the street's usual
 ## (Needs.DAY_COOLING, NIGHT_COOLING). The hero's is much shorter (Cold).
 var cold_spans := Vector2.ZERO
 var bars := Drone.full_bars()
-var education := 0     # the points their reading has earned (Shelf)
 var pleased := false   # a passer-by who has gone by a prettified street and carries more for it (Areas, Passersby)
-var book := ""         # the one book they have with them, read or not (an item: Shelf)
-var books_read: Array = []  # the titles they have read, each once
-var reading := 0.0     # seconds into the one they are on
 
 var zone := "district"  # which patch of the map it belongs to (see World.build_zone); only that zone ticks it, once zones are fenced
 var pos := Vector2.ZERO

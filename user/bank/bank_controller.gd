@@ -33,7 +33,7 @@ func _door_prompt() -> String:
 	var door := world.banks.door_near(world.player.pos)
 	if door.is_empty() or world.banks.inside() or not _on_foot():
 		return ""
-	return "E   take the lift up (%s)" % ("bank" if door.name == "bank" else "bank offices")
+	return "take the lift up (%s)" % ("bank" if door.name == "bank" else "bank offices")
 
 
 func _go_in() -> void:
@@ -42,7 +42,7 @@ func _go_in() -> void:
 
 
 func _exit_prompt() -> String:
-	return "E   take the lift down" if _on_foot() and world.banks.exit_near(world.player.pos) else ""
+	return "take the lift down" if _on_foot() and world.banks.exit_near(world.player.pos) else ""
 
 
 func _go_out() -> void:
@@ -60,7 +60,7 @@ func _bench_prompt() -> String:
 	if not _on_foot() or not world.gun_owned or not world.banks.bench_near(world.player.pos):
 		return ""
 	if world.gun_tree.to_fit() != "":
-		return "E   lay your gun in the cradle"
+		return "lay your gun in the cradle"
 	var next := world.gun_tree.next_gun()
 	if next.is_empty():
 		return "The cradle has nothing for you."

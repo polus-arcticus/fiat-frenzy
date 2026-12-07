@@ -175,7 +175,7 @@ func _on_gui_input(e: InputEvent) -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if not visible:
 		return
-	if mode == "read" and (e.is_action_pressed("interact") or e.is_action_pressed("skip")):
+	if mode == "read" and ((e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT) or e.is_action_pressed("skip")):
 		advance()
 		get_viewport().set_input_as_handled()
 	elif mode == "menu" and e is InputEventKey and e.pressed and not e.echo:

@@ -19,10 +19,6 @@ static func spawn(parent: Node, world: World, facing: Dictionary) -> void:
 	bins.name = "Bins"
 	parent.add_child(bins)
 	bins.add(world.bins)
-	var boxes := BookBoxesView.new()  # (and all of them in one)
-	boxes.name = "BookBoxes"
-	parent.add_child(boxes)
-	boxes.add(world.boxes)
 	for f in world.farms:
 		if (f.post as Vector2).is_finite() and not world.machines.any(func(m): return m.pos == f.post):  # (a post where no stand is)
 			parent.add_child(FarmPostView.new().setup(f))
@@ -46,8 +42,6 @@ static func add(parent: Node, world: World, thing: Object) -> void:
 		parent.add_child(FireView.new().setup(thing))
 	elif thing is SolarPanel:
 		parent.add_child(SolarPanelView.new().setup(thing, world.clock))
-	elif thing is BookBox:
-		(parent.get_node("BookBoxes") as BookBoxesView).add([thing])
 	elif thing is WasteBin:
 		(parent.get_node("Bins") as BinsView).add([thing])
 	elif thing is Hospital:

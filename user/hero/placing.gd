@@ -66,7 +66,7 @@ func place(item: String, at: Vector2, front := Vector2(0, 1)) -> Dictionary:
 		return {"ok": true, "text": "A barrel fire, lit: anyone near it warms up."}
 	if item == "solar_panel":
 		_w.arrivals.append(_w.add_panel(at, front, p.zone))
-		return {"ok": true, "text": "A solar panel: by day, its socket charges your phone (E)."}
+		return {"ok": true, "text": "A solar panel: by day, its socket charges your phone (click it)."}
 	if item == "camp_kit":
 		var camp := Camp.found(_w, at, front, p.zone)
 		return {"ok": true, "text": "A camp in the park: %s has come to keep it, by its fire. Runners will bring it scrap; it puts together old skateboards." % _w.drone(camp.owner).label}

@@ -9,6 +9,7 @@ extends RefCounted
 
 const REACH := 5.0       # how close the player must be to a stand to trade with it
 const CARRY_SLOTS := 12  # the player's bag
+const HANDFUL := Stacks.SIZE  # what one click moves in or out of a container
 const PICKUP_REACH := 1.4  # the hero picks up loose money from this close
 const TENT_WARMS := 0.6    # warmth the hero gets from a sit by a standing tent's barrels (free)
 ## What the player starts with in their bag.
@@ -69,16 +70,13 @@ func buy(m: Machine, item: String) -> Dictionary:
 	var price := m.price_of(item)
 	if _w.ledger.player_cash < price:
 		return _no("Not enough cash: it's $%.2f and you have $%.2f." % [price, _w.ledger.player_cash])
-	var got := Shelf.fresh(_w, p) if item == BookBuyErrand.ITEM else item  # (a book off a stall is some title)
-	var gear: bool = Catalog.item(got).gear and _w.loadout.has_room()  # (gear goes straight into a free loadout slot)
-	if not gear and not Stacks.can_add(p.carry, got, CARRY_SLOTS):
+	var gear: bool = Catalog.item(item).gear and _w.loadout.has_room()  # (gear goes straight into a free loadout slot)
+	if not gear and not Stacks.can_add(p.carry, item, CARRY_SLOTS):
 		return _no("Your bag is full.")
 	m.output.take(item, 1)
+	p.bought[item] = int(p.bought.get(item, 0)) + 1
 	_w.ledger.player_cash -= price
 	_w.logistics.pay_supplier(m, price)
-	if got != item:
-		p.carry.add(got, 1)
-		return _yes("Bought %s for $%.2f: give it to someone with Q." % [Shelf.shown(got), price])
 	if _w.loadout.receive(item) == "gear":
 		var how: String = {"vehicle": " Press F to ride it, wherever you are.", "board": " Press B to ride it.",
 			"phone": " Press C to take it out.", "light": " Press L to switch it on.", "power": " It boosts your phone while it's there."}.get(Catalog.class_of(item), "")
@@ -122,6 +120,79 @@ func consume(item: String) -> Dictionary:
 	var amount: float = _w.needs.eat(p, item)
 	p.carry.take(item, 1)
 	return _yes("Had 1 %s: %s +%d%%." % [_name(item), bar, roundi(amount * 100.0)])
+
+
+## The hero moves a handful (a stack) of `item` out of the open container `bin` into their bag. The bag holds any item at all, as
+## the stacks go (Stacks); what doesn't fit stays where it was. Returns {ok, text}.
+func take_from(bin: WasteBin, item: String) -> Dictionary:
+	var p: Drone = _w.player
+	if p.pos.distance_to(bin.pos) > Foraging.REACH + 1.0:
+		return _no("Too far away.")
+	if bin.output.count(item) <= 0:
+		return _no("There is none left.")
+	var n := 0
+	while n < HANDFUL and bin.output.count(item) > 0 and Stacks.can_add(p.carry, item, CARRY_SLOTS):
+		p.carry.add(item, 1)
+		bin.output.take(item, 1)
+		n += 1
+	bin.refresh()
+	if n == 0:
+		return _no("Your bag is full.")
+	return _yes("You take %d %s." % [n, _name(item)])
+
+
+## The hero puts a handful of `item` into the container `bin`, if it is the sort of thing the bin keeps (a recycling bin takes
+## bottles). Returns {ok, text}.
+func put_in(bin: WasteBin, item: String) -> Dictionary:
+	var p: Drone = _w.player
+	if p.pos.distance_to(bin.pos) > Foraging.REACH + 1.0:
+		return _no("Too far away.")
+	if item != bin.item or bin.kind == "fountain":
+		return _no("A %s bin keeps %s, not %s." % [WasteBin.label_of(bin.kind), _name(bin.item), _name(item)])
+	var n := bin.output.add(item, mini(HANDFUL, p.carry.count(item)))
+	if n == 0:
+		return _no("It is full.")
+	p.carry.take(item, n)
+	bin.refresh()
+	return _yes("You put %d %s in." % [n, _name(item)])
+
+
+## The hero hauls `item` from their bag into the working stand `m` that wants it: the runner's own rule (Hauling.complete's drop):
+## the stand's owner pays the goods' price into the town's fund and the flat fee to the hauler, cash on delivery, so it takes
+## what the owner can find. A stand with more room or money takes more next time. Returns {ok, text}.
+func deliver(m: Machine, item: String) -> Dictionary:
+	var p: Drone = _w.player
+	var owner := _w.drone(m.owner)
+	if not can_reach(m) or owner == null:
+		return _no("Too far away.")
+	if not m.working:
+		return _no("It's wrecked: nothing can be delivered until it is mended.")
+	if not m.input.caps.has(item):
+		return _no("The %s has no use for %s." % [m.display_name().to_lower(), _name(item)])
+	var have := p.carry.count(item)
+	if have <= 0:
+		return _no("You have none.")
+	if m.input.room(item) <= 0:
+		return _no("It is stocked up with %s." % _name(item))
+	var fund: Drone = _w.deposit.fund(m.zone)
+	var worth := Catalog.base_price(item)
+	var n := mini(mini(have, m.input.room(item)), _w.logistics.hauling.affordable(owner, item))
+	if n <= 0:
+		return _no("%s can't pay for any just now: the stand needs to earn first." % owner.label)
+	var price := worth if fund != null else 0.0  # (no fund to pay it into: the goods are free)
+	var fee := Hauling.fee_for(worth, n)
+	if fund != null:
+		owner.wallet -= price * n
+		fund.wallet += price * n
+	var idle := not m.making()
+	p.carry.take(item, n)
+	m.receive(item, n, price + fee / float(n))
+	if idle:
+		m.craft_progress = 0.0  # (a stand that stood still starts on a whole craft, so the hero sees it run its course)
+	owner.wallet -= fee
+	_w.ledger.player_cash += fee
+	p.hauled[item] = int(p.hauled.get(item, 0)) + n
+	return _yes("You deliver %d %s to %s and are paid $%.2f." % [n, _name(item), owner.label, fee])
 
 
 func _name(item: String) -> String:

@@ -136,15 +136,21 @@ func add_route_fires(w: World) -> void:
 		_add_fires_along(w, way, put)
 
 
+## Barrel fires along `way` (a route of points), as along the ways to the farms: a cold walk made in hops from one to the next.
+func add_fires_along(w: World, way: PackedVector2Array, gap := Scenario.ROUTE_FIRE_GAP) -> void:
+	var put: Array[Vector2] = []
+	_add_fires_along(w, way, put, gap)
+
+
 # Fires along `way`, but none where one of `put` (those already lit for a way) stands near.
-func _add_fires_along(w: World, way: PackedVector2Array, put: Array[Vector2]) -> void:
+func _add_fires_along(w: World, way: PackedVector2Array, put: Array[Vector2], gap := Scenario.ROUTE_FIRE_GAP) -> void:
 	var since := 0.0  # metres since the last warm place (the bank town's fire, near the gate)
 	for k in way.size() - 1:
 		var length := way[k].distance_to(way[k + 1])
 		var along := (way[k + 1] - way[k]).normalized()
 		var from := 0.0
-		while since + (length - from) >= Scenario.ROUTE_FIRE_GAP * 0.9:
-			from += Scenario.ROUTE_FIRE_GAP * 0.9 - since
+		while since + (length - from) >= gap * 0.9:
+			from += gap * 0.9 - since
 			since = 0.0
 			var at := _beside_the_road(way[k] + along * from, along.orthogonal())
 			if put.all(func(p): return p.distance_to(at) > Scenario.ROUTE_FIRE_APART):

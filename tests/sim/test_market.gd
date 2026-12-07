@@ -34,7 +34,7 @@ func test_the_stalls_face_each_other_over_the_aisle() -> void:
 	check(city.front == near and slots.water_stand.front == near and slots.bakery.front == -near, "drink faces food")
 	check(slots.water_stand.at.y > 0.0 and slots.bakery.at.y < 0.0 and is_equal_approx(slots.water_stand.at.x, slots.bakery.at.x), "straight across")
 	var across := slots.values().filter(func(s): return s.at.y < -0.1).size()
-	check(across == 5, "food and the four trades over the way: %d" % across)
+	check(across == 4, "food and the three trades over the way: %d" % across)
 	var market := Atom.market(city)
 	check(not market.is_empty() and is_equal_approx(market.half, SiteFinder.AISLE * 0.5 + 0.6) and absf(market.from.y) < 0.01, "an aisle down the middle")
 	var one := World.new(false)
@@ -46,7 +46,7 @@ func test_latecomers_set_up_on_either_side_facing_in() -> void:
 	var city := _town(w)
 	city.residence.tents_cap = Atom.size() + 4
 	var came: Array = []
-	for role in ["book_stall", "compost_toilet", "water_stand", "bakery"]:
+	for role in ["compost_toilet", "water_stand", "bakery"]:
 		check(w.lodging.add_tent(city, role), "a tent for a %s" % role)
 		var d := w.lodging.arrive(city)
 		check(d != null, "and they come")
@@ -169,7 +169,7 @@ func test_a_ring_grows_outward() -> void:
 	var w := World.new(false)
 	var city := _ring(w)
 	city.residence.tents_cap = Atom.size() + 3
-	for role in ["book_stall", "compost_toilet", "water_stand"]:
+	for role in ["compost_toilet", "water_stand"]:
 		w.lodging.add_tent(city, role)
 		var d := w.lodging.arrive(city)
 		check(d != null and city.residence.pitches.has(d.uid), "a %s comes and pitches a tent" % role)

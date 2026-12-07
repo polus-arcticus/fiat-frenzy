@@ -52,7 +52,7 @@ func _waiting_here() -> BuggyView:
 func prompt() -> String:
 	if _waiting_here() == null:
 		return ""
-	return "E   get in %s's buggy ($%.2f)" % [world.buggies.booked().shown_name(), world.buggies.booked_fare()]
+	return "get in %s's buggy ($%.2f)" % [world.buggies.booked().shown_name(), world.buggies.booked_fare()]
 
 
 ## Gets in; returns when the ride is over.

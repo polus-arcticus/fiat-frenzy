@@ -1,7 +1,7 @@
 ## Levels: only businesses have them (a stand's, a hauler's). An owner's wallet is their business's account, and one rule climbs
 ## its Ladder:
-##   1. when the wallet holds the next level's price ($50, then ten times each: Ladder), and its owner has the education the
-##      level asks (LevelDef.education), the level's materials are ordered: the runners bring a shop's (a hauler fetches its
+##   1. when the wallet holds the next level's price ($50, then ten times each: Ladder), the level's
+##      materials are ordered: the runners bring a shop's (a hauler fetches its
 ##      own), bought out of the same wallet, on top of the price;
 ##   2. when they are all in and the wallet still holds the price, the price is paid (sunk, like a repair), the materials used
 ##      up, and the business is that level, at once;
@@ -83,13 +83,6 @@ func waiting_on(d: Drone) -> Dictionary:
 	return out
 
 
-## The level of education `d`'s business still asks of them before its next level is started on (LevelDef.education), or 0.
-func lacks_education(d: Drone) -> int:
-	var b := business_of(d)
-	var next: LevelDef = null if b.is_empty() or b.rank.ordered() else b.ladder.next(b.rank.level)
-	return next.education if next != null and Shelf.level(d.education) < next.education else 0
-
-
 ## What `d` must hold for their business's next level (its price: its materials are bought on top). 0 at the top.
 func savings_needed(d: Drone) -> float:
 	var b := business_of(d)
@@ -119,7 +112,7 @@ func why_not_make(m: Machine, product: String) -> String:
 		var at := m.def().ladder.opening(product)
 		if at > m.level:
 			return "Opens at level %d." % at
-		return "Not taken at level %d." % at if m.rank.picked(at) else "Talk to the owner (Q) to choose what to build."
+		return "Not taken at level %d." % at if m.rank.picked(at) else "Click the owner to choose what to build."
 	var short := short_supply(m, product)
 	return "" if short == "" else "Not enough %s is grown within a runner's reach." % short.replace("_", " ")
 
@@ -247,7 +240,7 @@ func _climb(d: Drone) -> void:
 	var m: Machine = b.machine
 	var price := Ladder.price(rank.level + 1)
 	if not rank.ordered():
-		if d.wallet < price or lacks_education(d) > 0:
+		if d.wallet < price:
 			return
 		rank.ordered_to = rank.level + 1
 		if m != null:
@@ -288,6 +281,6 @@ func _equip(d: Drone) -> void:
 	var rig := d.runner.rig()
 	d.speed = rig.speed
 	if d.runner.choice_due():
-		_w.events.append("t=%d %s reached level %d: talk to them (Q) to choose their bike" % [_w.clock.time, d.label, d.runner.rank.level])
+		_w.events.append("t=%d %s reached level %d: click them to choose their bike" % [_w.clock.time, d.label, d.runner.rank.level])
 		return
 	_w.events.append("t=%d %s has a %s (level %d): faster, carrying %d" % [_w.clock.time, d.label, rig.name, d.runner.rank.level, rig.load])

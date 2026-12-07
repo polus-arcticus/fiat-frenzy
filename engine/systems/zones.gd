@@ -73,11 +73,6 @@ func heads_in(zone: String) -> int:
 	return n
 
 
-## The zone's book boxes (BookBox).
-func boxes_in(zone: String) -> Array:
-	return _of(zone).boxes
-
-
 func fires_in(zone: String) -> Array:
 	return _of(zone).fires
 
@@ -141,7 +136,7 @@ func _of(zone: String) -> Dictionary:
 	return _index.get(zone, _EMPTY)
 
 
-const _EMPTY := {"drones": [], "runners": [], "machines": [], "bins": [], "boxes": [], "fires": [], "panels": [], "hospitals": [], "solids": []}
+const _EMPTY := {"drones": [], "runners": [], "machines": [], "bins": [], "fires": [], "panels": [], "hospitals": [], "solids": []}
 
 
 func _rebuild() -> void:
@@ -156,8 +151,6 @@ func _rebuild() -> void:
 		_entry(m.zone).machines.append(m)
 	for b in _w.bins:
 		_entry(b.zone).bins.append(b)
-	for b in _w.boxes:
-		_entry(b.zone).boxes.append(b)
 	for f in _w.fires:
 		_entry(f.zone).fires.append(f)
 	for p in _w.panels:
@@ -168,7 +161,7 @@ func _rebuild() -> void:
 
 func _entry(zone: String) -> Dictionary:
 	if not _index.has(zone):
-		_index[zone] = {"drones": [], "runners": [], "machines": [], "bins": [], "boxes": [], "fires": [], "panels": [], "hospitals": [], "solids": null}
+		_index[zone] = {"drones": [], "runners": [], "machines": [], "bins": [], "fires": [], "panels": [], "hospitals": [], "solids": null}
 	return _index[zone]
 
 

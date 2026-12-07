@@ -13,7 +13,7 @@ func setup(w: World, interaction: InteractionController) -> StoryVerbs:
 	world = w
 	ic = interaction
 	ic.add_verb("chat",
-		func() -> String: return "Q   talk to Mr. Nobody" if aimed_sage() else "",
+		func() -> String: return "talk to Mr. Nobody" if aimed_sage() else "",
 		func(): ic.talk_requested.emit(world.cast.sage))
 	for who in QuestBook.SPEAKERS:
 		ic.add_verb("chat", prompt_for.bind(who), func(): ic.talk_requested.emit(aimed(who)))
@@ -41,4 +41,4 @@ func aimed(who: String) -> Drone:
 func prompt_for(who: String) -> String:
 	if aimed(who) == null:
 		return ""
-	return world.quests.talk_rule(who).get("prompt", "Q   talk to %s" % QuestBook.SPEAKERS[who].called)
+	return world.quests.talk_rule(who).get("prompt", "talk to %s" % QuestBook.SPEAKERS[who].called)

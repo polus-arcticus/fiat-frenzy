@@ -7,7 +7,7 @@
 ##   on_accept   effects
 ##   objectives  in order: [{key, text, at}], and more (below)
 ##   talks       [{who (speakers), when, read: a key of lines the hero reads through, then `do` runs; or say: a key of one line
-##                said aloud; prompt: instead of "Q   talk to ..."}]: for a speaker, the first rule that holds, over all quests
+##                said aloud; prompt: instead of "talk to ..."}]: for a speaker, the first rule that holds, over all quests
 ##   rides       [{id, when, vehicle, prompt, to (a stop's name; else its next), flag (set on arrival), walk, off,
 ##                says: [setting off, arriving], or says_by_stop: {stop: [setting off, arriving]}}]
 ##   watch       [{when, do}]: run each tick while the quest is active

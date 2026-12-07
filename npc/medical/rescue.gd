@@ -12,6 +12,8 @@ var on_admitted := Callable()
 const LOAD_RANGE := 3.0  # how close the ambulance gets to someone lying in the street
 const LOAD_TIME := 2.0   # seconds to lift them in, and to lift them out
 const HURRY_TRIP := 25.0
+const HERO_BED_AFTER := 3.0  # seconds out before the hero is in a bed kept for them: long enough for the screen to go dark
+var _hero_out := 0.0  # (not saved: a load starts the count again)
 
 var _w: World
 
@@ -22,11 +24,12 @@ func _init(world: World) -> void:
 
 func step(dt: float) -> void:
 	_collapse()
+	_to_the_heros_bed(dt)
 	for a in _w.ambulances:
 		if _w.is_active(a.hospital.zone) or _out_for_the_hero(a):
 			_drive(a, dt)
 	for h in _w.hospitals:
-		if not _w.is_active(h.zone):
+		if not _w.is_active(h.zone) and not (h.for_hero and not h.patients.is_empty()):
 			continue
 		if not _w.ambulances.any(func(a): return a.hospital == h):
 			_tend(h)
@@ -38,7 +41,29 @@ func step(dt: float) -> void:
 # aboard: the ambulance goes about it all the same.
 func _out_for_the_hero(a: Ambulance) -> bool:
 	var p := _w.player
-	return p != null and (a.patient == p or (p.care == "down" and _w.zones.hospitals_in(p.zone).is_empty()))
+	return p != null and (a.patient == p or (p.care == "down" and not _kept(p) and _w.zones.hospitals_in(p.zone).is_empty()))
+
+
+# Down with a bed kept for them (Hospital.for_hero), the hero comes round in it wherever they fell, with nothing taken from
+# their pockets: nobody else fetches them.
+func _to_the_heros_bed(dt: float) -> void:
+	var p := _w.player
+	if p == null or p.care != "down":
+		_hero_out = 0.0
+		return
+	for h in _w.hospitals:
+		if h.for_hero and h.free_beds() > 0:
+			_hero_out += dt
+			if _hero_out >= HERO_BED_AFTER:
+				h.admit(p)
+				p.zone = h.zone
+				_w.events.append("t=%d you are now in the %s" % [_w.clock.time, h.display_name().to_lower()])
+			return
+
+
+# Is `d` the hero, with a bed kept for them?
+func _kept(d: Drone) -> bool:
+	return d == _w.player and _w.hospitals.any(func(h): return h.for_hero)
 
 
 ## Everyone whose bar has run out goes down.
@@ -130,7 +155,7 @@ func _tend(h: Hospital) -> void:
 		var best: Drone = null
 		var best_d := INF
 		for d in _everyone():
-			if d.care == "down" and d.zone == h.zone and d.pos.distance_squared_to(h.pos) < best_d and not _fetching(d):
+			if d.care == "down" and d.zone == h.zone and d.pos.distance_squared_to(h.pos) < best_d and not _fetching(d) and not _kept(d):
 				best_d = d.pos.distance_squared_to(h.pos)
 				best = d
 		if best == null:
@@ -157,7 +182,7 @@ func _next_patient(a: Ambulance) -> Drone:
 	var best_d := INF
 	for d in _everyone():
 		var elsewhere: bool = d.zone != a.hospital.zone and not (d == _w.player and _w.zones.hospitals_in(d.zone).is_empty())
-		if d.care != "down" or elsewhere or _claimed(d):
+		if d.care != "down" or elsewhere or _claimed(d) or _kept(d):
 			continue
 		var dist := a.pos.distance_squared_to(d.pos)
 		if dist < best_d:

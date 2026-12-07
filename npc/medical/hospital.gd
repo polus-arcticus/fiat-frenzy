@@ -11,6 +11,7 @@ const BEDS_OF := {"first_aid": 1, "medical_tent": BEDS}
 
 var patients: Array[Drone] = []
 var admitted_total := 0
+var for_hero := false  # a bed kept for the hero: down anywhere, they come round in it (Rescue)
 
 
 func _init(at := Vector2.ZERO, toward_street := Vector2(0, 1), what := "medical_tent") -> void:

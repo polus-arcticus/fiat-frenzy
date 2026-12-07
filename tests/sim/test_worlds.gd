@@ -27,7 +27,7 @@ func test_a_world_is_made_listed_and_deleted_with_its_saves() -> void:
 	b.played = 200.0
 	WorldStore.write(b, DIR)
 	var story := WorldStore.fresh("  My Frankfurt ", true, [_tile(Fixtures.CACHED[0])], DIR)
-	check(story.name == "My Frankfurt" and story.tiles.is_empty() and WorldStore.spec(story) == {"kind": "story"}, "the story's world keeps no tiles of its own")
+	check(story.name == "My Frankfurt" and story.tiles.is_empty() and WorldStore.spec(story) == {"kind": "story", "chapter": 1}, "the story's world keeps no tiles of its own, and begins at chapter 1")
 	check(WorldStore.spec(a) == {"kind": "world", "tiles": a.tiles}, "any other is built of its tiles")
 	check(WorldStore.list(DIR).map(func(e): return e.world.id) == [b.id, a.id], "the one played last is listed first")
 	var w := World.new()

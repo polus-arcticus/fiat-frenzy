@@ -163,7 +163,7 @@ func refresh() -> void:
 	var b := world.buggies
 	if b.driver != "":
 		var d := b.booked()
-		_words.text = "%s is on the way." % d.shown_name() if b.phase == "coming" else "%s is waiting: put the phone away and press E at the buggy ($%.2f)." % [d.shown_name(), b.booked_fare()]
+		_words.text = "%s is on the way." % d.shown_name() if b.phase == "coming" else "%s is waiting: put the phone away and click the buggy ($%.2f)." % [d.shown_name(), b.booked_fare()]
 		_call.text = "Cancel"
 		_call.disabled = not b.phase in ["coming", "waiting"]
 	else:

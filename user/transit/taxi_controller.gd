@@ -46,14 +46,14 @@ func prompt() -> String:
 	if offer.has("ride"):
 		var to: Array = offer.ride
 		if to.size() == 1:
-			return "E   take the taxi to %s" % to[0].name
+			return "take the taxi to %s" % to[0].name
 		var picks := range(to.size()).map(func(i): return "%d   %s" % [i + 1, to[i].name])
 		return "Taxi to:   %s" % "      ".join(PackedStringArray(picks))
 	if not offer.has("call"):
 		return ""
 	if world.taxis.cab().state == Vehicle.State.DRIVING:
 		return "A taxi is on its way (about %d s)" % world.taxis.seconds_left()
-	return "E   call a taxi"
+	return "call a taxi"
 
 
 ## The number keys pick from the list.

@@ -17,7 +17,7 @@ const SPRAY_START := 1.55
 const BILLS := 56
 const OUT_AT := 4.1        # when, after release, the picture is gone
 const TIPS := [
-	"Hold left mouse to print money. Try it on the locals.",
+	"Hold left mouse to print money from a few steps back; up close, a click uses things. Try it on the locals.",
 	"Money that misses lands in the street. Anyone can pick it up.",
 	"Left click gives. Right click invests.",
 	"A stake in a business pays you forever.",

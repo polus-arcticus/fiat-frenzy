@@ -48,7 +48,10 @@ func run() -> void:
 	for i in 30:
 		await tree.physics_frame
 		await tree.process_frame
-	check(game.hud._prompt.text.contains("upgrade") and game.interaction._do("chat"),"aiming at the owner over their counter, Q offers to talk about the upgrade")
+	check(game.hud._prompt.text.begins_with("Click") and game.interaction.click(), "aiming at the owner over their counter, a click opens their stand")
+	var offered: Array = game.inventory._offers.get_children().filter(func(b): return not b.is_queued_for_deletion() and b.text.contains("upgrade"))
+	check(offered.size() == 1, "and the stand's screen offers to talk about the upgrade")
+	offered[0].pressed.emit()
 	for d in others:
 		d.pos = others[d]
 	game.sim_paused = false

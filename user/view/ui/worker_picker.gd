@@ -1,5 +1,5 @@
-## VIEW. The table a tent slot opens: every kind of worker (Workers) with a picture, their trade's badge, what they bring, and
-## whether there is only one a town; those who can't be had now are greyed and say why (Lodging.why_not). They are listed a
+## VIEW. The table a tent slot opens: every kind of worker (Workers) with a picture, their trade's badge, what they bring;
+## those who can't be had now are greyed and say why (Lodging.why_not). They are listed a
 ## group at a time (Workers.GROUPS), a tab each, and a tab says what the town still can't do without from it (Lodging.missing),
 ## so nothing wanted is out of sight. A click on one asks for a tent for them (`chosen`). It only displays and asks.
 class_name WorkerPicker
@@ -148,9 +148,7 @@ func _card(row: Dictionary, why: String, short: bool) -> Button:
 	_line(v, str(row.title), 19, Ui.INK)
 	_line(v, str(row.brings), 13, Color(Ui.INK, 0.75))
 	if why != "":
-		_line(v, "One per town: already here" if row.get("unique", false) and why == "Already here." else why, 13, Color(0.7, 0.15, 0.1))
-	elif row.get("unique", false):
-		_line(v, "One per town", 13, Color(0.2, 0.38, 0.6))
+		_line(v, why, 13, Color(0.7, 0.15, 0.1))
 	return b
 
 

@@ -29,9 +29,8 @@ func _init(world: World) -> void:
 	collecting = Collecting.new(world)
 	fieldwork = Fieldwork.new(world)
 	# (a runner's part before their next load: whether anyone sells it is for the planner to find out. Loose money last:
-	# it is only worth a detour when there is nothing better to do; and a book only when there is nothing else at all)
-	vocations = [RepairErrand.new(world), RigErrand.new(world), hauling, collecting, fieldwork, CashErrand.new(world),
-		ReadErrand.new(world), SwapErrand.new(world), BookBuyErrand.new(world)]
+	# it is only worth a detour when there is nothing better to do)
+	vocations = [RepairErrand.new(world), RigErrand.new(world), hauling, collecting, fieldwork, CashErrand.new(world)]
 	var survival: Array = [WarmthErrand.new(world)]
 	for cls in Drone.eaten_classes():
 		survival.append(BuyErrand.new(world, cls))

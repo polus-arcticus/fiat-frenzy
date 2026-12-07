@@ -8,6 +8,10 @@ extends RefCounted
 ## The story's tutorial (QuestBook). With no gun in hand yet, it starts with picking it up.
 static func tutorial(game: Node, scenario: Scenario) -> void:
 	var who := func(role: String) -> Drone: return scenario.cast.get(role)
+	if scenario.from_nothing():  # (chapter 1: nobody has a gun to pick up yet, the hero begins from nothing)
+		game.world.quests.book.words.merge(ChapterGettingBy.words(game.world))
+		game.world.quests.book.add(QuestBook.TUTORIAL, ChapterGettingBy.entry(who))
+		return
 	game.world.quests.book.add(QuestBook.TUTORIAL, QuestBook.tutorial(who, not game.skip_intro))
 
 
@@ -34,7 +38,7 @@ static func talks_and_rides(game: Node, scenario: Scenario) -> void:
 	game.add_child(game.intro)
 	game.intro.pickup_spawned.connect(_hand_over_the_gun.bind(game))
 	game.intro.finished.connect(func(): game.sim.hold("intro", false))
-	if not game.skip_intro:
+	if not game.skip_intro and not scenario.from_nothing():  # (chapter 1 comes first: the crash is its end and chapter 2 is its beginning)
 		game.sim.hold("intro")
 		game.intro.start()
 
@@ -43,7 +47,7 @@ static func talks_and_rides(game: Node, scenario: Scenario) -> void:
 ## developer's jumps are ready (`--stage=<id>` in `args` plays forward to one). A `fresh` game with no opening cinematic still
 ## has had its crash (Crash: a loaded one has it in the save).
 static func ready_to_play(game: Node, args: PackedStringArray, fresh: bool) -> void:
-	if fresh and game.skip_intro:
+	if fresh and game.skip_intro and not game.scenario.from_nothing():
 		for d in Crash.happen(game.world, game.scenario):
 			game.add_drone_view(d)
 	game.dev_stages = DevStageController.new().setup(game)
@@ -57,7 +61,7 @@ static func _hand_over_the_gun(pickup: GunPickupView, game: Node) -> void:
 	pickup.taken.connect(func():
 		game.gun.set_enabled(true)
 		game.world.gun_owned = true
-		game.hud.show_caption("Hold left mouse to print money. Try it on the locals.", 4.0))
+		game.hud.show_caption("Hold left mouse to print money from a few steps back; up close, a click uses things. Try it on the locals.", 4.0))
 
 
 # Once the hero is free to move (the intro, if there is one, is over), plays the story forward to the stage `id`.

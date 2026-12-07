@@ -33,7 +33,7 @@ func run() -> void:
 		rider.view.door_to_alight()
 		await _stand_by(rider.view.kerb_point())
 		var next: String = tram.line.stops[tram.next_stop()].name
-		check(game.hub.prompt() == "E   ride the tram to %s" % next, "%s: at its door the prompt offers the next stop (%s)" % [called, game.hub.prompt()])
+		check(game.hub.prompt() == "ride the tram to %s" % next, "%s: at its door the prompt offers the next stop (%s)" % [called, game.hub.prompt()])
 		game.rides.fast = true
 		await game.hub.board()
 		game.rides.fast = false

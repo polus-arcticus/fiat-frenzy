@@ -23,9 +23,6 @@ static func next_step(w: World, d: Drone) -> String:
 	var need := w.levels.savings_needed(d)
 	var asks := " and %s" % ", ".join(parts) if not parts.is_empty() else ""
 	var text := "%s: %s%s.\nHolds %s of the %s." % [called, Wealth.text(need), asks, Wealth.text(floorf(minf(d.wallet, need))), Wealth.text(need)]
-	var schooling := w.levels.lacks_education(d)
-	if schooling > 0:
-		text += "\nAsks an %s education: %d of %d points, by reading." % [Shelf.NAMES[schooling - 1], d.education, Shelf.LEVELS[schooling - 1]]
 	if b.rank.ordered():
 		if w.levels.waiting_on(d).is_empty():
 			return text  # (all in: only the money is short)

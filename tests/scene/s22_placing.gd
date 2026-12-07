@@ -37,7 +37,7 @@ func _tents(screen: InventoryScreen, w: World, city: Machine) -> void:
 	var depot := panel.picker.find_child("Worker_bottle_depot", true, false) as Button
 	var runner := panel.picker.find_child("Worker_runner", true, false) as Button
 	check(panel.picker.visible and panel.picker.find_children("Worker_*", "Button", true, false).size() == Workers.TABLE.size(), "an open slot opens the table: every kind of worker")
-	check(depot.disabled and depot.tooltip_text == "Already here." and not runner.disabled, "one a town is greyed once here, and says so; a runner can be had again")
+	check(not depot.disabled and not runner.disabled, "nothing is one to a town: another depot, another runner")
 	var baker := panel.picker.find_child("Worker_bakery", true, false) as Button
 	(panel.picker.find_child("Group_food", true, false) as Button).pressed.emit()
 	await tree.process_frame
@@ -81,7 +81,7 @@ func run() -> void:
 	await _tents(screen, w, city)
 	for item in ["barrel_fire", "tent"]:
 		for c in screen._sale.get_children():
-			if c is SlotView and c.item == item and c.tooltip_text.begins_with("Right-click to buy"):
+			if c is SlotView and c.item == item and c.tooltip_text.begins_with("Click to buy"):
 				c.right_clicked.emit()
 				break
 	check(w.player.carry.count("barrel_fire") == 1 and w.player.carry.count("tent") == 1, "a barrel fire and a tent bought from its shelf, like anything else")

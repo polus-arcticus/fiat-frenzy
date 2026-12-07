@@ -1,9 +1,11 @@
 ## VIEW. One inventory slot: an item icon, a stack count, and a caption under it (a price, or a
-## have/capacity). Right-click emits `right_clicked`. An empty slot is just a dim square.
+## have/capacity). Left-click emits `clicked` (move it across), right-click `right_clicked` (use it). An empty slot is just a
+## dim square.
 class_name SlotView
 extends PanelContainer
 
 signal right_clicked
+signal clicked  # left-click: the item moves to the other side of the open screen (the bag to a container or stand, and back)
 
 const INK := Look.INK
 const SIZE := Vector2(76, 86)
@@ -62,3 +64,6 @@ func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_RIGHT:
 		accept_event()  # before the emit: the handler rebuilds the slots and frees this one
 		right_clicked.emit()
+	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and item != "":
+		accept_event()
+		clicked.emit()

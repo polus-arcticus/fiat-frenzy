@@ -24,7 +24,7 @@ The farm and harbour towns stay in the game, off this line.
   over five hours of play. Metal scrap and the town's other bins shorten it; not measured.
 - **Level 2 elsewhere:** water 30 scrap, bakery 40, camp 20, bench 60, depot 50 (the sorting line). **Thrift needs 4
   cotton**, which only a farm grows. The bakery's and lemonade's new products need grain and fruit (a farm or a victory
-  garden), though the level itself does not. Medic, doom wizard, wasteman and runner have no business level of this kind
+  garden), though the level itself does not. Medic, wasteman and runner have no business level of this kind
   (the runner has rigs).
 - **The Hauptbahnhof** is one building, 298 x 315 m, 377 corners, drawn from 14 mapped parts (the arched halls). The
   shop-door system (`openings`) makes a whole building hollow and stops drawing its parts, so it cannot be used as it is.
@@ -86,7 +86,7 @@ Each ends playable, with tests passing.
 - **Done when:** people sleep indoors, the town still runs 100 days with no collapses, and a save keeps it.
 
 ### 6. Upgrades unlock, and moving a stall
-- The rule from decision B: no level is ordered before the hall is open (`Levels`, beside the education rule). The card
+- The rule from decision B: no level is ordered before the hall is open (`Levels`). The card
   says why.
 - One pipeline for any stall: on its upgrade, a reserved place in the hall, the owner walks over, the stall, tent and scrap
   pile go (pile stays outside by the door), the ring's dressing closes up the gap.
@@ -95,7 +95,7 @@ Each ends playable, with tests passing.
 
 ### 7. New stall models, a pair at a time
 - 7a bakery, depot (sorting line). 7b camp, bench. 7c thrift (needs decision D).
-- 7d medic, doom wizard, wasteman, runner: no level to hang a move on today. Decide then whether they get one or simply
+- 7d medic, wasteman, runner: no level to hang a move on today. Decide then whether they get one or simply
   move in after their neighbours. The wasteman's area effect may want to stay outside.
 - Each: model, indoor place, screenshot.
 

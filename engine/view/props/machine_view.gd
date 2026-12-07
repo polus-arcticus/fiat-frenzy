@@ -12,6 +12,7 @@ var _prop: Node3D
 var _extras: Node3D  # what stands beside the prop: the hostel's board
 var _body: StaticBody3D  # what the hero bumps into (the machine's footprint)
 var _look := ""      # the look the prop was built for (Machine.look: it changes with the level)
+var _raws: Array = []  # what it made from when built (its lockers: Lockers)
 var _made := ""      # and what the machine was making then (a camp turned to bikes shows them)
 var _tents_drawn := 0  # a tent city: how many tents it was drawn with
 var _pitched := 0      # and how many pitched round a ring
@@ -84,10 +85,10 @@ func _outhouse() -> void:
 		Look.box(_prop, Vector3(0.06, 2.5, 0.06), Vector3(x, 1.25, -0.9), Color(0.4, 0.3, 0.22))
 	Look.box(_prop, Vector3(4.8, 0.02, 0.02), Vector3(0, 2.4, -0.9), Color(0.85, 0.82, 0.7))
 	for k in 9:
-		Look.box(_prop, Vector3(0.22, 0.28, 0.01), Vector3(-2.0 + k * 0.5, 2.25, -0.9), FLOWERS[k % FLOWERS.size()], Vector3(0, 0, PI / 4.0))
+		Look.box(_prop, Vector3(0.22, 0.28, 0.01), Vector3(-2.0 + k * 0.5, 2.25, -0.9), Color(0.9, 0.86, 0.76) if k % 2 == 0 else Color(0.68, 0.74, 0.62), Vector3(0, 0, PI / 4.0))
 
 
-const FLOWERS := [Color(0.95, 0.45, 0.55), Color(0.98, 0.82, 0.3), Color(0.95, 0.95, 0.9), Color(0.6, 0.5, 0.9), Color(0.95, 0.6, 0.25)]
+const FLOWERS := [Color(0.88, 0.7, 0.72), Color(0.92, 0.85, 0.64), Color(0.93, 0.92, 0.88), Color(0.74, 0.7, 0.82), Color(0.9, 0.75, 0.63)]
 
 
 ## What a working wasteman does to the street (Areas: MachineDef.area "pretty"): flowers and shrubs scattered across his area,
@@ -175,13 +176,14 @@ func _build_prop() -> void:
 	_heap = null
 	_look = machine.look()
 	_made = machine.item
+	_raws = machine.recipe.keys()
 	name = "Machine_%s" % machine.kind
 	_prop = Node3D.new()
 	add_child(_prop)
 	_extras = Node3D.new()  # (beside the prop, so they do not tip or sag with it)
 	add_child(_extras)
-	if Trucks.has(_look):  # a fourth-tier look: a trailer or truck (Trucks)
-		Trucks.build(_prop, _look.trim_suffix("_t4"))
+	if TierLooks.has(_look):  # a committed stall, a truck: tiers 4 to 9 (TierLooks)
+		TierLooks.build(_prop, _look)
 		return
 	match _look:
 		"tent", "hostel":
@@ -189,25 +191,15 @@ func _build_prop() -> void:
 			if _look == "hostel":
 				_hostel_sign()
 		"water_stand":
-			_stall(Color(0.98, 0.86, 0.3), Color(1.0, 0.98, 0.9), Color(0.95, 0.9, 0.35))
+			_stand()
 		"bike_shop", "skate_shop":
 			_shop_counter()
-		"thrift_stall", "clothing_shop":  # a stall, and beside it a rail of coats
-			if _look == "thrift_stall":
-				_stall(Color(0.55, 0.45, 0.6), Color(0.85, 0.8, 0.7), Color(0.55, 0.5, 0.38))
-			else:
-				_kiosk(Color(0.25, 0.38, 0.6))
-			for x in [1.5, 2.9]:  # the rail's legs, beside the stall, the coats facing the street
-				Look.box(_prop, Vector3(0.05, 1.6, 0.05), Vector3(x, 0.8, 0), Color(0.3, 0.3, 0.32))
-			Look.box(_prop, Vector3(1.45, 0.05, 0.05), Vector3(2.2, 1.6, 0), Color(0.3, 0.3, 0.32))
-			for k in 4:
-				var cloth := Color(0.55, 0.5, 0.38).lerp(Color(0.25, 0.38, 0.6), float(k) / 3.0 if _look == "clothing_shop" else 0.0)
-				Look.box(_prop, Vector3(0.3, 0.8, 0.1), Vector3(1.68 + k * 0.34, 1.15, 0.0), cloth.darkened(0.1 * (k % 2)))
-		"scrap_camp":  # a tarp over a trestle, among the scrap
-			_stall(Color(0.3, 0.4, 0.5), Color(0.5, 0.55, 0.58), Color(0.42, 0.36, 0.3))
-			if _made == "old_bike":
-				for side in [-1.0, 1.0]:  # an old bike stood up at either end of the trestle, ready to go
-					BinsView.old_bike(_prop, Vector3(side * 1.7, 0.33, 0.2), Vector3(PI / 2.0, PI / 2.0, 0.1 * side))
+		"thrift_stall":
+			_stand()
+		"clothing_shop":
+			_kiosk(Color(0.25, 0.38, 0.6))
+		"scrap_camp":
+			_stand()
 		"recycling_center":  # (the sorting line before its level: the kiosk is all there is to see)
 			pass
 		"sorting_line":  # three bins of sorted scrap on a trestle table, beside the kiosk
@@ -217,19 +209,16 @@ func _build_prop() -> void:
 			for k in 3:  # metal, fabric, electronic
 				var colour: Color = [Color(0.62, 0.64, 0.68), Color(0.62, 0.42, 0.7), Color(0.25, 0.55, 0.78)][k]
 				Look.box(_prop, Vector3(0.7, 0.34, 0.5), Vector3(1.8 + k * 0.8, 1.04, 0.0), colour)
-		"book_stall":
-			_book_blanket()
 		"compost_toilet":
 			_outhouse()
 		"electronics_bench":  # a stall of scrap-built gear: blue awning, a crate of parts
-			_stall(Color(0.18, 0.44, 0.6), Color(0.82, 0.88, 0.9), Color(0.3, 0.3, 0.34))
+			_stand()
 		"flashlight_workshop":
 			_kiosk(Color(0.8, 0.62, 0.2))
 		"chip_workshop", "phone_workshop":
 			_kiosk(Color(0.18, 0.44, 0.6) if _look == "chip_workshop" else Color(0.22, 0.26, 0.34))
 		"bakery":
-			_stall(Color(0.72, 0.38, 0.28), Color(0.96, 0.9, 0.78), Color(0.85, 0.65, 0.35), false)
-			_bakery_goods()
+			_stand()
 		"bake_shop":
 			_kiosk(Color(0.72, 0.38, 0.28))
 			_bakery_goods()
@@ -237,16 +226,20 @@ func _build_prop() -> void:
 			_kiosk(Color(0.92, 0.78, 0.2))
 		"grain_farm", "fruit_farm", "cotton_farm", "grain_garden", "fruit_garden", "tractor":  # (at level 2 the tractor is the farmer's: DroneView; the stand is the same)
 			if machine.item == "grain":
-				_farm_stand(Color(0.85, 0.70, 0.32), Color(0.88, 0.76, 0.42))
+				_farm_stand(Color(0.83, 0.74, 0.52), Color(0.88, 0.76, 0.42))
 			elif machine.item == "fruit":
-				_farm_stand(Color(0.78, 0.28, 0.30), Color(0.92, 0.45, 0.45))
+				_farm_stand(Color(0.76, 0.52, 0.52), Color(0.86, 0.5, 0.48))
 			else:
-				_farm_stand(Color(0.45, 0.62, 0.50), Color(0.95, 0.95, 0.92))
+				_farm_stand(Color(0.58, 0.69, 0.61), Color(0.95, 0.95, 0.92))
 		_:  # (a kind with no look of its own yet: a plain stall, a kiosk from level 2, so it is never invisible)
 			if machine.level > 1:
 				_kiosk(Color(0.45, 0.45, 0.42))
 			else:
 				_stall(Color(0.5, 0.5, 0.46), Color(0.9, 0.88, 0.82), Color(0.6, 0.58, 0.52))
+	if StandWorks.has(_look):
+		_prop.add_child(StandWorks.of(_look).setup(machine))
+	if Lockers.LOOKS.has(_look):
+		_prop.add_child(Lockers.new().setup(machine))
 
 
 ## A farm's stand: the market stall, its crop in sacks beside it, and the compost heap on its other side.
@@ -307,41 +300,23 @@ func _hostel_sign() -> void:
 	Look.box(_extras, Vector3(0.8, 0.45, 0.05), Vector3(-1.25, 1.5, -0.92), Color(0.2, 0.42, 0.55))
 
 
+## The trade's own stand (Stands), one mesh; what follows the model on it is its works (StandWorks).
+func _stand() -> void:
+	var kit := Kit.new(_prop)
+	Stands.build(kit, _look, not StandWorks.has(_look))
+	kit.bake("Stand")
+
+
 ## A market stall from boxes: counter, posts, striped awning, a crate of goods.
 func _stall(awning_a: Color, awning_b: Color, goods: Color, crates := true) -> void:
 	Look.box(_prop, Vector3(2.2, 0.95, 0.9), Vector3(0, 0.48, 0), Color(0.55, 0.4, 0.28))
 	Look.box(_prop, Vector3(0.12, 2.2, 0.12), Vector3(-1.05, 1.1, -0.5), Color(0.45, 0.33, 0.24))
 	Look.box(_prop, Vector3(0.12, 2.2, 0.12), Vector3(1.05, 1.1, -0.5), Color(0.45, 0.33, 0.24))
 	for k in 6:
-		Look.box(_prop, Vector3(0.38, 0.06, 1.5), Vector3(-0.95 + k * 0.38, 2.28, -0.1), awning_a if k % 2 == 0 else awning_b, Vector3(0.18, 0, 0))
+		Look.box(_prop, Vector3(0.38, 0.06, 1.5), Vector3(-0.95 + k * 0.38, 2.28, -0.1), awning_a if k % 2 == 0 else awning_a.lerp(awning_b, 0.2), Vector3(0.18, 0, 0))
 	if crates:
 		Look.box(_prop, Vector3(0.7, 0.35, 0.5), Vector3(-0.5, 1.12, 0), goods)
 		Look.box(_prop, Vector3(0.5, 0.25, 0.4), Vector3(0.55, 1.07, 0.05), goods.darkened(0.2))
-
-
-## A doom wizard's pitch: old books laid out on a blanket and stacked beside it, a knotted staff stood up with a glass ball
-## on it, and a board of warnings.
-func _book_blanket() -> void:
-	Look.box(_prop, Vector3(2.3, 0.03, 1.2), Vector3(0, 0.02, 0.25), Color(0.5, 0.18, 0.2))
-	var covers := [Color(0.6, 0.2, 0.18), Color(0.2, 0.35, 0.55), Color(0.25, 0.45, 0.28), Color(0.7, 0.55, 0.2), Color(0.4, 0.25, 0.5)]
-	for k in 10:
-		var at := Vector3(-0.85 + (k % 5) * 0.42, 0.065, 0.0 + (k / 5) * 0.46)
-		Look.box(_prop, Vector3(0.24, 0.05, 0.32), at, covers[(k * 3) % covers.size()], Vector3(0, 0.25 * ((k % 3) - 1), 0))
-	for k in 6:  # the stack
-		Look.box(_prop, Vector3(0.34, 0.07, 0.26), Vector3(1.4, 0.05 + 0.075 * k, 0.0), covers[k % covers.size()], Vector3(0, 0.3 * (k % 3), 0))
-	Look.box(_prop, Vector3(0.06, 2.1, 0.06), Vector3(-1.4, 1.05, -0.1), Color(0.35, 0.24, 0.16), Vector3(0, 0, 0.05))
-	Look.box(_prop, Vector3(0.17, 0.17, 0.17), Vector3(-1.46, 2.16, -0.1), Color(0.55, 0.9, 0.8), Vector3(0.6, 0.7, 0))
-	Look.box(_prop, Vector3(0.95, 0.6, 0.05), Vector3(1.55, 0.95, -0.55), Color(0.6, 0.47, 0.3), Vector3(0, 0, -0.07))
-	Look.box(_prop, Vector3(0.05, 0.9, 0.05), Vector3(1.55, 0.45, -0.52), Color(0.35, 0.24, 0.16))
-	var words := Look.label3d(_prop, "THE END\nIS NIGH\nread up", Vector3(1.55, 0.95, -0.58), 34)  # (the street is on -z)
-	words.rotation.y = PI
-	words.billboard = BaseMaterial3D.BILLBOARD_DISABLED  # (painted on the board, not a sign floating over it)
-	words.no_depth_test = false
-	words.fixed_size = false
-	words.pixel_size = 0.0042
-	words.modulate = Look.INK
-	words.outline_size = 0
-	words.rotation.z = 0.07
 
 
 ## The bike shop's counter: a long wooden counter with a till on it.
@@ -385,7 +360,7 @@ func _size_for(level: int) -> float:
 
 
 func _process(delta: float) -> void:
-	if machine.look() != _look or machine.item != _made or (machine.residence != null and (machine.residence.tents != _tents_drawn or machine.residence.pitches.size() != _pitched)):
+	if machine.look() != _look or machine.item != _made or machine.recipe.keys() != _raws or (machine.residence != null and (machine.residence.tents != _tents_drawn or machine.residence.pitches.size() != _pitched)):
 		_build_prop()
 	_grown = move_toward(_grown, _size_for(machine.level), delta * 0.4)
 	var goal := 1.0 if machine.working else 0.0

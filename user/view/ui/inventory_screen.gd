@@ -1,9 +1,12 @@
 ## VIEW. The Planet Crafter-style inventory screen. Your inventory on the left, the stand's on the right
 ## (or just yours, when opened with no stand).
-## Right-click an item in the stand's stock to buy one; right-click an item in your own to use it. The
+## Click an item in the stand's stock to buy one, or in a bin's to take it; click one in your own to move it across to what is
+## open (a bin keeps it, a stand that wants it is hauled it); right-click an item in your own to use it. The
 ## stand's *input* inventory is shown too: what it is waiting for, and how short it is. This view only
 ## displays and asks (it emits `buy_requested`, `use_requested` and `unequip_requested`); the rules live in Commerce, Loadout
 ## and Placing, and what using an item means is the item's own (ItemDef.use). Above the bag is the loadout: what the hero rides and wears.
+## A stand with lockers (Lockers) is filled at the ones for its materials, each opened by itself, and sells from the one for its
+## goods as well as over the counter.
 ##
 ## A tent city opens here too, like any stand (its keeper's tents and barrel fires for sale, the scrap it wants), with a third
 ## panel (TentPanel): a slot for every tent it may have, who lives in each or is on the way, and its two things to do: put up
@@ -19,6 +22,9 @@ signal unequip_requested(item: String)  # right-click in the loadout: back into 
 signal craft_requested(item: String)    # a recipe's button: put the parts together (Crafting)
 signal add_tent_requested(city: Machine, role: String)
 signal warm_requested(city: Machine)
+signal take_requested(bin: WasteBin, item: String)  # a click on what is in an open container (a bin): into the bag
+signal move_requested(item: String)     # a click in the bag while a container or stand is open: across to it
+signal drink_requested(tap: WasteBin)  # the tap's Drink button: thirst filled, free
 signal opened
 signal closed
 
@@ -27,6 +33,10 @@ const BAG_COLUMNS := 4  # and in your bag
 
 var world: World
 var machine: Machine
+var container: WasteBin  # a bin or tap opened like a chest: what is in it on the right, the bag on the left
+var intake: Machine  # a stand one of whose input lockers is open (Lockers); `machine` is null then
+var intake_raw := ""  # and what that one takes
+var outlet: Machine  # a stand whose output locker is open; `machine` is null then too
 
 var _root: Control
 var _right: PanelContainer
@@ -41,6 +51,11 @@ var _sale: GridContainer
 var _makes: VBoxContainer  # which of its products a shop makes (empty for a shop with only one)
 var _makes_shown := ""
 var _wants: VBoxContainer
+var _sale_label: Label
+var _hint: Label
+var _drink: Button  # (an open tap only)
+var _offers: VBoxContainer  # what else can be done where this screen was opened from (offer)
+var _wants_label: Label
 var _message: Label
 var _residents: TentPanel  # a tent city's third panel
 var _crop: CropPanel    # a farm's third panel
@@ -107,14 +122,21 @@ func _build_right() -> PanelContainer:
 	_status.custom_minimum_size.x = 340
 	_makes = VBoxContainer.new()
 	v.add_child(_makes)
-	Ui.label(v, "For sale", 18)
+	_sale_label = Ui.label(v, "For sale", 18)
 	_sale = _grid(v)
-	var hint := Ui.label(v, "Right-click to buy one.", 14)
-	hint.modulate.a = 0.7
-	Ui.label(v, "Wants (its input inventory)", 18)
+	_hint = Ui.label(v, "Click to buy one.", 14)
+	_hint.modulate.a = 0.7
+	_drink = Button.new()
+	_drink.text = "Drink"
+	_drink.tooltip_text = "Drink from the tap: free, and it fills your thirst bar"
+	_drink.pressed.connect(func(): drink_requested.emit(container))
+	v.add_child(_drink)
+	_wants_label = Ui.label(v, "Wants (its input inventory)", 18)
 	_wants = VBoxContainer.new()
 	_wants.add_theme_constant_override("separation", 6)
 	v.add_child(_wants)
+	_offers = VBoxContainer.new()
+	v.add_child(_offers)
 	return panel
 
 
@@ -138,16 +160,50 @@ func _grid(parent: Node, columns := COLUMNS) -> GridContainer:
 
 
 ## `m` null opens just your own inventory.
-func open(w: World, m: Machine = null) -> void:
+func open(w: World, m: Machine = null, bin: WasteBin = null, fill: Machine = null, raw := "", sell: Machine = null) -> void:
 	world = w
 	machine = m
-	_right.visible = m != null
+	container = bin
+	intake = fill
+	intake_raw = raw
+	outlet = sell
+	_right.visible = m != null or bin != null or fill != null or sell != null
+	_sale_label.text = "For sale" if bin == null and fill == null else "Inside"
+	_hint.text = "Click to buy one. Click goods in your bag that it wants to deliver them." if bin == null else "Click to take a handful. Click something in your bag to put it in."
+	if fill != null:
+		_hint.text = "Click it in your bag to put it in: you are paid the runner's fee for it."
+	if sell != null:
+		_hint.text = "Click to buy one."
+	_wants_label.visible = bin == null and fill == null and sell == null
+	_drink.visible = bin != null and bin.kind == "fountain"
+	offer([])
+	_wants.visible = bin == null and fill == null and sell == null
+	_makes.visible = bin == null and fill == null and sell == null
 	_residents.visible = m != null and m.shelter != null
 	_crop.visible = m != null and m.crop != null
 	_residents.reset()
 	visible = true
 	refresh("")
 	opened.emit()
+
+
+## The stand this screen is on, at its counter or at one of its lockers; null for a bin, or the bag alone.
+func stand() -> Machine:
+	return machine if machine != null else (intake if intake != null else outlet)
+
+
+## Buttons for what else applied where the stand was clicked ([{text, act}]: talk to the owner). Pressing one
+## closes the screen and does it.
+func offer(options: Array) -> void:
+	Ui.clear(_offers)
+	for o in options:
+		var b := Button.new()
+		b.text = str(o.text).left(1).to_upper() + str(o.text).substr(1)
+		var act: Callable = o.act
+		b.pressed.connect(func():
+			close()
+			act.call())
+		_offers.add_child(b)
 
 
 func close() -> void:
@@ -172,6 +228,9 @@ func refresh(message := "") -> void:
 		_message.text = message
 	_refresh_player()
 	_refresh_machine()
+	_refresh_container()
+	_refresh_intake()
+	_refresh_outlet()
 	if machine != null and machine.shelter != null:
 		_residents.refresh(world, machine)
 	if machine != null and machine.crop != null:
@@ -201,10 +260,19 @@ func _refresh_player() -> void:
 			var item: String = stacks[i].item
 			var use: String = Catalog.item(item).use()
 			var hint: String = {"equip": "Right-click to equip", "consume": "Right-click to eat or drink", "place": "Right-click to put it down in the street"}.get(use, "can't be used")
-			if Shelf.is_book(item):
-				hint = "%s: give it to someone (Q), or leave it in a street's box" % Shelf.shown(item)
-			var slot := SlotView.new().setup(item, stacks[i].count, "", hint, "good" if use != "" else "")
+			var into := false
+			if container != null and item == container.item and container.kind != "fountain":
+				hint = "Click to put up to %d in the bin" % Commerce.HANDFUL
+				into = true
+			elif intake != null and item == intake_raw:
+				hint = "Click to put it in: you are paid the runner's fee"
+				into = true
+			elif machine != null and machine.input.caps.has(item) and Lockers.for_raw(machine, item).is_empty():
+				hint = "Click to deliver it to the %s: you are paid the runner's fee" % machine.display_name().to_lower()
+				into = true
+			var slot := SlotView.new().setup(item, stacks[i].count, "", hint, "good" if use != "" or into else "")
 			slot.right_clicked.connect(func(): use_requested.emit(item))
+			slot.clicked.connect(func(): move_requested.emit(item))
 			_bag.add_child(slot)
 		else:
 			_bag.add_child(SlotView.new().setup("", 0))
@@ -234,6 +302,74 @@ func _refresh_craft() -> void:
 		row.add_child(make)
 
 
+# A bin or tap opened like a chest: its stock, stack by stack, to take from.
+func _refresh_container() -> void:
+	if container == null:
+		return
+	var bin := container
+	_title.text = "A %s bin" % WasteBin.label_of(bin.kind) if bin.kind != "fountain" else "A tap"
+	_status.text = "Free to anyone: what it holds fills again, as the town throws things out." if bin.kind != "fountain" \
+		else "Water for the stands. Click it to take a handful and carry it to the water seller, or drink from the tap here."
+	Ui.clear(_sale)
+	var stacks := Stacks.layout(bin.output)
+	for i in maxi(Stacks.slots_for(int(bin.output.caps.get(bin.item, 10))), stacks.size()):
+		if i < stacks.size():
+			var item: String = stacks[i].item
+			var slot := SlotView.new().setup(item, stacks[i].count, "", "Click to take up to %d" % Commerce.HANDFUL, "good")
+			slot.right_clicked.connect(func(): take_requested.emit(bin, item))
+			slot.clicked.connect(func(): take_requested.emit(bin, item))
+			_sale.add_child(slot)
+		else:
+			_sale.add_child(SlotView.new().setup("", 0))
+
+
+# One of a stand's containers: what waits in it, stack by stack, and when the next craft is done. What is in it is paid for.
+func _refresh_intake() -> void:
+	if intake == null:
+		return
+	var m := intake
+	_title.text = str(Lockers.for_raw(m, intake_raw).get("name", intake_raw)).capitalize()
+	var lacking := m.recipe.keys().filter(func(r): return m.input.count(r) < int(m.recipe[r]))
+	var next := "Not enough here yet to make a %s." % m.item.replace("_", " ")
+	if not intake_raw in lacking and not lacking.is_empty():
+		next = "It waits for %s." % " and ".join(lacking).replace("_", " ")
+	if not m.working:
+		next = "The stand is wrecked."
+	elif m.making():
+		next = "Next %s in %d s." % [m.item.replace("_", " "), _seconds_to_next(m)]
+	elif m.stock() >= m.capacity():
+		next = "The shelf is full: it waits for a sale."
+	_status.text = "%s's. %s" % [world.drone(m.owner).label, next]
+	Ui.clear(_sale)
+	var stacks := Stacks.layout(m.input).filter(func(s): return s.item == intake_raw)
+	for i in maxi(Stacks.slots_for(int(m.input.caps.get(intake_raw, 0))), stacks.size()):
+		if i < stacks.size():
+			_sale.add_child(SlotView.new().setup(intake_raw, stacks[i].count, "", "%s, waiting to be used" % intake_raw.replace("_", " ")))
+		else:
+			_sale.add_child(SlotView.new().setup("", 0))
+
+
+# A stand's output locker: the shelf it sells from.
+func _refresh_outlet() -> void:
+	if outlet == null:
+		return
+	var m := outlet
+	_title.text = str(Lockers.output_of(m).get("name", m.item)).capitalize()
+	var next := "It waits for materials."
+	if not m.working:
+		next = "The stand is wrecked: nothing is for sale."
+	elif m.making():
+		next = "Next %s in %d s." % [m.item.replace("_", " "), _seconds_to_next(m)]
+	elif m.stock() >= m.capacity():
+		next = "The shelf is full."
+	_status.text = "%s's, $%.2f each. %s" % [world.drone(m.owner).label, m.price, next]
+	_fill_sale(m)
+
+
+func _seconds_to_next(m: Machine) -> int:
+	return ceili((1.0 - m.craft_progress) * 60.0 * m.makes() / m.rate_per_min)
+
+
 func _refresh_machine() -> void:
 	if machine == null:
 		return
@@ -253,6 +389,31 @@ func _refresh_machine() -> void:
 	if step != "":
 		_status.text += "\n" + step
 	_refresh_makes()
+	_fill_sale(m)
+	Ui.clear(_wants)
+	var ordered := m.materials_wanted()
+	for raw in m.input.caps:  # (its recipe's inputs, and what its next level waits on)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		_wants.add_child(row)
+		var have: int = m.input.count(raw)
+		var cap: int = m.input.caps[raw]
+		row.add_child(SlotView.new().setup(raw, have, "%d / %d" % [have, cap], "%s: %d of %d" % [raw.replace("_", " "), have, cap], "warn" if m.low_on(raw) else ""))
+		var text := _source_note(raw, cap - have)
+		var extra: int = m.def().boost.get(raw, 0)
+		if extra > 0:
+			text = "compost (%s): room for %d. Not needed, but every %d of it makes one more %s. Runners bring it when a bin has plenty." % [raw, cap - have, extra, m.item]
+		if ordered.has(raw):
+			text += " Level %d waits on %d of it." % [m.level + 1, int(ordered[raw])]
+		elif m.ordering(raw):
+			text += " Level %d takes it for scrap: each counts as %d." % [m.level + 1, MachineDef.SCRAP_WORTH]
+		var note := Ui.label(row, text, 14)
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		note.custom_minimum_size.x = 250
+
+
+# What it has for sale, to click and buy.
+func _fill_sale(m: Machine) -> void:
 	Ui.clear(_sale)
 	# A stand with one thing to sell shows its shelf, stack by stack; one with several (a tent city, a shop at level 2) a slot
 	# for each, there even when sold out.
@@ -274,29 +435,10 @@ func _refresh_machine() -> void:
 			_sale.add_child(SlotView.new().setup(item, 0, price, "Sold out of %ss: %s" % [item.replace("_", " "), why], "bad"))
 			continue
 		var affordable := world.ledger.player_cash >= m.price_of(item)
-		var slot := SlotView.new().setup(item, stacks[i].count, price, "Right-click to buy one for %s" % price, "good" if affordable else "bad")
+		var slot := SlotView.new().setup(item, stacks[i].count, price, "Click to buy one for %s" % price, "good" if affordable else "bad")
 		slot.right_clicked.connect(func(): buy_requested.emit(m, item))
+		slot.clicked.connect(func(): buy_requested.emit(m, item))
 		_sale.add_child(slot)
-	Ui.clear(_wants)
-	var ordered := m.materials_wanted()
-	for raw in m.input.caps:  # (its recipe's inputs, and what its next level waits on)
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 10)
-		_wants.add_child(row)
-		var have: int = m.input.count(raw)
-		var cap: int = m.input.caps[raw]
-		row.add_child(SlotView.new().setup(raw, have, "%d / %d" % [have, cap], "%s: %d of %d" % [raw.replace("_", " "), have, cap], "warn" if m.low_on(raw) else ""))
-		var text := _source_note(raw, cap - have)
-		var extra: int = m.def().boost.get(raw, 0)
-		if extra > 0:
-			text = "compost (%s): room for %d. Not needed, but every %d of it makes one more %s. Runners bring it when a bin has plenty." % [raw, cap - have, extra, m.item]
-		if ordered.has(raw):
-			text += " Level %d waits on %d of it." % [m.level + 1, int(ordered[raw])]
-		elif m.ordering(raw):
-			text += " Level %d takes it for scrap: each counts as %d." % [m.level + 1, MachineDef.SCRAP_WORTH]
-		var note := Ui.label(row, text, 14)
-		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		note.custom_minimum_size.x = 250
 
 
 ## The switch for a shop that can make more than one thing (MachineDef.products): a button a product, the one it is making

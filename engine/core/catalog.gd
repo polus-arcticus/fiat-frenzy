@@ -62,14 +62,11 @@ static func _build_items() -> Dictionary[String, ItemDef]:
 		ItemDef.new("old_coat", "clothes", 8.0),   # a thrift stall's: stitched from scrap (sacking, tarp, a sleeping bag)
 		ItemDef.new("coat", "clothes", 25.0),      # a clothing shop's: a proper coat
 		ItemDef.new("letter", "document"),  # carried for a quest, not used up
-		ItemDef.new("new_book", "new_book", 2.0),  # a book off a stall: which title, the buying settles (BookBuyErrand)
 		ItemDef.new("compost", "material", 0.0),   # the wasteman's, of leftovers: a bag of it (its price is set below)
 		ItemDef.new("tent", "camping", 15.0),        # the tent keeper's, of scrap: put down in the street, it founds a tent city
 		ItemDef.new("barrel_fire", "camping", 5.0),  # and a barrel to burn scrap in: put down, it is a barrel fire
 		ItemDef.new("camp_kit", "camping", 20.0),    # a tarp, a crate and a barrel: put down in a park, a homeless camp (Camp.found)
 	]
-	for n in Shelf.size():  # (every title a book of its own: bought, found, swapped, given)
-		defs.append(ItemDef.new(Shelf.id(n), "book"))
 	for d in defs:
 		out[d.id] = d
 	out["grain_bread"].tier = 2  # (satiating: bread only takes the edge off, Drone.BARS)
@@ -177,16 +174,6 @@ static func _build_machines() -> Dictionary[String, MachineDef]:
 		for raw in bench.recipe_of(product).inputs:
 			cost += float(bench.recipe_of(product).inputs[raw]) * _items[raw].price
 		_items[product].price = cost * Pricing.MARKUP * Pricing.MARKUP
-	# The book trade begins in the street: a doom wizard with a blanket of old books, bound back up out of the town's scrap,
-	# at a flat price. (The civic ones, a bookshop, a library, a school, are the levels to come, with their shelves: Shelf.)
-	var books := MachineDef.new("book_stall", "Book blanket", "new_book")
-	books.inputs = {"scrap": 1}
-	books.rate = 0.5
-	books.cap = 4
-	books.tick = 0.0
-	books.repair = 20.0
-	books.flat_price = true
-	books.footprint = camp.footprint
 	# The recycling center's sorting line: the depot's attendant (whose wallet is the town's fund) owns it as well, at the kiosk.
 	# It does nothing at level 1; at level 2, the recycling center, it sorts the scrap the runners bring into metal, fabric and
 	# electronic scrap, one piece out at random for each in, and sells them off its shelf. What it costs: three kinds, so
@@ -284,7 +271,7 @@ static func _build_machines() -> Dictionary[String, MachineDef]:
 	toilet.flat_price = true
 	toilet.area = {"compost": {"radius": 30.0, "amount": 0.5}, "pretty": {"radius": 25.0, "amount": 0.25}}
 	_items["compost"].price = 3.0 * _items["leftovers"].price * Pricing.MARKUP * Pricing.MARKUP
-	var trades := {toilet: "waste", bakery: "bread", lemonade: "drinks", tent: "lodging", bikes: "bikes", skates: "skates", camp: "salvage", thrift: "clothing", bench: "electronics", books: "books", line: "money"}
+	var trades := {toilet: "waste", bakery: "bread", lemonade: "drinks", tent: "lodging", bikes: "bikes", skates: "skates", camp: "salvage", thrift: "clothing", bench: "electronics", line: "money"}
 	for m in farms:
 		trades[m] = m.item
 		# What a crop costs: its compost, delivered (the runner's 30%), and the grower's 30%.
@@ -300,9 +287,9 @@ static func _build_machines() -> Dictionary[String, MachineDef]:
 ## from the fountains). Higher levels take other inputs as supply chains grow (test_trades checks it).
 ## What the keeper of each kind of stand is called as it starts out; a level may rename them (LevelDef.keeper).
 const KEEPERS := {"bakery": "Baker", "water_stand": "Water seller", "tent": "Tent keeper",
-	"bike_shop": "Bike shop owner", "skate_shop": "Skate shop owner", "scrap_camp": "Camp keeper",
+	"bike_shop": "Bike shop owner", "skate_shop": "Skate shop owner", "scrap_camp": "Scrap mechanic",
 	"thrift_stall": "Thrift seller", "grain_farm": "Farmer", "fruit_farm": "Farmer", "cotton_farm": "Farmer", "grain_garden": "Gardener", "fruit_garden": "Gardener",
-	"electronics_bench": "Electronics repairer", "recycling_center": "Recycling attendant", "book_stall": "Doom wizard", "compost_toilet": "Wasteman"}
+	"electronics_bench": "Electronics repairer", "recycling_center": "Recycling attendant", "compost_toilet": "Wasteman"}
 ## The names of the premises that are not machines (see Premises.display_name).
 const PREMISES_NAMES := {"bottle_depot": "Recycling center", "first_aid": "First aid post", "medical_tent": "Medical tent"}
 

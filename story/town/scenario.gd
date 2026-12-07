@@ -25,6 +25,17 @@ const FORECOURT_DIR := Vector2(0.8, 0.6)
 const RING_ALONG := -12.0
 const RING_ACROSS := 2.0   # (toward the station)
 const START_ALONG := -34.0
+const HAULER_FIRE_GAP := 70.0  # metres between the fires on chapter 1's walk: the hero's warmth lasts about 50 s in the open
+const FIRST_BLOCK_STALL := 16.0  # metres from where chapter 1's hero wakes to its water stall, down the street
+const FIRST_BLOCK_FLOAT := 30.0  # what a chapter 1 seller has: enough to pay a hauler for a few loads (Hauling.spendable keeps $10 back)
+const SECOND_BLOCK_STALL := 55.0  # and to its baker: over Weserstraße (31 m down), in the next block
+const ORGANICS_WAITING := 20   # leftovers in the bin beside them: two lessons' worth
+const THIRD_BLOCK_DEPOT := 160.0  # and to the bottle depot: over Elbestraße (137 m down)
+const BOTTLES_WAITING := 20    # in the recycling bin beside it
+const FOURTH_BLOCK_STALL := 270.0  # and to the thrift stall: over Moselstraße (248 m down)
+const SCRAP_WAITING := 20      # in the garbage bin beside it
+const STREET_BED := Vector2(-9.0, -7.0)  # from the water stall to the bed kept for the hero: up Weserstraße, north (-y) of it
+const HAULER_UP :=90.0  # how far up Kaiserstraße from the bike shop, away from the square, chapter 1's hero wakes (the user's pick)
 const WRECK_ALONG := 34.0
 const WRECK_OFF := 4.0     # (toward the road)
 const HOSPITAL_ALONG := 12.0  # past the ring
@@ -95,6 +106,10 @@ var _world: World
 var wreck_pos := Vector2.ZERO  # where the helicopter ends up, in the street beyond the market
 var wreck_yaw := 0.0
 var gun_rest := Vector2.ZERO   # where the money gun lands: just ahead of where the player begins
+## The chapter the story begins at (StoryChapters; WorldStore records it for a world). From the first, the hero begins from
+## nothing (no money, no gun) up Kaiserstraße, with the tent city's stands wrecked and no cart runner among them: they are the
+## hauler. From the second, as the story has always begun: by the helicopter's crash, the money gun in hand.
+var chapter := StoryChapters.SETTLING
 
 ## Where the bike shop's door is, from the building's footprint: {id, edge, t, door, out, inward, along,
 ## depth, poly}. `edge` is which wall of the footprint (CityBuilder's order) and `t` how far along it the door's
@@ -193,6 +208,14 @@ func build() -> World:
 	var station := _toward_station()
 	start = _fore(START_ALONG, RING_ACROSS)  # outside the ring's way in, the tent city straight across: a real first walk
 	start_yaw = atan2(-dir.x, -dir.y)
+	if from_nothing() and not bike_shop.is_empty():  # (up Kaiserstraße, whichever way from the shop leads away from the square, facing back down it)
+		var spot: Vector2 = bike_shop.door + bike_shop.out * 9.0
+		var ring := _fore(RING_ALONG, RING_ACROSS)
+		var way: Vector2 = bike_shop.along
+		if (spot + way * HAULER_UP).distance_to(ring) < (spot - way * HAULER_UP).distance_to(ring):
+			way = -way
+		start = spot + way * HAULER_UP
+		start_yaw = atan2(way.x, way.y)  # (facing `-way`, down the street toward the square: a heading f is the yaw atan2(-f.x, -f.y))
 	wreck_pos = _fore(WRECK_ALONG, -WRECK_OFF)  # on the square, under the arched halls
 	wreck_yaw = start_yaw + 0.5
 	gun_rest = start + dir * 3.4
@@ -235,10 +258,92 @@ func build() -> World:
 		w.passersby.gates.append({"zone": StoryGround.HOME_TILE, "at": at, "kind": "stop"})
 	for city in [ecb_market, farm_market, harbour_market]:
 		w.zones.asleep.append(city.zone)  # their people wait, fresh, until the hero gets there
+	if from_nothing():  # (the tent city's workers are all here, wrecked and broke as ever, but no cart runner: the hero is the hauler)
+		Atom.grow(w, market_city, -1, ["runner", "water_stand", "bakery", "thrift_stall"])
+		for d in w.lodging.housed(market_city):  # (each vendor has what mending their stand costs: they do it themselves, as they do)
+			var stand := w.machine_of(d)
+			if stand != null and stand != market_city and not stand.working:
+				w.levels.give(d, stand.repair_needs())
+	if from_nothing() and not bike_shop.is_empty():  # (the hero wakes by their own barrel fire: the cold would have them down in under a minute)
+		w.build_zone = zone_at(start)
+		facing[w.add_fire(start + (bike_shop.along as Vector2).orthogonal().normalized() * 2.0)] = start_yaw
+		routes.add_fires_along(w, roads.route(start, market_city.pos), HAULER_FIRE_GAP)  # (and a fire every so often down the street to the square)
+		_first_block(w, roads.route(start, market_city.pos))  # (and the first block: a water stall and its tap, for the first lesson)
+		_second_block(w, roads.route(start, market_city.pos))
+		_third_block(w, roads.route(start, market_city.pos))
+		_fourth_block(w, roads.route(start, market_city.pos))
 	w.build_zone = zone_at(start)
 	# (Nobody of the story's own is housed in the tent city: the shop owners live in their shops, Mr. Nobody in his house, the
 	# bank's people at the bank, and the bankers come later, by helicopter. Its tents are the town's workers'.)
 	return w
+
+
+# Chapter 1's first block, a few steps from where the hero wakes along `way` (the street down to the square): a water stall, its
+# seller floated enough to pay a hauler's fee, and a tap beside it. The first lesson is to carry water from the one to the
+# other. (The ring has no water seller in this chapter: this one is the cast's "lemonade".)
+func _first_block(w: World, way: PackedVector2Array) -> void:
+	var down: Vector2 = (way[1] - way[0]).normalized() if way.size() > 1 else -(bike_shop.along as Vector2)
+	var pavement: Vector2 = -(bike_shop.out as Vector2)  # (the building side of the street)
+	var at := start + down * FIRST_BLOCK_STALL + pavement * 3.0
+	w.build_zone = zone_at(at)
+	var seller := w.add_stall("water_stand", at, bike_shop.out, FIRST_BLOCK_FLOAT, true, false)  # (working, and empty: nothing to pour yet)
+	seller.make_needless()  # (they stay at their counter: with nobody to buy from until the hero hauls, they collapsed in the street)
+	_own["lemonade"] = seller
+	var dry := w.machine_of(seller)
+	dry.input.take("water", dry.input.count("water"))  # (its still stands cold until the hero hauls water in: WaterWorks)
+	w.add_bin("fountain", at + down * 4.5)
+	var medic := w.add_first_aid(at + STREET_BED, bike_shop.out)  # (a bed close to the lessons, so passing out does not carry the hero off to the square)
+	medic.make_needless()
+	w.hospitals.back().for_hero = true
+
+
+# Chapter 1's next block, over the first cross street: the baker, floated as the water seller is, with an empty oven, and an
+# organics bin beside the stall. The lesson is to carry leftovers across, and to buy a loaf of what they make. (The ring has no
+# baker in this chapter: this one is the cast's "bakery".)
+func _second_block(w: World, way: PackedVector2Array) -> void:
+	var down: Vector2 = _down_street(way)
+	var at := start + down * SECOND_BLOCK_STALL - (bike_shop.out as Vector2) * 3.0
+	w.build_zone = zone_at(at)
+	var baker := w.add_stall("bakery", at, bike_shop.out, FIRST_BLOCK_FLOAT, true, false)
+	baker.make_needless()  # (as the water seller)
+	_own["bakery"] = baker
+	var cold := w.machine_of(baker)
+	cold.input.take("leftovers", cold.input.count("leftovers"))
+	w.add_bin("organics", at + down * 4.5, ORGANICS_WAITING)
+
+
+# And the block after: a bottle depot with a recycling bin beside it, where the hero earns their first real money. (The tent
+# city keeps its own depot, which its people live by: this one comes after it, so the town's fund and its collectors are the
+# ring's as before. The cast's "street_depot".)
+func _third_block(w: World, way: PackedVector2Array) -> void:
+	var down := _down_street(way)
+	var at := start + down * THIRD_BLOCK_DEPOT - (bike_shop.out as Vector2) * 3.0
+	w.build_zone = zone_at(at)
+	var attendant := w.add_bottle_depot(at, bike_shop.out)
+	_own["street_depot"] = attendant
+	w.add_bin("recycling", at + down * 4.5, BOTTLES_WAITING)
+
+
+# And after that the tailor, with nothing to sew but one coat already on the shelf (a coat is two minutes' work, and the lesson
+# is to wear one), and a garbage bin of scrap beside the stall. (The ring has no thrift stall in this chapter.)
+func _fourth_block(w: World, way: PackedVector2Array) -> void:
+	var down := _down_street(way)
+	var at := start + down * FOURTH_BLOCK_STALL - (bike_shop.out as Vector2) * 3.0
+	w.build_zone = zone_at(at)
+	var tailor := w.add_stall("thrift_stall", at, bike_shop.out, FIRST_BLOCK_FLOAT, true, false)
+	tailor.make_needless()
+	_own["thrift"] = tailor
+	var stall := w.machine_of(tailor)
+	stall.input.take("scrap", stall.input.count("scrap"))
+	stall.output.take("old_coat", stall.stock())
+	stall.output.add("old_coat", 1)
+	w.add_bin("garbage", at + down * 4.5, SCRAP_WAITING)
+
+
+# The street from where chapter 1's hero wakes, the way `way` (the walk to the square) sets off.
+func _down_street(way: PackedVector2Array) -> Vector2:
+	var along: Vector2 = bike_shop.along
+	return along if way.size() < 2 or along.dot(way[1] - way[0]) > 0.0 else -along
 
 
 # A tile of the story's: its town, where it has one, and its littered bins, kept clear of the story's own places.
@@ -460,7 +565,12 @@ func title() -> String:
 
 
 func spec() -> Dictionary:
-	return {"kind": "story"}
+	return {"kind": "story", "chapter": chapter}
+
+
+## Does the hero begin this chapter from nothing (StoryChapters.from_nothing)?
+func from_nothing() -> bool:
+	return StoryChapters.from_nothing(chapter)
 
 
 func map_district() -> Dictionary:

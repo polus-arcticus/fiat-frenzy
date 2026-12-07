@@ -1,6 +1,7 @@
 ## The player's worlds: a folder each in `user://worlds/<id>/`, holding `world.json` (what the world is) and its own saves
 ## (`saves/`, SaveStore's). A world is the story, or a list of tiles that can grow:
-## {id, name, story: bool, tiles: [{key, lat, lon}] (empty for the story, whose tiles are its own), created, played}.
+## {id, name, story: bool, tiles: [{key, lat, lon}] (empty for the story, whose tiles are its own), created, played, and for a
+## story its chapter: the one it begins at}.
 ## The tiles' order matters: the first is the one the world is called after, and new ones go on the end. Their maps are not
 ## kept here but in the tile cache, shared by every world (TileSource).
 class_name WorldStore
@@ -8,6 +9,8 @@ extends RefCounted
 
 const DIR := "user://worlds"
 const MAX_PICK := 9  # tiles chosen at once, for a new world or to add to one
+const FIRST_CHAPTER := 1    # where a new story world begins (StoryChapters.FIRST)
+const OPENING_CHAPTER := 2  # where a story world with no chapter recorded began: at the crash (StoryChapters.SETTLING)
 
 
 static func folder(id: String, dir := DIR) -> String:
@@ -31,7 +34,10 @@ static func fresh(name: String, story: bool, tiles: Array, dir := DIR) -> Dictio
 	var called := name.strip_edges()
 	if called == "":
 		called = _unused("The story" if story else "World", dir)
-	return {"id": id, "name": called, "story": story, "tiles": [] if story else tiles.duplicate(true), "created": now, "played": now}
+	var out := {"id": id, "name": called, "story": story, "tiles": [] if story else tiles.duplicate(true), "created": now, "played": now}
+	if story:
+		out["chapter"] = FIRST_CHAPTER  # ("Begin story" starts the story at its first chapter; a record with none began at the crash: OPENING_CHAPTER)
+	return out
 
 
 # `base`, or the first of "base 2", "base 3", ... that no world is called.
@@ -69,7 +75,9 @@ static func why_not(have: Array, picks: Array, key: String) -> String:
 
 ## What the game builds the world from (TileLanding.spec's shape).
 static func spec(world: Dictionary) -> Dictionary:
-	return {"kind": "story"} if world.story else {"kind": "world", "tiles": world.tiles}
+	if world.story:
+		return {"kind": "story", "chapter": int(world.get("chapter", OPENING_CHAPTER))}
+	return {"kind": "world", "tiles": world.tiles}
 
 
 ## Writes the world's record (to a temporary file, then renamed over the old one).

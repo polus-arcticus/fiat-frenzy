@@ -8,7 +8,7 @@ signal taken
 const MODEL := preload("res://assets/models/money_gun_world.glb")
 const LAYER_MACHINE := 8
 
-var prompt := "E   pick up the money gun"
+var prompt := "pick up the money gun"
 var _model: Node3D
 var _t := 0.0
 var _resting := false

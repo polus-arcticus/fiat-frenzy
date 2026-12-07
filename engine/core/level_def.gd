@@ -5,7 +5,6 @@ extends RefCounted
 
 var name := ""        # what the business is called from this level ("" keeps the name below)
 var materials := {}   # what is brought to it and used up in reaching it: item -> units (a hauler brings a shop's; a hauler fetches its own)
-var education := 0    # the level of education whoever runs it must have before it is started on (Shelf.level: 1 is elementary); no level asks for any yet
 var opens: Array = [] # the products it opens (MachineDef.products): the player picks which one the shop makes
 var keeper := ""      # what whoever runs it is called from here ("" keeps it)
 var bio := ""         # their line on an ID card ("" keeps it)

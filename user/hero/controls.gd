@@ -11,8 +11,6 @@ static func register() -> void:
 	_key("jump", KEY_SPACE)
 	_key("sprint", KEY_SHIFT)
 	_key("inventory", KEY_TAB)
-	_key("chat", KEY_Q)
-	_key("interact", KEY_E)
 	_key("mount", KEY_F)
 	_key("map", KEY_M)
 	_key("view", KEY_V)

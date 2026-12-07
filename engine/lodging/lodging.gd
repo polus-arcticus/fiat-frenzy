@@ -140,8 +140,6 @@ func why_not(city: Machine, role: String) -> String:
 		return "Nobody does that."
 	if room_for(city) <= 0:
 		return "No room for another tent at this level."
-	if row.get("unique", false) and (resident(city, role) != null or role in city.residence.queue):
-		return "Already here."
 	if row.get("farm", false):
 		var awaited: int = city.residence.queue.filter(func(r): return Workers.row(r).get("farm", false)).size()
 		if _garden_sites(city, awaited + 1).size() <= awaited:
