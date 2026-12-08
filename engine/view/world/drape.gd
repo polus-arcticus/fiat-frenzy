@@ -97,7 +97,7 @@ func wall(buf: CityBuilder.Buf, a: Vector2, b: Vector2, below: float, above: flo
 
 ## The ground over `extent` as a mesh on the grid's own lines (and the extent's edge beyond it, where the ground stays as at
 ## the grid's edge), smooth-shaded: two triangles a cell, a-b-d and a-d-c, as Landform reads them.
-func ground(buf: CityBuilder.Buf, extent: Rect2, col: Color) -> void:
+func ground(buf: CityBuilder.Buf, extent: Rect2, col: Color, holes: Array = []) -> void:
 	var xs := _lines(extent.position.x, extent.end.x, land.rect.position.x, land.cols)
 	var zs := _lines(extent.position.y, extent.end.y, land.rect.position.y, land.rows)
 	var base := buf.v.size()
@@ -113,6 +113,21 @@ func ground(buf: CityBuilder.Buf, extent: Rect2, col: Color) -> void:
 	for j in zs.size() - 1:
 		for k in w - 1:
 			var a := base + j * w + k
+			var cell := Rect2(xs[k], zs[j], xs[k + 1] - xs[k], zs[j + 1] - zs[j])
+			if holes.any(func(h): return (h[1] as Rect2).intersects(cell)):  # (water about: cut to its bank)
+				var c1 := cell.position + Vector2(cell.size.x, 0)
+				var c2 := cell.position + Vector2(0, cell.size.y)
+				var emit := func(p: Vector2, q: Vector2, r: Vector2):
+					var at := func(v: Vector2) -> Vector3:
+						# (the bank is level with the street, not dipped into the basin; on the square's own edge, the same height
+						# as the ground beside it, or there is a crack)
+						var edge: bool = absf(v.x - extent.position.x) < 0.01 or absf(v.x - extent.end.x) < 0.01 \
+							or absf(v.y - extent.position.y) < 0.01 or absf(v.y - extent.end.y) < 0.01
+						return Vector3(v.x, (land.ground_at(v) if edge else land.surface_at(v) - 0.02) - datum, v.y)
+					buf.tri(at.call(p), at.call(q), at.call(r), Vector3.UP, col)
+				WaterBuilder.holed(PackedVector2Array([cell.position, c1, cell.end]), holes, emit)
+				WaterBuilder.holed(PackedVector2Array([cell.position, cell.end, c2]), holes, emit)
+				continue
 			buf.i.append_array([a, a + 1, a + w + 1, a, a + w + 1, a + w])
 
 

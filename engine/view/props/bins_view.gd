@@ -3,6 +3,7 @@
 ##   recycling  a blue and a green container, bottles lying in front
 ##   organics   a brown bin, scraps of food heaped beside it
 ##   fountain   a stone basin with a spout, the water in it rising with what is there
+##   skip_*     an alley's skip: a long open steel trough, its heap in it
 ##   any other  a grey crate, its heap in front (a source with no look of its own yet still shows, and says what it is)
 ## A bin at a mapped one (WasteBin.mapped) has no container here: the city draws it (StreetThings).
 ##
@@ -74,7 +75,7 @@ func add(more: Array) -> void:
 		bins.append(b)
 		var at := _place(b)
 		var cell := Vector2i((b.pos / CELL).floor())
-		var look := b.kind if b.kind in ["garbage", "recycling", "organics", "fountain"] else "other"
+		var look := b.kind if b.kind in ["garbage", "recycling", "organics", "fountain", "skip_scrap", "skip_bottles", "skip_food"] else "other"
 		if not b.mapped:
 			_into(cell, "container_" + look, at, touched)
 		if look == "garbage":
@@ -182,6 +183,14 @@ func _model(shape: String) -> Node3D:
 				Look.box(m, Vector3(1.2, 0.5, 0.15), Vector3(sin(r) * 0.55, 0.25, cos(r) * 0.55), STONE, Vector3(0, r, 0))
 			Look.box(m, Vector3(0.2, 1.1, 0.2), Vector3(0, 0.55, 0.45), STONE.darkened(0.1))   # the column
 			Look.box(m, Vector3(0.08, 0.08, 0.3), Vector3(0, 1.0, 0.3), Color(0.5, 0.48, 0.44))  # the spout
+		"container_skip_scrap", "container_skip_bottles", "container_skip_food":
+			var steel: Color = {"container_skip_scrap": Color(0.76, 0.6, 0.42), "container_skip_bottles": Color(0.5, 0.64, 0.72),
+				"container_skip_food": Color(0.56, 0.68, 0.5)}[shape]
+			Look.box(m, Vector3(2.4, 0.45, 1.2), Vector3(0, 0.33, 0), steel.darkened(0.25))  # (a raised floor, so the heap shows)
+			for z in [-0.62, 0.62]:  # the long sides, low at the front so what is in it shows
+				Look.box(m, Vector3(2.5, 0.5 if z < 0.0 else 1.1, 0.1), Vector3(0, 0.45 if z < 0.0 else 0.75, z), steel)
+			for x in [-1.24, 1.24]:
+				Look.box(m, Vector3(0.1, 0.9, 1.2), Vector3(x, 0.65, 0), steel.darkened(0.08))
 		"container_other":
 			Look.box(m, Vector3(0.8, 0.8, 0.7), Vector3(0, 0.4, 0.45), Color(0.4, 0.4, 0.38))
 		"water":
@@ -192,6 +201,12 @@ func _model(shape: String) -> Node3D:
 			_heap(m, dice, GLASS, Vector3(0, 0, -0.45), 0.7, Vector2(0.08, 0.1), true)
 		"heap_organics":
 			_heap(m, dice, FOOD, Vector3(0, 0, -0.45), 0.65, Vector2(0.12, 0.25))
+		"heap_skip_scrap":
+			_heap(m, dice, RUST, Vector3(0, 0.55, 0), 0.4, Vector2(0.25, 0.6), false, 2.2)
+		"heap_skip_bottles":
+			_heap(m, dice, GLASS, Vector3(0, 0.65, 0), 0.4, Vector2(0.11, 0.15), true, 2.2)
+		"heap_skip_food":
+			_heap(m, dice, FOOD, Vector3(0, 0.6, 0), 0.4, Vector2(0.2, 0.4), false, 2.2)
 		"heap_other":
 			_heap(m, dice, PLAIN, Vector3(0, 0, -0.45), 0.65, Vector2(0.12, 0.25))
 		_:  # the old bikes by a garbage bin: always there, on their sides
@@ -200,14 +215,14 @@ func _model(shape: String) -> Node3D:
 	return m
 
 
-# The heap that gathers by a bin: SHOWN pieces, in the order they come.
-func _heap(parent: Node3D, dice: RandomNumberGenerator, colours: Array, at: Vector3, radius: float, size: Vector2, upright := false) -> void:
+# The heap that gathers by a bin: SHOWN pieces, in the order they come (`long`: drawn out along it, in a skip).
+func _heap(parent: Node3D, dice: RandomNumberGenerator, colours: Array, at: Vector3, radius: float, size: Vector2, upright := false, long := 1.0) -> void:
 	for i in SHOWN:
 		var a := dice.randf() * TAU
 		var r := sqrt(dice.randf()) * radius
 		var s := dice.randf_range(size.x, size.y)
 		var dims := Vector3(s * 0.5, s * 2.5, s * 0.5) if upright else Vector3(s, s * 0.4, s * 0.7)
-		var p := at + Vector3(cos(a) * r, 0.05 + float(i) / SHOWN * 0.35 * (1.0 - r / radius), sin(a) * r)
+		var p := at + Vector3(cos(a) * r * long, 0.05 + float(i) / SHOWN * 0.35 * (1.0 - r / radius), sin(a) * r)
 		var tilt := Vector3(PI * 0.5 if upright and dice.randf() < 0.6 else 0.0, dice.randf() * TAU, dice.randf_range(-0.4, 0.4))
 		Look.box(parent, dims, p, colours[i % colours.size()], tilt).set_meta("piece", i + 1)
 

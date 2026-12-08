@@ -7,21 +7,19 @@ extends RefCounted
 const FLOOR_H := 3.3
 const GROUND_H := 4.2
 const PALETTE: Array[Color] = [
-	Color(0.93, 0.88, 0.74), Color(0.88, 0.78, 0.62), Color(0.86, 0.66, 0.55), Color(0.72, 0.78, 0.66),
-	Color(0.66, 0.72, 0.80), Color(0.78, 0.50, 0.42), Color(0.90, 0.84, 0.80), Color(0.80, 0.74, 0.60),
+	Color(0.97, 0.82, 0.48), Color(0.92, 0.60, 0.30), Color(0.90, 0.42, 0.34), Color(0.40, 0.70, 0.56),
+	Color(0.34, 0.58, 0.82), Color(0.68, 0.26, 0.34), Color(0.96, 0.90, 0.80), Color(0.62, 0.46, 0.74),
 ]
-const ROOFS: Array[Color] = [Color(0.36, 0.34, 0.38), Color(0.52, 0.30, 0.25), Color(0.42, 0.40, 0.36)]
+const ROOFS: Array[Color] = [Color(0.22, 0.18, 0.42), Color(0.56, 0.14, 0.18), Color(0.10, 0.34, 0.40)]
 const BIKE_LANE := Color(0.62, 0.42, 0.36)   # a bike lane painted on the carriageway
 const BIKE_TRACK := Color(0.70, 0.34, 0.30)  # and a track beside the kerb
-const GLASS := Color(0.24, 0.30, 0.38)
+const GLASS := Color(0.09, 0.14, 0.34)
 const LIT := Color(1.0, 0.82, 0.45)
-const ASPHALT := Color(0.30, 0.30, 0.34)
-const SIDEWALK := Color(0.66, 0.62, 0.55)
+const ASPHALT := Color(0.22, 0.20, 0.30)
+const SIDEWALK := Color(0.76, 0.66, 0.52)
 const KERB_STONE := Color(0.78, 0.76, 0.72)  # the kerb's edge, a lighter line along the drop
 const KERB_FACE := Color(0.56, 0.54, 0.50)
 const KERB_STONE_W := 0.24
-const WATER := Color(0.42, 0.60, 0.74)
-const WATER_Y := 0.009        # (just above the ground: under the streets and pavements)
 const QUAY := Color(0.62, 0.58, 0.52)  # the low stone wall along a bank, a bridge's parapet
 const QUAY_H := 0.85          # its height: a railing's
 const QUAY_W := 0.35
@@ -31,6 +29,9 @@ const GROUND := Color(0.45, 0.5, 0.38)
 const INSIDE := Color(0.90, 0.86, 0.76)   # the walls inside a building with a shop in it
 const FLOOR := Color(0.58, 0.52, 0.46)
 const CEILING := Color(0.86, 0.84, 0.78)
+const CORNICE := Color(0.97, 0.92, 0.82)
+const FOOT_SHADE := 0.28  # a wall is this much darker at the street than at its colour, and paler at the top (TOP_LIFT):
+const TOP_LIFT := 0.18    # painted into its corners, so it costs nothing
 
 
 ## A growable triangle soup with vertex colours.
@@ -61,6 +62,15 @@ class Buf:
 			n.append(nrm)
 			c.append(col)
 			i.append(base + k)
+
+	## A wall's quad, washed from `low` along its foot (a, b) to `high` along its top (d, e).
+	func washed(a: Vector3, b: Vector3, d: Vector3, e: Vector3, nrm: Vector3, low: Color, high: Color) -> void:
+		var from := c.size()
+		quad(a, b, d, e, nrm, low)
+		var foot := minf(a.y, b.y) + (0.0 if is_nan(level) else level)
+		var head := maxf(d.y, e.y) + (0.0 if is_nan(level) else level)
+		for k in range(from, c.size()):
+			c[k] = low.lerp(high, clampf((v[k].y - foot) / maxf(head - foot, 0.01), 0.0, 1.0))
 
 	## A quad given its four corners in order round the perimeter.
 	func quad(a: Vector3, b: Vector3, d: Vector3, e: Vector3, nrm: Vector3, col: Color) -> void:
@@ -123,6 +133,13 @@ static func bake(district: Dictionary, openings := {}, kerbs: Kerbs = null, land
 	var floors := Buf.new()  # (inside the buildings with a door: walked on)
 	var raised := Buf.new()
 	var bar := Buf.new()  # (collision only)
+	var water := Buf.new()
+	var wet := WaterBuilder.holes_of(district.get("water", {}))  # (the ground is cut away over the water)
+	var street := Buf.new()  # (shopfronts, awnings, crates and cafés: MapFrontages)
+	var fronts := MapFrontages.of(district, openings)
+	var shopped := {}  # building id -> {edge: true}: no plain windows at the foot of those walls
+	for f in fronts:
+		shopped.get_or_add(f.id, {})[f.edge] = true
 
 	var b: Array = district.bounds
 	var pad := 400.0
@@ -136,10 +153,13 @@ static func bake(district: Dictionary, openings := {}, kerbs: Kerbs = null, land
 	for k in squares.size():
 		var square: Rect2 = squares[k]
 		if drape.flat:
-			ground.quad(Vector3(square.position.x, 0, square.position.y), Vector3(square.end.x, 0, square.position.y),
-				Vector3(square.end.x, 0, square.end.y), Vector3(square.position.x, 0, square.end.y), up, GROUND)
+			if k == 0 and not wet.is_empty():
+				WaterBuilder.flat_ground(ground, square, wet, GROUND)
+			else:
+				ground.quad(Vector3(square.position.x, 0, square.position.y), Vector3(square.end.x, 0, square.position.y),
+					Vector3(square.end.x, 0, square.end.y), Vector3(square.position.x, 0, square.end.y), up, GROUND)
 		else:
-			(drape if k == 0 else beside).ground(ground, square, GROUND)
+			(drape if k == 0 else beside).ground(ground, square, GROUND, wet if k == 0 else [])
 	if not drape.flat:
 		ground_span = drape.land.span() - Vector2(datum, datum)
 
@@ -169,11 +189,13 @@ static func bake(district: Dictionary, openings := {}, kerbs: Kerbs = null, land
 				holes.append(piece.pts)
 			var stands := [walls, windows, lit, roofs, floors]
 			var skirt := _stand(drape, int(bd.id), piece.pts, stands)
-			_building(bd, walls, windows, lit, roofs, floors, opening, piece.pts, _mapped_style(bd, piece.pts, piece.style, opening), skirt)
+			_building(bd, walls, windows, lit, roofs, floors, opening, piece.pts, _mapped_style(bd, piece.pts, piece.style, opening), skirt, shopped.get(int(bd.id), {}))
 			for buf in stands:
 				buf.level = NAN
 	_kerbs(drape, raised, kerbs)
-	_water(drape, streets, walls, bar, district.get("water", {}))
+	FrontageBuilder.build(drape, street, lit, bar, fronts)
+	var avenue := FrontageBuilder.plant(drape, bar, MapAvenues.of(district, clip), kerbs)
+	WaterBuilder.build(drape, water, streets, walls, bar, district.get("water", {}), district.roads)
 	var solid_faces := walls.faces()  # walls and roofs: a bill that arcs over a building comes down on its roof, not through it
 	solid_faces.append_array(roofs.faces())
 	solid_faces.append_array(raised.faces())  # and the pavements: you step up onto them, a board stops at them
@@ -185,9 +207,9 @@ static func bake(district: Dictionary, openings := {}, kerbs: Kerbs = null, land
 		for k in squares.size():
 			walk.append_array((drape if k == 0 else beside).walk_faces(squares[k], holes))
 	var slabs: Array = grounds if not grounds.is_empty() else [Rect2(b[0] - pad, b[1] - pad, b[2] - b[0] + 2.0 * pad, b[3] - b[1] + 2.0 * pad)]
-	return {"layers": {"Ground": ground, "Streets": streets, "Floors": floors, "Pavements": raised, "Walls": walls, "Windows": windows, "Roofs": roofs},
+	return {"layers": {"Ground": ground, "Streets": streets, "Floors": floors, "Pavements": raised, "Walls": walls, "Windows": windows, "Roofs": roofs, "Water": water, "Frontages": street},
 		"lit": lit, "solid": solid_faces, "slabs": slabs, "hills": not drape.flat,
-		"walk_faces": walk, "ground_span": ground_span}
+		"walk_faces": walk, "ground_span": ground_span, "avenue": avenue}
 
 
 ## Stands a building on the land: its buffers (`bufs`) rise to its floor (Landform.pads: the pavement at its front), the whole of
@@ -218,9 +240,22 @@ static func assemble(baked: Dictionary, props := true) -> Node3D:
 		var mi := MeshInstance3D.new()
 		mi.name = key
 		mi.mesh = layers[key].to_mesh()
-		mi.material_override = mat
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if key in ["Ground", "Streets", "Floors", "Pavements", "Windows"] else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		mi.material_override = Watercolor.water() if key == "Water" else mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if key in ["Ground", "Streets", "Floors", "Pavements", "Windows", "Water"] else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		root.add_child(mi)
+	for colour in baked.get("avenue", {}):  # the street trees: one mesh to a colour, stood many times
+		var places: Array = baked.avenue[colour]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = FrontageBuilder.tree(colour).to_mesh()
+		mm.instance_count = places.size()
+		for k in places.size():
+			mm.set_instance_transform(k, places[k])
+		var trees := MultiMeshInstance3D.new()
+		trees.name = "Avenue%d" % colour
+		trees.multimesh = mm
+		trees.material_override = mat
+		root.add_child(trees)
 	var lit_mi := MeshInstance3D.new()
 	lit_mi.name = "LitWindows"
 	lit_mi.mesh = lit.to_mesh()
@@ -379,7 +414,7 @@ static func _part(bd: Dictionary, part: Dictionary, walls: Buf, windows: Buf, li
 		roofs.tri(Vector3(t[0].x, h, t[0].y), Vector3(t[1].x, h, t[1].y), Vector3(t[2].x, h, t[2].y), Vector3.UP, roof_col)
 
 
-static func _building(bd: Dictionary, walls: Buf, windows: Buf, lit: Buf, roofs: Buf, floors: Buf, opening: Dictionary, pts: PackedVector2Array, style: Dictionary, skirt := 0.0) -> void:
+static func _building(bd: Dictionary, walls: Buf, windows: Buf, lit: Buf, roofs: Buf, floors: Buf, opening: Dictionary, pts: PackedVector2Array, style: Dictionary, skirt := 0.0, shopped := {}) -> void:
 	var h: float = bd.h
 	var id: int = bd.id
 	var kind: String = bd.kind
@@ -417,13 +452,23 @@ static func _building(bd: Dictionary, walls: Buf, windows: Buf, lit: Buf, roofs:
 		if has_door:
 			_door_wall(walls, p0, dir, length, out, gh, opening, shopfront)
 		else:
-			walls.quad(p0, q0, q0 + up, p0 + up, out, shopfront)
+			walls.washed(p0, q0, q0 + up, p0 + up, out, shopfront.darkened(FOOT_SHADE), shopfront)
 			if not opening.is_empty():
 				walls.quad(p0, q0, q0 + up, p0 + up, -out, INSIDE)  # the same wall from inside: solid both ways
 		var top_p: float = top.call(p)
 		var top_q: float = top.call(q)
 		if maxf(top_p, top_q) > gh:
-			walls.quad(p0 + Vector3(0, gh, 0), q0 + Vector3(0, gh, 0), q0 + Vector3(0, maxf(top_q, gh), 0), p0 + Vector3(0, maxf(top_p, gh), 0), out, plaster)
+			walls.washed(p0 + Vector3(0, gh, 0), q0 + Vector3(0, gh, 0), q0 + Vector3(0, maxf(top_q, gh), 0), p0 + Vector3(0, maxf(top_p, gh), 0), out, plaster.darkened(FOOT_SHADE * 0.4), plaster.lightened(TOP_LIFT))
+		if style.is_empty() and kind != "roof" and not has_door and maxf(top_p, top_q) > gh:  # a band at its foot and a cornice at its head
+			var proud := out * 0.04
+			if not shopped.has(k):
+				walls.quad(p0 + proud, q0 + proud, q0 + proud + Vector3(0, 0.55, 0), p0 + proud + Vector3(0, 0.55, 0), out, plaster.darkened(0.5))
+			var lip := out * 0.22
+			for band: float in [gh + 0.05, h]:  # (over the ground floor, and under the roof)
+				var under := Vector3(0, band - 0.28, 0)
+				var over := Vector3(0, band, 0)
+				walls.quad(p0 + lip + under, q0 + lip + under, q0 + lip + over, p0 + lip + over, out, CORNICE)
+				walls.quad(p0 + under, q0 + under, q0 + lip + under, p0 + lip + under, Vector3.DOWN, CORNICE.darkened(0.3))
 		if style.get("timber", false) and not has_door:
 			_timber(walls, p, dir, length, out, gh, minf(top_p, top_q))
 		if kind == "roof" or length < 3.6 or has_door:
@@ -438,6 +483,8 @@ static func _building(bd: Dictionary, walls: Buf, windows: Buf, lit: Buf, roofs:
 				var y0 := 0.6 if f == 0 else f * FLOOR_H + 0.9
 				var y1 := 3.0 if f == 0 else y0 + 1.6
 				var hw := 1.0 if f == 0 else 0.62
+				if f == 0 and shopped.has(k):  # (a shopfront is there)
+					continue
 				if y1 > minf(top_p, top_q) - 0.3:
 					break
 				var warm := rng.randf() < 0.22
@@ -605,34 +652,6 @@ static func _square(drape: Drape, streets: Buf, poly: PackedVector2Array, surfac
 			for piece in Geometry2D.intersect_polygons(strip, poly):
 				drape.poly(streets, piece, SQUARE_Y + 0.001, joint, "surface")
 			u += JOINT_EVERY
-
-
-## The water (OsmWater): its surface, WATER_DROP under the land (Landform.water_at), and a low stone wall along every edge where
-## it meets land (a quay along the bank, a parapet along a bridge, the same rule), its foot down in the water, with an unseen
-## wall above it in `bar` so nobody goes over.
-const QUAY_FOOT := 0.8  # how far below the bank a quay's wall goes (into the water)
-
-
-static func _water(drape: Drape, surface: Buf, walls: Buf, bar: Buf, water: Dictionary) -> void:
-	var drop := 0.0 if drape.flat else -Landform.WATER_DROP
-	for poly in water.get("pieces", []):
-		drape.poly(surface, poly, WATER_Y + drop, WATER, "land")
-	var foot := 0.0 if drape.flat else -QUAY_FOOT
-	for e in water.get("edges", []):
-		var a: Vector2 = e.a
-		var b: Vector2 = e.b
-		var d := (b - a).normalized()
-		var n := Vector2(-d.y, d.x) * QUAY_W * 0.5
-		var a0 := a - d * QUAY_W * 0.5  # (a little past each end, so the corners close)
-		var b0 := b + d * QUAY_W * 0.5
-		var corners := [a0 + n, b0 + n, b0 - n, a0 - n]
-		for i in 4:
-			var p: Vector2 = corners[i]
-			var q: Vector2 = corners[(i + 1) % 4]
-			var out := Vector3((p + q).x * 0.5 - (a0 + b0).x * 0.5, 0.0, (p + q).y * 0.5 - (a0 + b0).y * 0.5).normalized()
-			drape.wall(walls, p, q, foot, QUAY_H, out, QUAY)
-		drape.quad(walls, corners[0], corners[1], corners[2], corners[3], QUAY_H, QUAY.lightened(0.08))
-		drape.wall(bar, a, b, QUAY_H, QUAY_BAR, Vector3(n.x, 0, n.y).normalized(), QUAY)
 
 
 ## The raised pavements (Kerbs): their tops, their sides down to the road, and a lighter kerb stone along each kerb line, all

@@ -34,7 +34,7 @@ func test_the_vendors_mend_their_own_stands_and_the_walk_is_warm() -> void:
 		w.tick(0.1)
 	for d in w.lodging.housed(sc.market_city):
 		var m := w.machine_of(d)
-		if m != null and m != sc.market_city and m.kind in ["scrap_camp", "electronics_bench"]:
+		if m != null and m != sc.market_city:
 			check(m.working, "the %s is mended" % m.kind)
 	var worst := 0.0
 	for p in sc.roads.route(sc.start, sc.market_city.pos):
@@ -186,3 +186,90 @@ func test_passing_out_anywhere_the_hero_comes_round_by_the_water() -> void:
 			w.tick(0.1)
 		check(w.player.care == "" and w.player.pos.distance_to(water.pos) < 16.0 and w.ledger.player_cash == cash, "and get up there, their money still on them")
 	check(Fixtures.accounted(w), "the money is all accounted for")
+
+
+# Fills the bag from the bin of `kind` beside `m` until it holds `n`, and delivers them.
+func _haul(w: World, m: Machine, kind: String, n: int) -> bool:
+	var bin: WasteBin = null
+	for b in w.bins:
+		if b.kind == kind and (bin == null or b.pos.distance_to(m.pos) < bin.pos.distance_to(m.pos)):
+			bin = b
+	if bin.pos.distance_to(m.pos) > 8.0:
+		return false
+	w.player.pos = bin.pos + Vector2(1.0, 0.0)
+	while w.player.carry.count(bin.item) < n and w.commerce.take_from(bin, bin.item).ok:
+		pass
+	w.player.pos = m.pos + m.front * 1.5
+	return w.commerce.deliver(m, bin.item).ok
+
+
+func test_the_whole_street_in_order_pays_its_own_way() -> void:
+	var pair := _chapter_one()
+	var sc: Scenario = pair[0]
+	var w: World = pair[1]
+	var stall := func(role: String) -> Machine: return w.machine_of(sc.cast.get(role))
+	for role in ["camp", "electronics", "wasteman"]:
+		var m: Machine = stall.call(role)
+		check(m != null and not w.nav.blocked(m.zone, m.pos + m.front * 1.5) and w.machines.filter(func(o): return o.kind == m.kind).size() == 1,
+			"the %s stands on open ground, the only one (%.0f m down)" % [m.kind, m.pos.distance_to(sc.start)])
+		check(w.fires.any(func(f): return f.pos.distance_to(m.pos) < 10.0), "with a fire by it")
+		var track := 1e9
+		for r in sc.district.get("routes", []):
+			var pts := MapSites.pts(r.pts)
+			for k in pts.size() - 1:
+				track = minf(track, Geometry2D.get_closest_point_to_segment(m.pos, pts[k], pts[k + 1]).distance_to(m.pos))
+		check(track > 10.0, "clear of the tram (%.0f m)" % track)
+	var words := ChapterGettingBy.words(w)
+	check(_haul(w, stall.call("lemonade"), "fountain", 10), "water")
+	check(_haul(w, stall.call("bakery"), "organics", 10), "leftovers")
+	for t in 200:
+		w.tick(0.1)
+	w.player.pos = stall.call("bakery").pos + stall.call("bakery").front * 1.5
+	check(w.commerce.buy(stall.call("bakery"), "bread").ok, "a loaf")
+	var depot: BottleDepot = w.bottle_depots.filter(func(d): return d.owner == sc.cast.get("street_depot").uid)[0]
+	var by_depot := w.bins.filter(func(b): return b.kind == "recycling" and b.pos.distance_to(depot.pos) < 8.0)  # (the street litters one of its own near)
+	by_depot.sort_custom(func(a, b): return a.output.count(Foraging.BOTTLE) > b.output.count(Foraging.BOTTLE))
+	var empties: WasteBin = by_depot[0]
+	w.player.pos = empties.pos + Vector2(1.0, 0.0)
+	while w.player.carry.count(Foraging.BOTTLE) < 25 and w.commerce.take_from(empties, Foraging.BOTTLE).ok:
+		pass
+	w.player.pos = depot.pos + depot.front * 2.0
+	check(w.foraging.hand_in(depot).ok and words.banked.call("25"), "the bottles")
+	check(_haul(w, stall.call("thrift"), "garbage", 10) and words.supplied.call("thrift_stall 10"), "scrap to the tailor")
+	check(not words.supplied.call("scrap_camp 10"), "which does not count for the mechanic")
+	check(w.commerce.buy(stall.call("thrift"), "old_coat").ok, "the coat")
+	check(_haul(w, stall.call("camp"), "garbage", 10) and words.supplied.call("scrap_camp 10"), "scrap to the mechanic")
+	var board: Dictionary = w.commerce.buy(stall.call("camp"), "old_skateboard")
+	check(board.ok and w.loadout.ride("board") == "old_skateboard", "the pay so far buys the board, ready to ride: %s" % board.text)
+	check(_haul(w, stall.call("electronics"), "garbage", 10) and words.supplied.call("electronics_bench 10"), "scrap to the repairer")
+	check(w.commerce.buy(stall.call("electronics"), "battery").ok, "and there is still the price of a battery")
+	check(_haul(w, stall.call("wasteman"), "organics", 9) and words.supplied.call("compost_toilet 9"), "leftovers to the wasteman")
+	check(Fixtures.accounted(w), "the money is all accounted for")
+
+
+func test_the_crash_follows_the_chapter_and_its_old_saves_stay_in_it() -> void:
+	check(StoryChapters.of({"chapter": 1}, {}) == StoryChapters.GETTING_BY, "a new story is built at its record's chapter")
+	check(StoryChapters.of({"chapter": 2}, {"kind": "story", "chapter": 1}) == StoryChapters.GETTING_BY, "a chapter 1 save loads as chapter 1 after the world has moved on")
+	check(StoryChapters.of({"chapter": 2}, {"kind": "story"}) == StoryChapters.SETTLING, "a save that says none, by the record")
+	check(StoryChapters.of({}, {}) == StoryChapters.SETTLING, "and with nothing to go by, the crash")
+	var lessons: Array = ChapterGettingBy.entry(func(_r): return null).objectives.map(func(o): return o.key)
+	check(lessons[lessons.size() - 2] == ChapterHandoff.LAST, "the lesson that turns it is the last before the closing note")
+
+
+func test_the_hero_goes_into_the_next_chapter_with_all_they_had() -> void:
+	var before := World.new()
+	before.add_player(Vector2.ZERO, 7.5, {"battery": 1, "bread": 3})
+	before.player.gear.add("old_coat", 1)
+	before.player.gear.add("old_skateboard", 1)
+	before.player.bars.thirst = 0.6
+	before.player.bars.warmth = 0.02
+	before.player.bought["old_coat"] = 1
+	var packed := StoryChapters.pack(before)
+	var after := World.new()
+	after.add_player(Vector2.ZERO, packed.cash, packed.bag)
+	StoryChapters.unpack(after, packed)
+	check(after.ledger.player_cash == 7.5 and Fixtures.accounted(after), "the money, and accounted for")
+	check(after.player.carry.counts == before.player.carry.counts, "the bag: no more, no less")
+	check(after.player.gear.counts == before.player.gear.counts, "the coat and the board")
+	check(after.player.bars.thirst == 0.6 and after.player.bars.warmth == StoryChapters.LEAST_LEFT, "as they were, but nobody about to drop")
+	check(after.player.bought == before.player.bought, "and what they have done")

@@ -20,6 +20,9 @@ static func bake(tiles: Array, datum := 0.0, joined: Kerbs = null, openings := {
 	Ground.datum = datum
 	Ground.kerbs = joined
 	var margins := grounds(tiles.map(func(t): return t.key))
+	var here := {}
+	for t in tiles:
+		here[TileKey.parse(t.key)] = true
 	var out: Array = []
 	out.resize(tiles.size())
 	# (Each on its own: they are baked on as many worker threads as there are, a world having many tiles. Nothing a builder
@@ -34,6 +37,9 @@ static func bake(tiles: Array, datum := 0.0, joined: Kerbs = null, openings := {
 			"city": CityBuilder.bake(district, openings, kerbs, own, datum, square, margins[i], land if tiles.size() > 1 else null),
 			"things": StreetThingsBuilder.bake(StreetThings.of(district, kerbs, key)),
 			"rails": RailBuilder.bake(district.get("rail", {}), own, datum, district.get("routes", []), square)}
+		var open: Array = [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)].filter(
+			func(step): return not here.has(TileKey.parse(key) + step))
+		WaterBuilder.ends(Drape.on(own, datum), out[i].city.layers.Walls, district.get("water", {}), square, open)
 	var group := WorkerThreadPool.add_group_task(one, tiles.size())
 	WorkerThreadPool.wait_for_group_task_completion(group)
 	return {"tiles": out, "land": land, "kerbs": joined}

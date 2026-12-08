@@ -150,6 +150,7 @@ func _draw_map() -> void:
 	var size := _root.size
 	_picture.draw(_root, size, _center, _scale)
 	_draw_street_names(size)
+	_draw_skips()
 	for m in landmarks:
 		_draw_landmark(m)
 	_draw_objective(size)
@@ -167,6 +168,17 @@ func _draw_street_names(size: Vector2) -> void:
 		if rect.has_point(at):
 			var w := _font.get_string_size(n.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 			_root.draw_string(_font, at - Vector2(w * 0.5, -4), n.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(INK, 0.75))
+
+
+# The alleys' skips: small squares, once zoomed in far enough to tell them apart.
+func _draw_skips() -> void:
+	if _scale < 0.6:
+		return
+	var view := Rect2(Vector2.ZERO, _root.size)
+	for b in world.bins:
+		if b.is_skip() and view.has_point(to_screen(b.pos)):
+			_root.draw_rect(Rect2(to_screen(b.pos) - Vector2(4, 4), Vector2(8, 8)), INK)
+			_root.draw_rect(Rect2(to_screen(b.pos) - Vector2(3, 3), Vector2(6, 6)), MARKS.bins)
 
 
 func _draw_landmark(m: Dictionary) -> void:

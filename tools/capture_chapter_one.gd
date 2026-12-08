@@ -1,4 +1,4 @@
-## Windowed screenshots of chapter 1's start: where the hero wakes, the water stall and tap in the first block, the baker in the next the bottle depot after, the bed by the water and the tailor.
+## Windowed screenshots of chapter 1's start: where the hero wakes, the water stall and tap in the first block, the baker in the next the bottle depot after, the bed by the water, the tailor and the last three.
 ##   godot --path . --script tools/capture_chapter_one.gd -- <output dir> --chapter=1
 extends CaptureTool
 
@@ -42,4 +42,9 @@ func _run() -> void:
 	tailor.input.add("scrap", 10)
 	_from_camera(Ground.at(tailor.pos + tailor.front * 7.0) + Vector3(0, 2.4, 0), Ground.at(tailor.pos) + Vector3(0, 1.2, 0))
 	await _shot("8_tailor", 60)
+	for role in ["camp", "electronics", "wasteman"]:
+		var m: Machine = w.machine_of(game.scenario.cast.get(role))
+		m.input.add(m.recipe.keys()[0], 10)
+		_from_camera(Ground.at(m.pos + m.front * 8.0 + Vector2(-m.front.y, m.front.x) * 2.0) + Vector3(0, 2.6, 0), Ground.at(m.pos) + Vector3(0, 1.2, 0))
+		await _shot("9_" + role, 60)
 	quit()

@@ -13,22 +13,22 @@ const CROWN := Color(0.31, 0.52, 0.31)
 
 
 ## The geometry of `dress`: {ground: CityBuilder.Buf, tree: CityBuilder.Buf, trees: [Transform3D]}. The green lies on the
-## land (`drape`: the shape of it; none: flat).
-static func bake(dress: Dictionary, tile_key := "", drape: Drape = null) -> Dictionary:
+## land (`drape`: the shape of it; none: flat), and not over `water` (a park's outline takes in its pond).
+static func bake(dress: Dictionary, tile_key := "", drape: Drape = null, water: Dictionary = {}) -> Dictionary:
 	var ground := CityBuilder.Buf.new()
+	var wet := WaterBuilder.holes_of(water)
 	for a in dress.get("areas", []):
 		var poly: PackedVector2Array = a.poly
 		var tris := Geometry2D.triangulate_polygon(poly)
 		var y: float = HEIGHT[a.kind]
 		var col: Color = COLORS[a.kind]
-		if drape != null and not drape.flat:
-			drape.poly(ground, poly, y, col, "ground")
-			continue
+		var lay := func(p: Vector2, q: Vector2, r: Vector2):
+			if drape != null and not drape.flat:
+				drape.tri(ground, p, q, r, y, col, "ground")
+			else:
+				ground.tri(Vector3(p.x, y, p.y), Vector3(q.x, y, q.y), Vector3(r.x, y, r.y), Vector3.UP, col)
 		for k in range(0, tris.size(), 3):
-			var p := poly[tris[k]]
-			var q := poly[tris[k + 1]]
-			var r := poly[tris[k + 2]]
-			ground.tri(Vector3(p.x, y, p.y), Vector3(q.x, y, q.y), Vector3(r.x, y, r.y), Vector3.UP, col)
+			WaterBuilder.holed(PackedVector2Array([poly[tris[k]], poly[tris[k + 1]], poly[tris[k + 2]]]), wet, lay)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(tile_key + "/trees")
 	var trees := {}  # crown -> [Transform3D]: each tree a crown of its own, the same for everyone in the tile

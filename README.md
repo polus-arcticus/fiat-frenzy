@@ -116,6 +116,10 @@ No level asks for a battery or a chip, so until flashlights the bench sells noth
 organics (leftovers) and fountains (water). At level 1 everything is made of these. A tile's **littered** bins give a little
 more, for towns and upgrades to grow into. More tent cities on one station bring no more supply.
 
+**Skips** stand in a tile's alleys (`MapAlleys`: service lanes walled in on both sides, tagged alleys, back-yard ways), 10 a
+tile at most, many tiles none. Scrap, bottles or leftovers, more than a bin holds and slow to fill, for the **hero and the haulers**
+(`WasteBin.is_skip`): a runner carries from one as from any littered bin in their rig's reach; other townspeople leave them. Small green squares on the map.
+
 **Areas and the wasteman** (`Areas`, `MachineDef.area`). A working business may do something to the ground round it: one list
 of sources, each a kind, a radius and an amount, and a place that asks. The **wasteman** (`compost_toilet`, only ever chosen
 for a tent) keeps a compost toilet that makes compost of leftovers and sells it at $2; what he does for the street is the
@@ -174,7 +178,18 @@ hero has left keeps earning for them: the hero's stakes in it go on paying (`tes
 
 **Transport** (`Transit`, `Taxis`): trams, trains and buses run the map's routes (`TileLines`); E rides a stop. The story adds
 a golf cart, and a free taxi between named stands. The bike ($3,000) and skateboard ($120) are gear, like coats, in four
-loadout slots; the board ollies, kickflips and grinds kerbs, strewing bills.
+loadout slots; the board ollies, kickflips and grinds kerbs, tram rails and café rails, strewing bills.
+
+**Shopfronts** (`MapFrontages`, drawn by `FrontageBuilder`): walls on busier streets may be shops under awnings, picked by
+the street's kind (the map names few real shops), with a café where the pavement has room and crates to climb. It is all to
+play on: ground to crate to tall crate to awning is a jump each, café tables are stood on and café rails ground. A wide
+pavement (as Kaiserstraße's, though the map calls it residential) gets shops too, and **terraces** out by the kerb under
+umbrellas (leapt onto from an awning), and rows of **trees** (`MapAvenues`), one colour to a street. Littered bins move
+clear of both (`MapFrontages.shift_clear`). Only the
+hero bumps into them: townspeople walk through.
+
+**The look** is watercolour pushed to high contrast: warm sun against violet-blue shade (`DayNight`), saturated single
+colours (`CityBuilder.PALETTE`), walls washed darker at the foot, and no boost at night, which stays black.
 
 **The phone** (`Phone`) is gear too, bought of an electronics bench at level 4 and held up in first person (C). Its charge
 (the yellow bar) lasts 1,800 s in the pocket and 300 s looked at, and a call takes 3%. E plugs it in at a yellow socket: one
@@ -224,11 +239,16 @@ menu) begins at **chapter 1, Getting by** (`ChapterGettingBy`): the hero wakes o
 a barrel fire at their feet and fires all the way down to the square, and is the only hauler (no cart runner; each vendor has
 the float to mend their own stand). They learn the economy with their hands, one shop at a time, water first: haul water to the
 seller in the first block and drink at the tap, carry leftovers to the baker one street down and buy a loaf with the 30% fee,
-hand bottles in at a depot a block further on ($1 each; the tent city keeps its own), haul scrap to the tailor a block after and buy a coat, then walk to the tent city. A first aid post just north of the water is kept for the hero (`Hospital.for_hero`): passing out anywhere, they come round there, not robbed. The street sellers have no needs (nobody to buy from until the hero
-hauls), and the tent city has no water seller, baker or thrift stall of its own. Chapter 2 (the crash, the
+hand bottles in at a depot a block further on ($1 each; the tent city keeps its own), haul scrap to the tailor and buy a coat,
+then on down the street scrap to the mechanic (and a board), scrap to the repairer (and a battery) and leftovers to the
+wasteman, then walk to the tent city. A first aid post just north of the water is kept for the hero (`Hospital.for_hero`):
+passing out anywhere, they come round there, not robbed. The street sellers have no needs (nobody to buy from until the hero
+hauls), and the tent city has none of those trades of its own: just its keeper, a depot and a medic. Chapter 2 (the crash, the
 gun, the tent city funded) is what the story used to begin with; a world with no chapter recorded still begins there, and
-`--chapter=N` jumps a developer there. Chapter 1's later lessons (a building each) and its hand-off to the crash are still to
-write. Bins and taps open like chests on the bag screen (click to move an item across; left click does what E and Q do, at what you are facing and close to, until you hold the
+`--chapter=N` jumps a developer there. **The hand-off** (`ChapterHandoff`): the last lesson done, rotors, dark, and the game is
+built again at chapter 2 with its own opening; the record moves on, the hero keeps all they had (`StoryChapters.pack`: money,
+bag, gear, needs), a save of chapter 1
+still loads as one (`StoryChapters.of`), and chapter 2 is checkpointed as it begins. Bins and taps open like chests on the bag screen (click to move an item across; left click does what E and Q do, at what you are facing and close to, until you hold the
 gun).
 
 Everything asked of the hero is a quest (`Quests`, written as `QuestShelf` says). A tile has its town's (`TownQuest`): meet
@@ -267,6 +287,9 @@ are latitude and longitude (`StoryPlaces`).
    (`Atom.LAYOUT`). Saved towns stay as they were. To come, not built: popup stalls in place of carts at the higher
    tiers.
 4. **Drawn** (`TileBake`): each tile from its own map alone, cut at its edges; `DressingController` adds trees afterwards.
+   Water lies 2.2 m under its banks (`WaterBuilder`), the ground cut away over it, quays down into it, rippling. A street the
+   map tags `bridge` stands over it on a deck and piers, the water running on beneath (`OsmWater`'s `channel`); one that
+   isn't tagged is land across it. Only a view: water is solid to walk as before.
 5. **Grown:** a tile added to a world is seeded after the save is laid over the rest (`TileLanding.settle`).
 
 The story's `Scenario` is a `TileLanding` over `data/story_tiles/`, changing what it needs (`StoryGround`).
@@ -297,7 +320,7 @@ vocations are asked in. The errands are in `npc/agents/errands/`; hauling, colle
 
 ## Tests and tools
 
-	tools/test.sh                          # sim, scene, intro and menu at once, about 35 s
+	tools/test.sh                          # sim, scene, intro and menu at once, about a minute
 	tools/test.sh sim --only=levels        # tests whose name contains it; or: scene, intro, menu
 	tools/test.sh slow                     # the long simulations (test_slow_*)
 	godot --headless --path . --script tests/run.gd -- [--update-manifest] [--slow]

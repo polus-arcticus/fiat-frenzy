@@ -34,6 +34,9 @@ static func talks_and_rides(game: Node, scenario: Scenario) -> void:
 			game.sage_controller.talk()
 		else:
 			game.quest_controller.talk(who))
+	if scenario.from_nothing():  # (chapter 1 ends in the crash)
+		game.handoff = ChapterHandoff.new().setup(game)
+		game.add_child(game.handoff)
 	game.intro = IntroController.new().setup(world, game.player, game.hud, scenario, game, game.add_drone_view)
 	game.add_child(game.intro)
 	game.intro.pickup_spawned.connect(_hand_over_the_gun.bind(game))

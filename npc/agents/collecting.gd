@@ -81,7 +81,7 @@ func job(d: Drone) -> Dictionary:
 	var claimed := _claimed(d)
 	var near_first: Array = []  # [straight distance, bin]
 	for bin in _w.zones.bins_in(d.zone):
-		if bin.item != ITEM or bin.output.count(ITEM) - int(claimed.get(bin, 0)) < MIN_PICK:
+		if bin.item != ITEM or (bin.is_skip() and d.runner == null) or bin.output.count(ITEM) - int(claimed.get(bin, 0)) < MIN_PICK:
 			continue
 		near_first.append([d.pos.distance_to(bin.pos), bin])
 	near_first.sort_custom(func(a, b): return a[0] < b[0])

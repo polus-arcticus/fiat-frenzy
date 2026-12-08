@@ -33,6 +33,7 @@ var wallet := 0.0
 var carry := Inventory.new()
 var hauled := {}   # item -> units this one has delivered to a stand by hand (the hero: Commerce.deliver); a runner's are its Runner's
 var bought := {}   # item -> units this one has bought at a stand (the hero: Commerce.buy)
+var supplied := {}  # a stand's kind -> units this one has delivered to it by hand (the hero)
 var gear := Inventory.new()  # what they have on and ride: the hero's loadout (see Loadout); nobody else's yet
 ## Seconds a full warmth bar lasts in the open without clothes, for this one: x by day, y at night. Zero: the street's usual
 ## (Needs.DAY_COOLING, NIGHT_COOLING). The hero's is much shorter (Cold).

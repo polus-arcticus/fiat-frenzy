@@ -4,6 +4,7 @@
 ##   recycling  recyclables   (bottles: worth a deposit at the bottle depot, the town's one source of new money)
 ##   organics   leftovers     (the food stalls' one input: bread and lemonade are made of it)
 ##   fountain   water         (the lemonade stand's: runners fill up; nobody drinks from it)
+##   skip_*     the big ones in the alleys (MapAlleys): more in them, slow to fill: only the hero and the haulers go through them
 ## Each gathers its item slowly (`rate` a minute, up to `cap`), costs nothing, and the cart runners salvage it and pool it into
 ## whatever wants it (Hauling). The recycling fills with what the people round it drink: its rate is a head's, times the zone's
 ## residents (`heads`). Every kind's numbers are in KINDS, the one place they are set: it is the table of the town's raw sources.
@@ -30,11 +31,19 @@ static var KINDS := {
 	# (the organics' and the fountain's rates: what an atom's food and drink stalls are fed by, with some to spare)
 	"organics": {"item": "leftovers", "rate": 7.4, "cap": 60, "start": 20, "label": "leftovers", "map": "organics", "station": true, "point": true, "share": 0.1},
 	"fountain": {"item": "water", "rate": 3.0, "cap": 30, "start": 10, "label": "water", "map": "fountain", "every": 130.0, "share": 0.25},
+	# (the alleys' skips: a hoard for whoever knows where they are, the hero and the haulers. On top of the bins above)
+	"skip_scrap": {"item": "scrap", "rate": 0.25, "cap": 40, "start": 30, "label": "scrap skip", "map": "", "skip": true},
+	"skip_bottles": {"item": "recyclables", "rate": 0.1, "cap": 20, "start": 12, "label": "bottle skip", "map": "", "skip": true},
+	"skip_food": {"item": "leftovers", "rate": 0.5, "cap": 30, "start": 20, "label": "food skip", "map": "", "skip": true},
 }
 const BLOCK := 80.0        # metres a side of a block of a tile: each has a litter point at least
 ## The most all of a tile's littered bins of a kind give together, in towns' worth (an ordinary town's own supply is one).
 const LITTER_MOST := 4.0
 const LITTER_CAP := 16     # and the least it holds: a cart's load
+
+
+## The kinds of skip, in the shares the alleys have them (scrap half of them).
+const SKIPS := ["skip_scrap", "skip_bottles", "skip_scrap", "skip_food"]
 
 
 ## What littered bins there are, of which kinds and how (MapLitter.of).
@@ -117,6 +126,11 @@ func _init(bin_kind := "garbage", at := Vector2.ZERO, start := -1) -> void:
 	output.caps[item] = k.cap
 	output.add(item, k.start if start < 0 else start)
 	refresh()
+
+
+## Is it a skip, which of the town's people only a hauler goes through?
+func is_skip() -> bool:
+	return KINDS[kind].get("skip", false)
 
 
 ## Does it fill with what the people round it throw away (its rate a resident's)?

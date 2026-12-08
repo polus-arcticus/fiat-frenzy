@@ -7,8 +7,11 @@
 ## So a bridge is just a street over water (and it gets parapets, below), and a street along the river stays a street even
 ## where the river's band, drawn from its centre line, would reach over it.
 ## - `pieces`: the water left, as polygons (it's solid);
-## - `edges`: where it meets land: a quay wall along the bank, a parapet along a bridge. Not along the edge of its square, where
+## - `edges`: where it meets land: a quay wall along the bank, a parapet along a bridge (`over`: water runs on beneath it, as
+##   is only for looking at: WaterBuilder). Not along the edge of its square, where
 ##   the water carries on.
+## And for the view alone: `channel`, the water as it really lies, running on under the bridges (only the streets that are not
+## bridges cut it), and `decks`, [{poly, road}]: the parts of the bridges that stand over it.
 class_name OsmWater
 extends RefCounted
 
@@ -52,10 +55,32 @@ static func of(overpass: Dictionary, frame: MapFrame, district: Dictionary) -> D
 			if not Geometry2D.is_polygon_clockwise(part):
 				water.append(part)
 	water = _union(water)
+	var channel: Array = water
+	var roads: Array = district.get("roads", [])
+	for cut in _streets({"roads": roads.filter(func(r): return not r.get("bridge", false))}):
+		channel = _clip(channel, cut)
+	channel = channel.filter(func(p): return Geo.area(p) >= MIN_AREA)
 	for cut in _streets(district):
 		water = _clip(water, cut)
 	water = water.filter(func(p): return Geo.area(p) >= MIN_AREA)
-	return {"pieces": water, "edges": _edges(water, rect)}
+	var edges := _edges(water, rect)
+	for e in edges:  # (a parapet: the water is on both sides of it, under the bridge it runs along)
+		var mid: Vector2 = (e.a + e.b) * 0.5
+		var n: Vector2 = (e.b - e.a).normalized().orthogonal() * 0.4
+		e["over"] = _in(channel, mid + n) and _in(channel, mid - n)
+	var decks: Array = []
+	for ri in roads.size():
+		if not roads[ri].get("bridge", false):
+			continue
+		for cut in _streets({"roads": [roads[ri]]}):
+			var box := Geo.bounds(cut)
+			for c in channel:
+				if not Geo.bounds(c).intersects(box):
+					continue
+				for part in Geometry2D.intersect_polygons(c, cut):
+					if not Geometry2D.is_polygon_clockwise(part) and Geo.area(part) >= MIN_AREA:
+						decks.append({"poly": part, "road": ri})
+	return {"pieces": water, "edges": edges, "channel": channel, "decks": decks}
 
 
 ## How wide a waterway is: its `width` tag, or its kind's.
@@ -72,6 +97,10 @@ static func wet(water: Dictionary, p: Vector2) -> bool:
 		if Geometry2D.is_point_in_polygon(p, poly):
 			return true
 	return false
+
+
+static func _in(polys: Array, p: Vector2) -> bool:
+	return polys.any(func(poly): return Geometry2D.is_point_in_polygon(p, poly))
 
 
 # A centre line as quads `w` wide, one a segment, overlapping at the joints (merged after, so the bends close).

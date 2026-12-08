@@ -17,8 +17,8 @@ uniform float depth_sensitivity = 9.0;
 uniform float normal_sensitivity = 1.4;
 uniform float line_fade_distance = 60.0;
 uniform float bleed = 0.0025;
-uniform float paper_strength : hint_range(0.0, 1.0) = 0.16;
-uniform float wash : hint_range(0.0, 1.0) = 0.05;
+uniform float paper_strength : hint_range(0.0, 1.0) = 0.13;
+uniform float wash : hint_range(0.0, 1.0) = 0.015;
 uniform float vignette : hint_range(0.0, 1.0) = 0.35;
 
 void vertex() {

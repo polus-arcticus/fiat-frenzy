@@ -39,6 +39,8 @@ func _bin_prompt() -> String:
 	var bin := world.foraging.bin_near() if _on_foot() else null
 	if bin == null:
 		return ""
+	if bin.is_skip():
+		return "search the %s" % WasteBin.label_of(bin.kind)
 	return "open the tap" if bin.kind == "fountain" else "search the %s bin" % WasteBin.label_of(bin.kind)
 
 

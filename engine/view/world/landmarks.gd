@@ -21,6 +21,7 @@ static var props: Array = []
 ## Hands in the styles and props to draw with (the composition root: the story's, LandmarkStyles).
 static func use(hand_made: Dictionary, placed: Array = []) -> void:
 	styles = hand_made
+	MapFrontages.spoken_for = hand_made
 	props = placed
 
 

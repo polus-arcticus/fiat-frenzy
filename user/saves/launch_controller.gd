@@ -9,6 +9,10 @@ const MAIN := "res://main.tscn"
 static var slot := ""
 ## A new game, with the opening crash (false: straight in, gun in hand: the --skip-intro way).
 static var skip_intro := false
+## A chapter has just handed on to the next in this run (ChapterHandoff): a developer's `--chapter=` was for the first one.
+static var handed_on := false
+## What the hero takes into the chapter being launched (StoryChapters.pack); {} for a fresh start.
+static var carried := {}
 
 
 ## The world to play (its record: WorldStore). {} for none: the story, saved in SaveStore.DIR.
@@ -24,6 +28,13 @@ static func take_world() -> Dictionary:
 	var w := world
 	world = {}
 	return w
+
+
+## Takes what the hero carries over (and forgets it).
+static func take_carried() -> Dictionary:
+	var c := carried
+	carried = {}
+	return c
 
 
 ## Takes the pending slot (and forgets it).

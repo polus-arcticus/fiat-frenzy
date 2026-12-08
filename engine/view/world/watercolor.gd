@@ -5,6 +5,9 @@ extends RefCounted
 
 const SURFACE_SHADER := preload("res://shaders/watercolor_surface.gdshader")
 const POST_SHADER := preload("res://shaders/watercolor_post.gdshader")
+const WATER_SHADER := preload("res://shaders/watercolor_water.gdshader")
+
+static var _water: ShaderMaterial
 
 static var _surface: ShaderMaterial
 static var _glow: ShaderMaterial
@@ -35,6 +38,15 @@ static func surface() -> ShaderMaterial:
 		_surface.shader = SURFACE_SHADER
 		_surface.set_shader_parameter("pigment_noise", noise("pigment", 256, 0.02))
 	return _surface
+
+
+## The river's: rippling (WaterBuilder).
+static func water() -> ShaderMaterial:
+	if _water == null:
+		_water = ShaderMaterial.new()
+		_water.shader = WATER_SHADER
+		_water.set_shader_parameter("pigment_noise", noise("pigment", 256, 0.02))
+	return _water
 
 
 ## Same look but self-lit, for lamps, embers, and anything that should read as glowing.

@@ -292,6 +292,10 @@ static func _road(tags: Dictionary, pts: PackedVector2Array, rect: Rect2) -> Dic
 	var bike := _bike_lanes(tags)
 	if bike != ["", ""]:
 		r["bike"] = bike
+	if str(tags.get("service", "")) == "alley":  # (MapAlleys: where the skips stand)
+		r["alley"] = true
+	if str(tags.get("tunnel", "")) == "building_passage":
+		r["passage"] = true
 	if str(tags.get("bridge", "no")) != "no":  # (over water, or a road, or the rails: OsmWater cuts every street out of water)
 		r["bridge"] = true
 	if tags.has("surface"):  # what it's paved with (CityBuilder's colour; cobbles are rough to skate: Kerbs.rough_at)

@@ -408,6 +408,17 @@ func add_bin(kind: String, at: Vector2, start := -1) -> WasteBin:
 	return b
 
 
+## An alley's skip. Named by the caller ("<tile>#skip0"), not minted: a tile's other things keep the names they had before
+## there were skips, so a save still finds them.
+func add_skip(kind: String, at: Vector2, uid: String) -> WasteBin:
+	var b := WasteBin.new(kind, at)
+	b.zone = build_zone
+	b.uid = uid
+	bins.append(b)
+	zones.invalidate()
+	return b
+
+
 ## The bins of every kind side by side: the atom's own, where the map has none near (Atom.LAYOUT "bins"), along `along` from
 ## `at` (WasteBin.station_kinds: garbage, recycling, organics). Returns them.
 func add_bin_station(at: Vector2, along := Vector2(1, 0), kinds: Array = []) -> Array[WasteBin]:

@@ -36,7 +36,20 @@ func test_the_hero_lands_where_they_chose() -> void:
 	check(other.start.distance_to(landing.start) > 50.0 and other.market != landing.market, "landing elsewhere on the tile: the camp is there instead")
 
 
-func test_it_keeps_itself_going() -> void:
+func test_it_gets_going() -> void:
+	var landing := Fixtures.tile_landing()
+	var w := Fixtures.grown_tile(landing)
+	w.begin_play()
+	Fixtures.fund(w, Fixtures.tile_key())
+	for i in int(Clock.DAY_SECONDS) * 4:
+		w.tick(1.0)
+	var down := w.events.filter(func(e): return "collapsed" in e).size()
+	check(down == 0 and Fixtures.sold(w, Fixtures.tile_key()) > 100, "funded once, it trades with nobody down: %d collapses, %d sold" % [down, Fixtures.sold(w, Fixtures.tile_key())])
+	check(is_equal_approx(w.total_money(), w.ledger.printed), "the money adds up")
+
+
+# (The long run, with the day its fund buys the sorting line: tools/test.sh slow.)
+func test_slow_it_keeps_itself_going() -> void:
 	var landing := Fixtures.tile_landing()
 	var w := Fixtures.grown_tile(landing)
 	w.begin_play()

@@ -328,6 +328,7 @@ func _litter(w: World, place: Dictionary, taken: Array) -> void:
 		if (f.post as Vector2).is_finite():
 			taken.append(f.post)
 	var found := MapLitter.of(place.district, place.key, WasteBin.litter_kinds(), taken)
+	MapFrontages.shift_clear(found, place.district, place.key, openings())  # (out of the cafés and off the trees)
 	var count := {}
 	for f in found:
 		count[f.kind] = int(count.get(f.kind, 0)) + 1
@@ -343,6 +344,28 @@ func _litter(w: World, place: Dictionary, taken: Array) -> void:
 		made[f.kind].append(b)
 	for kind in made:
 		WasteBin.litter(made[kind])
+	_skips(w, place, taken + found.map(func(f): return f.at))
+
+
+# The skips in a tile's alleys (MapAlleys), clear of `taken`, each of a kind that is its own place's. One nobody could walk to
+# from a street (a yard shut in by its buildings) is left out: a hauler sent there would never arrive.
+func _skips(w: World, place: Dictionary, taken: Array) -> void:
+	var spots := MapAlleys.of(place.district, place.key, taken)
+	var made: Array = []
+	for i in spots.size():
+		var kind: String = WasteBin.SKIPS[absi(hash(Vector2i(spots[i].at))) % WasteBin.SKIPS.size()]
+		var b := w.add_skip(kind, spots[i].at, "%s#skip%d" % [place.key, i])
+		b.front = spots[i].front
+		b.source = "litter"  # (not the town's own: Lodging, the atom's bins)
+		made.append(b)
+	var streets: Array = place.district.roads.filter(func(r): return r["class"] != "service")
+	if streets.is_empty():
+		return
+	for b: WasteBin in made:
+		var street: Vector2 = w.nav.nearest_open(place.key, Geo.nearest_on_roads(b.pos, streets).on)
+		if w.nav.path(place.key, street, b.pos + b.front * 1.2).is_empty():
+			w.bins.erase(b)
+			w.zones.invalidate()
 
 
 # The yaw that faces a tile's tent keeper from where the hero lands.

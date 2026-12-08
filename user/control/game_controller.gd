@@ -36,6 +36,7 @@ var interaction: InteractionController
 var story_verbs: StoryVerbs
 var screens: ScreenStack
 var intro: IntroController
+var handoff: ChapterHandoff  # chapter 1's end (only in it)
 var collapse: CollapseController
 var map_screen: MapScreen
 var gun_tree_screen: GunTreeScreen  # U: the money gun's upgrades
@@ -106,7 +107,7 @@ func _ready() -> void:
 		landing = _landing_of(WorldStore.spec(record) if not record.is_empty() else saved, saved)
 	scenario = landing as Scenario
 	for a in args:  # (for a developer: the story from one of its chapters on, whatever the world says)
-		if scenario != null and a.begins_with("--chapter="):
+		if scenario != null and a.begins_with("--chapter=") and not Launch.handed_on:
 			scenario.chapter = int(a.trim_prefix("--chapter="))
 	if scenario == null:
 		skip_intro = true  # (no opening crash off the story: the gun is in hand)
@@ -240,7 +241,7 @@ func _landing_of(spec: Dictionary, saved := {}) -> TileLanding:
 		record = {}  # (and not saved into that world)
 		save_dir = SaveStore.DIR
 	var story := Scenario.new(StoryGround.load_tiles())
-	story.chapter = int(spec.get("chapter", StoryChapters.SETTLING))  # (a world with none began at the crash, as they all did)
+	story.chapter = StoryChapters.of(spec, saved)
 	return story
 
 
@@ -269,7 +270,12 @@ func _build_player() -> void:
 	player.teleport(Ground.at(landing.start, 0.1), landing.start_yaw)
 	var from_nothing := scenario != null and scenario.from_nothing()  # (chapter 1: no money, a heel of bread, and no gun)
 	var hero := StoryChapters.hero(scenario.chapter) if scenario != null else {"cash": 25.0, "kit": Commerce.START_KIT}
-	world.add_player(landing.start, hero.cash, hero.kit)
+	var carried := Launch.take_carried()  # (from the chapter before: it is the same hero, with all they had)
+	if carried.is_empty():
+		world.add_player(landing.start, hero.cash, hero.kit)
+	else:
+		world.add_player(landing.start, carried.cash, carried.bag)
+		StoryChapters.unpack(world, carried)
 	gun = GunController.new()
 	player.camera.add_child(gun)
 	gun.position = Vector3(0.2, -0.22, -0.4)

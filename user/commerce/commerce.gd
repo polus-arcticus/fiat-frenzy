@@ -192,6 +192,7 @@ func deliver(m: Machine, item: String) -> Dictionary:
 	owner.wallet -= fee
 	_w.ledger.player_cash += fee
 	p.hauled[item] = int(p.hauled.get(item, 0)) + n
+	p.supplied[m.kind] = int(p.supplied.get(m.kind, 0)) + n
 	return _yes("You deliver %d %s to %s and are paid $%.2f." % [n, _name(item), owner.label, fee])
 
 

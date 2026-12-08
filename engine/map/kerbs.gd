@@ -20,7 +20,7 @@ const ROUGH := ["sett", "cobblestone", "unhewn_cobblestone", "gravel", "pebblest
 var pieces: Array[PackedVector2Array] = []
 var piece_roads: Array[int] = []  # with `pieces`: the street (an index into district.roads) each is the pavement of
 var edges: Array = []          # [{a: Vector2, b: Vector2, side: the unit vector toward the pavement, road, top, kind}]
-## Everything a board can grind: the kerb lines (`edges`, first) and the rails of the district's tracks (OsmRail), each rail of each
+## Everything a board can grind: the kerb lines (`edges`, first), the café rails (MapFrontages, kind "ledge") and the rails of the district's tracks (OsmRail), each rail of each
 ## track a line by its own. Same shape as an edge: `top` is how high its top is over the ground, `kind` "kerb" or "rail", and `side`
 ## the way off it to land loose things (a rail's: out from the track). The kerbs' own `edges` stay the kerbs: they are what is drawn
 ## as kerb stones and what street furniture stands by.
@@ -106,7 +106,7 @@ static func of(district: Dictionary, hollow := {}) -> Kerbs:
 		for line in lines:
 			if line.size() >= 2 and line[0].distance_to(line[line.size() - 1]) > 0.3:
 				k.edges.append({"a": line[0], "b": line[line.size() - 1], "side": band.side, "road": band.road, "top": HEIGHT, "kind": "kerb"})
-	k.grindable = k.edges + _rails(district.get("rail", {}))
+	k.grindable = k.edges + _rails(district.get("rail", {})) + MapFrontages.grinds(MapFrontages.of(district, hollow))
 	k._reindex()
 	return k
 

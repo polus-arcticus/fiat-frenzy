@@ -145,8 +145,8 @@ func drive(delta: float, grounded: bool) -> Dictionary:
 	elif out.get("ended", false):
 		hud.show_caption(world.skating.last_trick, 1.4)
 		if world.skating.grind_paid > 0.0:
-			var rail := world.skating.grind_kind == "rail"
-			hud.notify("Grind! %d m along the %s, $%d on the %s." % [roundi(world.skating.grind_metres), "rail" if rail else "kerb", int(world.skating.grind_paid), "ballast" if rail else "pavement"])
+			var on: String = {"rail": "rail", "ledge": "café rail"}.get(world.skating.grind_kind, "kerb")
+			hud.notify("Grind! %d m along the %s, $%d on the %s." % [roundi(world.skating.grind_metres), on, int(world.skating.grind_paid), "ballast" if on == "rail" else "pavement"])
 	if out.flip:
 		_board.kickflip()
 		hud.show_caption(world.skating.last_trick, 1.2)

@@ -29,7 +29,7 @@ func _bring_in() -> void:
 		return
 	var tile := key
 	var drape := Drape.on(Ground.landform, Ground.datum)  # (as the city was laid: set by then)
-	var baked: Dictionary = await OffThread.run(self, func(): return DressingBuilder.bake(green, tile, drape))
+	var baked: Dictionary = await OffThread.run(self, func(): return DressingBuilder.bake(green, tile, drape, district.get("water", {})))
 	if not is_inside_tree() or into == null or not is_instance_valid(into):
 		return
 	node = DressingBuilder.assemble(baked)

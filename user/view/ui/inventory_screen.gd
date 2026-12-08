@@ -308,6 +308,8 @@ func _refresh_container() -> void:
 		return
 	var bin := container
 	_title.text = "A %s bin" % WasteBin.label_of(bin.kind) if bin.kind != "fountain" else "A tap"
+	if bin.is_skip():
+		_title.text = "A %s" % WasteBin.label_of(bin.kind)
 	_status.text = "Free to anyone: what it holds fills again, as the town throws things out." if bin.kind != "fountain" \
 		else "Water for the stands. Click it to take a handful and carry it to the water seller, or drink from the tap here."
 	Ui.clear(_sale)

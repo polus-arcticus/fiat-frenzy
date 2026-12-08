@@ -31,9 +31,13 @@ const FIRST_BLOCK_FLOAT := 30.0  # what a chapter 1 seller has: enough to pay a 
 const SECOND_BLOCK_STALL := 55.0  # and to its baker: over Weserstraße (31 m down), in the next block
 const ORGANICS_WAITING := 20   # leftovers in the bin beside them: two lessons' worth
 const THIRD_BLOCK_DEPOT := 160.0  # and to the bottle depot: over Elbestraße (137 m down)
-const BOTTLES_WAITING := 20    # in the recycling bin beside it
+const BOTTLES_WAITING := 30    # in the recycling bin beside it: enough for a coat and, later, a board
 const FOURTH_BLOCK_STALL := 270.0  # and to the thrift stall: over Moselstraße (248 m down)
 const SCRAP_WAITING := 20      # in the garbage bin beside it
+# Past Moselstraße the walk to the square turns off; the last three stand straight on down Kaiserstraße, each with a fire.
+const CAMP_DOWN := 310.0
+const BENCH_DOWN := 345.0   # (short of the road and tram line that cross at 370-410)
+const TOILET_DOWN := 440.0  # (over them, on the square)
 const STREET_BED := Vector2(-9.0, -7.0)  # from the water stall to the bed kept for the hero: up Weserstraße, north (-y) of it
 const HAULER_UP :=90.0  # how far up Kaiserstraße from the bike shop, away from the square, chapter 1's hero wakes (the user's pick)
 const WRECK_ALONG := 34.0
@@ -259,7 +263,7 @@ func build() -> World:
 	for city in [ecb_market, farm_market, harbour_market]:
 		w.zones.asleep.append(city.zone)  # their people wait, fresh, until the hero gets there
 	if from_nothing():  # (the tent city's workers are all here, wrecked and broke as ever, but no cart runner: the hero is the hauler)
-		Atom.grow(w, market_city, -1, ["runner", "water_stand", "bakery", "thrift_stall"])
+		Atom.grow(w, market_city, -1, ["runner", "water_stand", "bakery", "thrift_stall", "scrap_camp", "electronics_bench"])
 		for d in w.lodging.housed(market_city):  # (each vendor has what mending their stand costs: they do it themselves, as they do)
 			var stand := w.machine_of(d)
 			if stand != null and stand != market_city and not stand.working:
@@ -272,6 +276,7 @@ func build() -> World:
 		_second_block(w, roads.route(start, market_city.pos))
 		_third_block(w, roads.route(start, market_city.pos))
 		_fourth_block(w, roads.route(start, market_city.pos))
+		_last_blocks(w, roads.route(start, market_city.pos))
 	w.build_zone = zone_at(start)
 	# (Nobody of the story's own is housed in the tent city: the shop owners live in their shops, Mr. Nobody in his house, the
 	# bank's people at the bank, and the bankers come later, by helicopter. Its tents are the town's workers'.)
@@ -297,19 +302,28 @@ func _first_block(w: World, way: PackedVector2Array) -> void:
 	w.hospitals.back().for_hero = true
 
 
-# Chapter 1's next block, over the first cross street: the baker, floated as the water seller is, with an empty oven, and an
-# organics bin beside the stall. The lesson is to carry leftovers across, and to buy a loaf of what they make. (The ring has no
-# baker in this chapter: this one is the cast's "bakery".)
-func _second_block(w: World, way: PackedVector2Array) -> void:
-	var down: Vector2 = _down_street(way)
-	var at := start + down * SECOND_BLOCK_STALL - (bike_shop.out as Vector2) * 3.0
+# One of chapter 1's stalls down the street: `along` metres from where the hero wakes, its owner floated as the water seller is and
+# staying at the counter, nothing to work with but a bin of `bin` beside it, and `shelf` of its goods already made (for what is
+# slow to make). The cast's `role`. A stall of this chapter is the only one of its kind: the ring has none.
+func _street_stall(w: World, way: PackedVector2Array, along: float, kind: String, role: String, bin: String, waiting: int, shelf := 0) -> Vector2:
+	var down := _down_street(way)
+	var at := start + down * along - (bike_shop.out as Vector2) * 3.0
 	w.build_zone = zone_at(at)
-	var baker := w.add_stall("bakery", at, bike_shop.out, FIRST_BLOCK_FLOAT, true, false)
-	baker.make_needless()  # (as the water seller)
-	_own["bakery"] = baker
-	var cold := w.machine_of(baker)
-	cold.input.take("leftovers", cold.input.count("leftovers"))
-	w.add_bin("organics", at + down * 4.5, ORGANICS_WAITING)
+	var owner := w.add_stall(kind, at, bike_shop.out, FIRST_BLOCK_FLOAT, true, false)
+	owner.make_needless()
+	_own[role] = owner
+	var m := w.machine_of(owner)
+	for raw in m.recipe:
+		m.input.take(raw, m.input.count(raw))
+	m.output.take(m.item, m.stock())
+	m.output.add(m.item, shelf)
+	w.add_bin(bin, at + down * 4.5, waiting)
+	return at
+
+
+# The baker, over the first cross street: leftovers go in, and the first loaf is bought.
+func _second_block(w: World, way: PackedVector2Array) -> void:
+	_street_stall(w, way, SECOND_BLOCK_STALL, "bakery", "bakery", "organics", ORGANICS_WAITING)
 
 
 # And the block after: a bottle depot with a recycling bin beside it, where the hero earns their first real money. (The tent
@@ -324,20 +338,19 @@ func _third_block(w: World, way: PackedVector2Array) -> void:
 	w.add_bin("recycling", at + down * 4.5, BOTTLES_WAITING)
 
 
-# And after that the tailor, with nothing to sew but one coat already on the shelf (a coat is two minutes' work, and the lesson
-# is to wear one), and a garbage bin of scrap beside the stall. (The ring has no thrift stall in this chapter.)
+# And after that the tailor, with one coat already on the shelf (a coat is two minutes' work, and the lesson is to wear one).
 func _fourth_block(w: World, way: PackedVector2Array) -> void:
+	_street_stall(w, way, FOURTH_BLOCK_STALL, "thrift_stall", "thrift", "garbage", SCRAP_WAITING, 1)
+
+
+# The scrap mechanic, the electronics repairer and the wasteman, on down Kaiserstraße to the station: a board and a battery
+# ready on their shelves, and a fire by each, off the lit walk as they are.
+func _last_blocks(w: World, way: PackedVector2Array) -> void:
 	var down := _down_street(way)
-	var at := start + down * FOURTH_BLOCK_STALL - (bike_shop.out as Vector2) * 3.0
-	w.build_zone = zone_at(at)
-	var tailor := w.add_stall("thrift_stall", at, bike_shop.out, FIRST_BLOCK_FLOAT, true, false)
-	tailor.make_needless()
-	_own["thrift"] = tailor
-	var stall := w.machine_of(tailor)
-	stall.input.take("scrap", stall.input.count("scrap"))
-	stall.output.take("old_coat", stall.stock())
-	stall.output.add("old_coat", 1)
-	w.add_bin("garbage", at + down * 4.5, SCRAP_WAITING)
+	for stall in [[CAMP_DOWN, "scrap_camp", "camp", "garbage", SCRAP_WAITING, 1], [BENCH_DOWN, "electronics_bench", "electronics", "garbage", SCRAP_WAITING, 1],
+			[TOILET_DOWN, "compost_toilet", "wasteman", "organics", ORGANICS_WAITING, 0]]:
+		var at := _street_stall(w, way, stall[0], stall[1], stall[2], stall[3], stall[4], stall[5])
+		facing[w.add_fire(at - down * 5.5 + (bike_shop.out as Vector2) * 1.5)] = start_yaw
 
 
 # The street from where chapter 1's hero wakes, the way `way` (the walk to the square) sets off.

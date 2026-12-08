@@ -25,6 +25,7 @@ const ESSENTIALS := ["hauling", "drink", "food"]
 ## The checkpoints the game writes by itself the first time the story reaches them (a quest's `chapters` says when), in the order
 ## of the story, by save slot. Each can be loaded again from the pause menu and the title's Load Game, to try a part again.
 const CHAPTERS := {
+	"chapter-settling": "Chapter 2: Settling the station district",
 	"chapter-letter": "Chapter 3: A letter for the bank",
 	"chapter-bank": "Chapter 4: The bank's gate",
 }
@@ -196,4 +197,5 @@ static func tutorial(who: Callable, with_pickup: bool) -> Dictionary:
 	])
 	objectives.append({"key": "loop", "after": objectives.map(func(o): return o.key), "title": "Explore", "closing": true,
 		"text": "That's the loop. Every building in this district is waiting for someone: explore, and spray responsibly."})
-	return {"title": "Settling the station district", "guide": true, "town": who, "essentials": ESSENTIALS, "objectives": objectives}
+	return {"chapters": {"chapter-settling": ["!done walk"]},  # (as it begins)
+		"title": "Settling the station district", "guide": true, "town": who, "essentials": ESSENTIALS, "objectives": objectives}

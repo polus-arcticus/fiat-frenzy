@@ -74,7 +74,7 @@ var grinding := false
 var grinds := 0
 var grind_metres := 0.0      # how far the grind under way has gone
 var grind_paid := 0.0        # and what it has dropped
-var grind_kind := ""         # what the grind under way (or the last) is on: "kerb" or "rail"
+var grind_kind := ""         # what the grind under way (or the last) is on: "kerb", "rail" or "ledge" (a café's rail)
 
 var _w: World
 var _edge := -1              # the line being ground (an index into kerbs.grindable)
@@ -88,6 +88,11 @@ var _pushing := false        # W was down last step (the foot goes down once as 
 
 func _init(world: World) -> void:
 	_w = world
+
+
+## What the grind under way (or the last) is called.
+func trick_name() -> String:
+	return {"rail": "Rail grind", "ledge": "Ledge grind"}.get(grind_kind, "Grind")
 
 
 ## Why the hero can't get on a board right now, or "".
@@ -255,6 +260,9 @@ func _catch(at: Vector2, height: float, heading: Vector2) -> bool:
 		var along: Vector2 = (e.b - e.a).normalized()
 		if absf(along.dot(heading)) < GRIND_ALIGN:
 			continue
+		var onward := along * (1.0 if along.dot(heading) >= 0.0 else -1.0)
+		if ((e.b if along.dot(heading) >= 0.0 else e.a) - at).dot(onward) < 0.1:
+			continue  # (at or past the end it would leave by: there is nothing of it left to slide)
 		var d := Geometry2D.get_closest_point_to_segment(at, e.a, e.b).distance_to(at)
 		if d < best_d:
 			best_d = d
@@ -273,7 +281,7 @@ func _catch(at: Vector2, height: float, heading: Vector2) -> bool:
 	grind_paid = 0.0
 	_since_bill = 0.0
 	grind_kind = str(e.kind)
-	last_trick = "Rail grind" if grind_kind == "rail" else "Grind"
+	last_trick = trick_name()
 	return true
 
 
@@ -348,7 +356,7 @@ func _linked(end: Vector2, heading: Vector2) -> int:
 func _off(out: Dictionary, jump: float) -> Dictionary:
 	grinding = false
 	in_air = true
-	last_trick = "%s  %d m  +$%d" % ["Rail grind" if grind_kind == "rail" else "Grind", roundi(grind_metres), int(grind_paid)]
+	last_trick = "%s  %d m  +$%d" % [trick_name(), roundi(grind_metres), int(grind_paid)]
 	out.grind = false
 	out.jump = jump
 	out.ended = true

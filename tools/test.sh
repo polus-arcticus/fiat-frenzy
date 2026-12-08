@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs every test suite at once, each in its own process (the sim suite split into SHARDS processes), and prints one summary
 # line per process. The scene and intro suites run with --fixed-fps 60: each frame is 1/60 s of game time however fast the
-# machine draws it, so they never wait on the clock. About half a minute in all (the scene suite is the longest).
+# machine draws it, so they never wait on the clock. About a minute in all on a 20-thread machine.
 #   tools/test.sh            all of them
 #   tools/test.sh sim        just the model tests   (extra arguments go to tests/run.gd, e.g. --only=rescue; with them, one
 #                            process)
@@ -10,7 +10,7 @@
 set -u
 cd "$(dirname "$0")/.."
 GODOT="${GODOT:-$HOME/app-port/Godot_v4.7.2-stable_linux.x86_64}"
-SHARDS="${SHARDS:-4}"
+SHARDS="${SHARDS:-$(( $(nproc) > 6 ? $(nproc) - 4 : 4 ))}"
 suite="${1:-all}"
 [ $# -gt 0 ] && shift
 out="$(mktemp -d)"
