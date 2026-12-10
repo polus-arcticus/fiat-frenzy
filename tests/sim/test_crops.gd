@@ -53,6 +53,20 @@ func test_the_stages_pass_in_order_and_in_proportion() -> void:
 		check(m.crop.harvests == 1 and m.crop.stage == 0, "%s: then it is sown again" % item)
 
 
+func test_a_long_step_grows_a_crop_as_many_short_ones_do() -> void:
+	for item in ["grain", "wood", "coffee_beans"]:
+		var a := _farm(item)[2] as Machine
+		var b := _farm(item)[2] as Machine
+		var year := Crops.seconds(item) * 2.5  # (the farmer's work is done as it comes in both)
+		for i in int(year / 10.0):
+			a.crop.do_work(a, 1000.0)
+			a.step(10.0)
+		var left := year - int(year / 10.0) * 10.0
+		b.crop.work = 1e9  # (every stage's work is done in advance: only time passes)
+		b.step(year - left)
+		check(a.crop.harvests >= 1 and absi(a.crop.harvests - b.crop.harvests) <= 1, "%s: one long step brings in the harvests the short ones did (%d, %d)" % [item, a.crop.harvests, b.crop.harvests])
+
+
 func test_a_stage_with_work_waits_for_it() -> void:
 	var s := _farm()
 	var m: Machine = s[2]
@@ -214,4 +228,4 @@ func test_the_crop_is_saved_with_its_farm() -> void:
 	Snapshot.new(again).apply(data)
 	var farm: Machine = again.machines.filter(func(x): return x.uid == m.uid)[0]
 	var after := [farm.crop.stage, farm.crop.time, farm.crop.work, farm.crop.harvests, farm.stock()]
-	check(after == before and before[0] > 0, "with the crop where it was (%s)" % [after])
+	check(after == before and before[0] > 0, "with the crop where it was (%s, was %s)" % [after, before])

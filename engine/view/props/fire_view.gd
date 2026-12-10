@@ -24,4 +24,4 @@ func setup(f: BarrelFire) -> FireView:
 
 
 func _process(_delta: float) -> void:
-	_light.light_energy = 2.2 + sin(Time.get_ticks_msec() * 0.013) * 0.5 + sin(Time.get_ticks_msec() * 0.031) * 0.25
+	_light.light_energy = 2.2 + sin(Time.get_ticks_msec() * 0.004) * 0.14 + sin(Time.get_ticks_msec() * 0.0097) * 0.08  # (a gentle breathing: a hard flicker hurts the eyes)

@@ -39,7 +39,6 @@ func setup(w: World, p: PlayerController, g: GunController, s: ScreenStack, root
 	_cam.fov = 70.0
 	_cam.near = 0.1
 	_cam.far = 900.0
-	_cam.add_child(Watercolor.make_post_quad())
 	add_child(_cam)
 	return self
 

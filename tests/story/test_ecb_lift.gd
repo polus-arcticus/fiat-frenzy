@@ -52,6 +52,22 @@ func test_the_receptionist_sends_the_hero_up_after_the_letter() -> void:
 	check(w.player.zone == sc.lift.up.zone, "and the lift brings them down again to the plaza")
 
 
+func test_the_tick_alone_takes_the_hero_through_a_doorway_and_notes_where_they_have_been() -> void:
+	var s := _world()
+	var w: World = s[1]
+	w.player.pos = w.cast.lift.pos  # (no body, no controller: only the model's own tick)
+	w.tick(1.0)
+	check(w.player.zone == Scenario.LIFT_ZONE and w.hero.came_out_of == w.cast.lift.twin and w.is_active(Scenario.LIFT_ZONE), "standing in the doorway, the tick carries them through and wakes the room")
+	check(w.hero.take_crossing() == w.cast.lift.twin and w.hero.take_crossing() == null, "which is told to the controller once")
+	var bill := Bill.new(10.0)
+	bill.pos = w.player.pos + Vector2(0.5, 0.0)
+	bill.loose = true
+	w.bills.append(bill)
+	var before := w.ledger.player_cash
+	w.tick(1.0)
+	check(w.ledger.player_cash == before + 10.0 and is_equal_approx(w.hero.take_picked_up(), 10.0), "and loose money by their feet is theirs, with no controller to pick it up")
+
+
 func test_nobody_asks_for_the_gun_upstairs() -> void:
 	var lines: Array = QuestBook.BOOK[QuestBook.UPGRADE].technician + QuestBook.BOOK[QuestBook.LETTER].delivery
 	var said := " ".join(lines).to_lower()

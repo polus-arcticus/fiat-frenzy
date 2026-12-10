@@ -14,6 +14,9 @@ var queue: Array[String] = []  # who has been chosen for a tent and not come yet
 ## Where each worker sets up, by role: {role: {at, front}} (an atom lays them out on its street: Atom.seed). A role with no place
 ## here, or a second of one, goes wherever there is clear ground along the city's street, a step further out at a time (STEP).
 var slots := {}
+## Spots the hero picked by hand for workers still on the way, first come first: {role: [{at, front, tent?, pile?}]}
+## (Lodging.claim). Nothing else is built on them; whoever comes takes theirs.
+var chosen := {}
 const STEP := 4.0
 var wing := 1.0      # the side the row goes on, along its machine's own x (+1 or -1: down the street, away from the market)
 ## In a ring (Atom.ring_site) there is no row: the machine's own tent is its keeper's, and everyone else pitches their own

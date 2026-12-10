@@ -30,7 +30,7 @@ func _init(world: World) -> void:
 	fieldwork = Fieldwork.new(world)
 	# (a runner's part before their next load: whether anyone sells it is for the planner to find out. Loose money last:
 	# it is only worth a detour when there is nothing better to do)
-	vocations = [RepairErrand.new(world), RigErrand.new(world), hauling, collecting, fieldwork, CashErrand.new(world)]
+	vocations = [RepairErrand.new(world), RigErrand.new(world), hauling, RelayErrand.new(world), collecting, fieldwork, CashErrand.new(world)]
 	var survival: Array = [WarmthErrand.new(world)]
 	for cls in Drone.eaten_classes():
 		survival.append(BuyErrand.new(world, cls))
@@ -128,7 +128,7 @@ func stand_point(d: Drone, job: Dictionary) -> Vector2:
 	var target = job.target
 	var rank := 0
 	for o in _w.zones.drones_in(d.zone):
-		if o != d and not o.job.is_empty() and is_same(o.job.target, target):  # (a target may be a tile's name: see Borders)
+		if o != d and not o.job.is_empty() and is_same(o.job.target, target):
 			rank += 1
 	return errand(job["for"]).stand(d, job, rank)
 

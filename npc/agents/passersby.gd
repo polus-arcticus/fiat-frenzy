@@ -40,9 +40,14 @@ const LOOKS := ["commuter", "walker", "tourist"]
 ## Where they come and go: [{zone, at: Vector2, kind: "station" | "stop" | "street"}]. A way runs between two kinds (or
 ## between two streets far apart). From the map, not saved.
 var gates: Array = []
-## How busy each zone's streets are, against an ordinary one's 1 (MapBusy; missing: 1): how many set out, and how many are
+## How busy each zone's streets are, against an ordinary one's 1 (MapTraffic; missing: 1): how many set out, and how many are
 ## about at once. From the map, not saved.
 var busy := {}
+## The walks people take on each tile, from the estimate of its density (MapTraffic): zone -> [{from, to, weight}], and its
+## streets' heat (for the map). A zone with walks sends its crowd along them, either way, the heavy ones most; without, they go
+## between its gates. From the map, not saved.
+var walks := {}
+var streets := {}
 ## Only where the hero is: the crowd is something to see and sell to, so a world of many tiles keeps it round them (the
 ## tiles beyond are the sim's to reckon, with nobody walking through).
 var near_hero := false
@@ -151,6 +156,10 @@ func step_summary(zone: String, dt: float) -> void:
 	_owed[zone] = float(_owed.get(zone, 0.0)) + per_second * dt
 	while float(_owed[zone]) >= 1.0:
 		_owed[zone] = float(_owed[zone]) - 1.0
+		var walk := walk_in(zone)
+		if not walk.is_empty():
+			_pass_through(zone, walk[0], walk[1])
+			continue
 		var from: Dictionary = open[_w.rng.randi_range(0, open.size() - 1)]
 		var ends := open.filter(func(g): return g.kind != from.kind or (g.kind == "street" and (g.at as Vector2).distance_to(from.at) >= FAR_APART))
 		if ends.is_empty():
@@ -165,6 +174,8 @@ func _pass_through(zone: String, from: Vector2, to: Vector2) -> void:
 	d.kind = "passerby"
 	d.zone = zone
 	d.home = to
+	d.route = _w.walking.way(from, to)  # (what they pass is what is along the streets they take)
+	d.route_goal = to
 	_roll(d, _w.rng)
 	_w.ledger.brought += d.wallet
 	_please(d, _w.areas.along(zone, from, to, "pretty"))
@@ -188,6 +199,34 @@ func _pass_through(zone: String, from: Vector2, to: Vector2) -> void:
 	_w.ledger.taken += d.wallet
 
 
+## One of `zone`'s walks, [from, to], picked by weight and taken either way: [] where the zone has none.
+func walk_in(zone: String) -> Array:
+	var list: Array = walks.get(zone, [])
+	var all := 0.0
+	for w in list:
+		all += w.weight
+	if all <= 0.0:
+		return []
+	var roll := _w.rng.randf() * all
+	for w in list:
+		roll -= w.weight
+		if roll <= 0.0:
+			return [w.from, w.to] if _w.rng.randf() < 0.5 else [w.to, w.from]
+	return [list[-1].from, list[-1].to]
+
+
+## How far `p` is off the way `d` is going: their route along the streets if they have one, else the straight line.
+func _off_way(d: Drone, p: Vector2) -> float:
+	if d.route.is_empty() or d.route_goal != d.home:
+		return Geometry2D.get_closest_point_to_segment(p, d.pos, d.home).distance_to(p)
+	var from := d.pos
+	var best := INF
+	for point in d.route:
+		best = minf(best, Geometry2D.get_closest_point_to_segment(p, from, point).distance_to(p))
+		from = point
+	return best
+
+
 ## How many are about at once, at most, where it is `factor` as busy as an ordinary street.
 static func most(factor: float) -> int:
 	return clampi(roundi(MOST * factor), 4, 60)
@@ -197,6 +236,11 @@ static func most(factor: float) -> int:
 func _set_out(open: Array) -> int:
 	var dice := _w.rng
 	var from: Dictionary = open[dice.randi_range(0, open.size() - 1)]
+	var walk := walk_in(from.zone)
+	if not walk.is_empty():
+		var aside := Vector2(dice.randf_range(-1.2, 1.2), dice.randf_range(-1.2, 1.2))
+		arrive(from.zone, (walk[0] as Vector2) + aside, (walk[1] as Vector2) + aside)
+		return 1
 	var ends := open.filter(func(g): return g.zone == from.zone and (g.kind != from.kind \
 		or (g.kind == "street" and (g.at as Vector2).distance_to(from.at) >= FAR_APART)))
 	if ends.is_empty():
@@ -251,7 +295,7 @@ func _errand(d: Drone) -> Dictionary:
 		var best := {}
 		var best_value := INF
 		for m in _w.zones.machines_in(d.zone):
-			var off := Geometry2D.get_closest_point_to_segment(m.pos, d.pos, d.home).distance_to(m.pos)
+			var off := _off_way(d, m.pos)
 			if off > DETOUR or m.uid in _passed.get(d.uid, []) or _w.logistics.queues.length(m) >= LONGEST_LINE:
 				continue
 			for item in _w.logistics.supply.answering(m, cls):

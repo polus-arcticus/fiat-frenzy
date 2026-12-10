@@ -38,6 +38,15 @@ func _run() -> void:
 	await _shot("2_new_world_two_tiles")
 	picker._on_go()
 	var t0 := Time.get_ticks_msec()
+	var asked := 0
+	while asked < keys.size() and Time.get_ticks_msec() - t0 < 120000:  # (each new tile asks where its market goes)
+		await process_frame
+		for site in root.get_children().filter(func(c): return c is SiteScreen and not c.is_queued_for_deletion()):
+			await _frames(5)
+			if asked == 0:
+				await _shot("2b_found_your_market")
+			asked += 1
+			site.confirm()
 	await _until_built()
 	print("built after %d ms" % (Time.get_ticks_msec() - t0))
 	await _real(6.0)

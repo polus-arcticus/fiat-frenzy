@@ -7,10 +7,12 @@ extends RefCounted
 const PAPER := Color(0.93, 0.9, 0.8)
 const BUILDING := Color(0.74, 0.69, 0.6)
 const WATER := Color(0.62, 0.76, 0.84)
-const FARMS := {"grain": Color(0.90, 0.80, 0.50), "cotton": Color(0.77, 0.69, 0.60), "fruit": Color(0.80, 0.55, 0.52), "allotment": Color(0.70, 0.78, 0.55),
+const FARMS := {"grain": Color(0.90, 0.80, 0.50), "cotton": Color(0.77, 0.69, 0.60), "coffee_beans": Color(0.62, 0.5, 0.42), "quarry": Color(0.74, 0.7, 0.62), "mine": Color(0.62, 0.58, 0.54), "fruit": Color(0.80, 0.55, 0.52), "allotment": Color(0.70, 0.78, 0.55),
 	"glasshouse": Color(0.78, 0.86, 0.88)}
 const ROAD_COLORS := {"primary": Color(0.96, 0.78, 0.45), "secondary": Color(0.97, 0.86, 0.58), "tertiary": Color(0.98, 0.92, 0.72), "pedestrian": Color(0.84, 0.88, 0.76)}
 const ROAD_DEFAULT := Color(0.98, 0.96, 0.9)
+const TRAFFIC := Color(0.92, 0.22, 0.45)  # the foot traffic's wash: a raspberry, unlike any street or ground on the map
+const TRAFFIC_FROM := 0.07  # (about half of a city's stretches are under this, and left bare)
 
 ## [{text, pos, major}]: one label a street, on its longest way.
 var names: Array = []
@@ -82,6 +84,20 @@ func draw(on: Control, size: Vector2, centre: Vector2, scale: float) -> void:
 	for m in _meshes:
 		on.draw_mesh(m, null)
 	on.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## Where people walk (MapTraffic's streets, as the passersby do), over the picture: a warm wash along each street, wider and
+## stronger the more pass; the quietest are left bare. `to_screen`: a place in the world -> a point on `on`, `scale` pixels a metre.
+static func draw_traffic(on: Control, streets: Array, to_screen: Callable, scale: float, view: Rect2) -> void:
+	for s in streets:
+		if s.heat < TRAFFIC_FROM:
+			continue
+		var a: Vector2 = to_screen.call(s.a)
+		var b: Vector2 = to_screen.call(s.b)
+		if not (view.has_point(a) or view.has_point(b)):
+			continue
+		var strong := sqrt(float(s.heat))  # (a few stretches carry most: the root keeps the middling ones in sight)
+		on.draw_line(a, b, Color(TRAFFIC, 0.25 + 0.55 * strong), maxf(2.0, (3.0 + 9.0 * strong) * scale), true)
 
 
 func _mesh(verts: PackedVector3Array, colors: PackedColorArray) -> ArrayMesh:

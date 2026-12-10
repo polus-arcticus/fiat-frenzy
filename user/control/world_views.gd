@@ -26,6 +26,8 @@ static func spawn(parent: Node, world: World, facing: Dictionary) -> void:
 		parent.add_child(HospitalView.new().setup(h, facing.get(h, _yaw(h.front))))
 	for o in world.bottle_depots:
 		parent.add_child(BottleDepotView.new().setup(o))  # (it turns itself by its model's front)
+	for s in world.hauler_stalls:
+		parent.add_child(HaulerStallView.new().setup(s))
 	for a in world.ambulances:
 		parent.add_child(AmbulanceView.new().setup(a, facing.get(a, 0.0)))
 
@@ -51,15 +53,18 @@ static func add(parent: Node, world: World, thing: Object) -> void:
 		parent.add_child(AmbulanceView.new().setup(thing, _yaw(Vector2(-f.y, f.x))))
 	elif thing is BottleDepot:
 		parent.add_child(BottleDepotView.new().setup(thing))
+	elif thing is HaulerStall:
+		parent.add_child(HaulerStallView.new().setup(thing))
 
 
 ## A stand, and with a farm's its land.
 static func machine_views(parent: Node, world: World, m: Machine, yaw: float) -> void:
 	parent.add_child(MachineView.new().setup(m, world, yaw))
-	if m.crop != null:
+	if m.crop != null or m.def().mine:
 		for post in parent.get_children():  # (the signpost that stood here until someone took the land up)
 			if post is FarmPostView and Vector2(post.position.x, post.position.z).distance_to(m.pos) < 1.0:
 				post.queue_free()
+	if m.crop != null:
 		parent.add_child(FieldView.new().setup(m, world))
 
 

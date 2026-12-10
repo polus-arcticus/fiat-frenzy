@@ -36,7 +36,7 @@ func test_the_recycling_center_sorts_one_piece_for_each_scrap_at_random() -> voi
 	for kind in Catalog.SORTED:
 		pieces += line.output.count(kind)
 	check(pieces == 30 and line.input.count("scrap") == 0, "thirty scrap in, thirty pieces out (%d)" % pieces)
-	check(Catalog.SORTED.all(func(k): return line.output.count(k) > 3), "of all three kinds, at random: %s" % [Catalog.SORTED.map(func(k): return line.output.count(k))])
+	check(Catalog.SORTED.all(func(k): return line.output.count(k) > 0), "of all five kinds, at random: %s" % [Catalog.SORTED.map(func(k): return line.output.count(k))])
 	check(Catalog.SORTED.all(func(k): return line.offers(k)), "each for sale off its shelf")
 
 
@@ -51,7 +51,7 @@ func test_trades_make_of_sorted_scrap_while_a_sorting_line_works_near() -> void:
 	Fixtures.raise(line)
 	w.levels.step(1.0)
 	check(bench.sorted and bench.recipe == {"electronic_scrap": 3}, "with one near, three electronic scrap")
-	check(camp.sorted and camp.recipe == {"metal_scrap": 1}, "and a board a piece of metal")
+	check(camp.sorted and camp.recipe == {"metal_scrap": 1, "wood_scrap": 1}, "and a board a piece of metal and a piece of wood")
 	check(bench.input.caps.has("electronic_scrap") and not bench.input.caps.has("scrap"), "the bench now asks for the sorted kind, not scrap")
 	line.working = false
 	w.levels.step(1.0)
@@ -78,7 +78,28 @@ func test_a_sorted_piece_counts_as_ten_scrap_toward_a_level() -> void:
 	w.levels.step(1.0)
 	check(shop.level == 2 and shop.input.count("metal_scrap") == 0 and shop.input.count("scrap") == 5, "the pieces are used first, and the raw scrap over is kept")
 	var stall := Catalog.machine("thrift_stall")
-	check(stall.level_scrap == "fabric_scrap" and Catalog.machine("tent").level_scrap == "fabric_scrap" and Catalog.machine("electronics_bench").level_scrap == "electronic_scrap" and Catalog.machine("water_stand").level_scrap == "metal_scrap", "each trade its own kind")
+	check(stall.level_scrap == "fabric_scrap" and Catalog.machine("tent").level_scrap == "wood_scrap" and Catalog.machine("electronics_bench").level_scrap == "electronic_scrap" and Catalog.machine("water_stand").level_scrap == "plastic_scrap" and Catalog.machine("bakery").level_scrap == "metal_scrap", "each trade its own kind")
+
+
+func test_raw_scrap_goes_only_to_the_depot_where_there_is_one() -> void:
+	var w := World.new()
+	var attendant := w.add_bottle_depot(Vector2.ZERO, Vector2(0, 1), 100.0)
+	var line := w.machine_of(attendant)
+	var baker := w.machine_of(w.add_vendor("bakery", Vector2(20, 0), 100.0))
+	w.add_bin("garbage", Vector2(10, 5))
+	w.levels.step(1.0)  # (its wallet holds level 2's price: it wants forty scrap, or four metal)
+	var runner := w.add_runner(Vector2(10, 0), 5.0)
+	var asked := FreightBoard.read(w, runner, runner.zone, runner.zone).requests
+	check(asked.get("scrap", []).any(func(r): return r.dest == baker), "with no sorting line at work, a shop asks for raw scrap")
+	Fixtures.raise(line)
+	w.levels.step(1.0)
+	asked = FreightBoard.read(w, runner, runner.zone, runner.zone).requests
+	var raw: Array = asked.get("scrap", []).map(func(r): return r.dest)
+	check(line in raw and not baker in raw, "with the depot's line at work it takes the raw scrap, and the shop is not asked to be fed any: %s" % [raw.map(func(m): return m.kind)])
+	check(asked.get("metal_scrap", []).any(func(r): return r.dest == baker), "the shop asks for the sorted kind instead, from the depot's shelf")
+	line.working = false
+	asked = FreightBoard.read(w, runner, runner.zone, runner.zone).requests
+	check(asked.get("scrap", []).any(func(r): return r.dest == baker), "and when the line stops, the shop asks for raw scrap again")
 
 
 func test_a_runner_brings_a_level_its_sorted_scrap_first() -> void:
@@ -102,4 +123,4 @@ func test_a_runner_brings_a_level_its_sorted_scrap_first() -> void:
 func test_the_prices_follow_from_the_scrap() -> void:
 	var scrap := Catalog.base_price("scrap")
 	var piece := Catalog.base_price("metal_scrap")
-	check(is_equal_approx(piece, 3.0 * scrap * Pricing.MARKUP * Pricing.MARKUP) and is_equal_approx(piece, Catalog.base_price("fabric_scrap")) and is_equal_approx(piece, Catalog.base_price("electronic_scrap")), "a sorted piece costs three scrap, carried in and sorted at 30% each: $%.2f" % piece)
+	check(is_equal_approx(piece, float(Catalog.SORTED.size()) * scrap * Pricing.MARKUP * Pricing.MARKUP) and Catalog.SORTED.all(func(k): return is_equal_approx(piece, Catalog.base_price(k))), "a sorted piece costs a scrap for each kind there is (five), carried in and sorted at 30%% each: $%.2f" % piece)

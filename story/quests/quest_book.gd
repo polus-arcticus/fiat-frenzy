@@ -173,7 +173,7 @@ static func tutorial(who: Callable, with_pickup: bool) -> Dictionary:
 		{"key": "tent", "after": ["walk"], "title": "Put up tents", "at": "role tent",
 			"text": [{"when": ["!who tent"], "text": ""},
 				{"when": ["covered hauling", "covered drink", "covered food", "!arrived"], "text": "They are on the way to their tents."},
-				{"text": "The town is its tent city: click it and put up a tent (${price} of your cash, to its keeper), choosing who comes to live in it.{next} Each comes broke, with their stand wrecked."}],
+				{"text": "The town is its tent city: click it and put up a tent (${price} of your cash, to its keeper), choosing who comes to live in it, then where their stand goes.{next} Each comes broke, with their stand wrecked."}],
 			"done": ["covered hauling", "covered drink", "covered food", "arrived"],
 			"note": "The town has what it can't do without: a cart runner, drink and food. Put up more tents for whoever else you want."},
 		{"key": "lemonade", "after": ["walk"], "ready": ["who lemonade"], "title": "Fund the water seller", "at": "role lemonade",

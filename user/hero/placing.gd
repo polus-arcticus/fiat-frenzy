@@ -39,6 +39,8 @@ func why_not(item: String, at: Vector2) -> String:
 			return "Not there: it needs open ground."
 	if _w.landform.slope_at(at) > MAX_GRADE:
 		return "Too steep here: it needs level ground."
+	if _w.lodging.claimed(p.zone, at, r + GAP):
+		return "That spot is for someone on the way."
 	for o in _w.zones.standing_in(p.zone):
 		if _distance(o, at) < r + GAP + _size(o):
 			return "Too close to the %s." % _name(o)

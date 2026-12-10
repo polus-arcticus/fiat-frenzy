@@ -33,8 +33,8 @@ func step(zone: String, dt: float) -> void:
 	var here: Array = _w.zones.drones_in(zone).duplicate()
 	_w.shuffle(here)  # no one always gets first pick of a thin shelf
 	for d in here:
-		_drain(d, dt, by_a_fire)
-		_errands(d)
+		_drain(d, dt, by_a_fire)  # (a tile nobody has visited too: its people tire, and buy what answers it)
+		_errands(d, dt)
 	_rescue(zone, dt)
 
 
@@ -68,23 +68,48 @@ func _drain(d: Drone, dt: float, by_a_fire: bool) -> void:
 		_w.rescue.go_down(d)  # as in full detail; the ambulance waits for the hero's arrival, so they stay down till then
 
 
-## Whatever this drone would go and do, done on the spot, until it has nothing more to do (or has done MAX_ERRANDS).
-func _errands(d: Drone) -> void:
+## Whatever this drone would go and do, done on the spot, while it has the time (or until it has done MAX_ERRANDS). Nobody
+## walks, but each errand is charged the walk it would take (`_walk_seconds`: the legs from where they are, by the streets and
+## over the hills, at their pace) to `busy`, and they stand where it ended: so the next is measured from there, and a far
+## delivery is slower than a near one as it is in full detail. (An errand is done when it is begun, so what it brings is up to
+## one trip early.)
+func _errands(d: Drone, dt: float) -> void:
 	if d.unconscious() or d.aloof or d.sheltered_in != null:
+		d.busy = 0.0
 		return
 	d.route = PackedVector2Array()
+	d.busy -= dt
+	var did := false
 	for i in MAX_ERRANDS:
+		if d.busy > 0.0:
+			break
 		d.job = {}
 		var job := _w.logistics.plan(d)
 		if job.is_empty() or not _w.logistics.errand(job["for"]).in_summary():  # (each errand says: Errand.in_summary)
 			break
 		var before := _state(d)
+		var pace := _w.needs.pace(d, job)
+		var legs: Array = [d.pos, job.stand]
 		_w.logistics.complete(d, job)
 		if not d.job.is_empty():
+			legs.append(d.job.stand)
 			_w.logistics.complete(d, d.job)  # the pickup set up the drop: take it straight over
 		if _state(d) == before:
 			break  # it could not be done after all (it could not pay, the shelf was bare)
+		did = true
+		d.busy += _walk_seconds(d, legs, pace)
+		d.pos = legs[-1]
+	if not did:
+		d.busy = maxf(d.busy, 0.0) if d.busy > 0.0 else 0.0  # (time with nothing to do is not banked toward the next errand)
 	d.job = {}
+
+
+## Seconds to walk the points in turn: the walkers' effort over the streets (Walking.walk) at `d`'s speed and `pace`.
+func _walk_seconds(d: Drone, points: Array, pace: float) -> float:
+	var effort := 0.0
+	for k in points.size() - 1:
+		effort += _w.walking.walk(points[k], points[k + 1])
+	return effort / maxf(d.speed * pace, 0.01)
 
 
 ## Enough of a drone's state to tell whether an errand did anything.

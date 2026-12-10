@@ -306,6 +306,7 @@ func _build_player() -> void:
 	placement = PlacementController.new().setup(world, player, gun, hud)
 	add_child(placement)
 	interaction.place_requested.connect(placement.begin)
+	interaction.place_worker_requested.connect(placement.begin_worker)
 	player.view_changed.connect(_on_view_changed)
 	portal_controller = PortalController.new().setup(world, player, hud)
 	add_child(portal_controller)
@@ -416,11 +417,11 @@ func _views_for_arrivals() -> void:
 ## truth for where the player is. While out cold, the model says where they are.
 func _sync_player() -> void:
 	collapse.update()
+	portal_controller.update()  # (the tick put the hero through a doorway: the body follows, before it is read below)
 	if world.player.care == "":
 		world.player.pos = player.ground_pos()
-		presenter.picked_up(world.commerce.pick_up_cash())
+		presenter.picked_up(world.hero.take_picked_up())
 	bike_controller.sync()
-	portal_controller.update()
 
 
 func _process(delta: float) -> void:

@@ -75,7 +75,6 @@ func _ready() -> void:
 	head.add_child(_arm)
 	_arm.add_excluded_object(get_rid())
 	_arm.add_child(camera)
-	camera.add_child(Watercolor.make_post_quad())
 	body = HeroBody.new().setup()
 	body.visible = false
 	add_child(body)

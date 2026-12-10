@@ -18,15 +18,26 @@ extends RefCounted
 const FILTERS := [
 	"[\"landuse\"~\"^(farmland|allotments|greenhouse_horticulture)$\"]",
 	"[\"leisure\"=\"garden\"][\"garden:type\"~\"^(allotment|community)$\"]",
+	"[\"landuse\"=\"quarry\"]",  # (mining ground, below: quarries and pits, whatever they are tagged to give)
 ]
+## Mining ground mapped as points: mineshafts, adits and oil wells (TileSource asks for these nodes too). Each stands on a small
+## square of ground (MINE_SQUARE metres across) for its post.
+const POINTS := ["[\"man_made\"~\"^(mineshaft|adit|petroleum_well)$\"]"]
 ## What a farm of each kind is called, and the smallest piece of one in a tile worth a post (square metres).
 const KINDS := {
 	"field": {"label": "field", "min": 1000.0},
 	"glasshouse": {"label": "glasshouse", "min": 200.0},
 	"allotment": {"label": "allotments", "min": 200.0},
+	"quarry": {"label": "quarry", "min": 400.0},
+	"mine": {"label": "mine", "min": 100.0},
 }
+## The kinds of ground that are mining ground, not farm land: a miner may set up on any of them (Lodging), whatever it is mapped
+## to hold, and nothing else grows or digs there. They are in the same list as the farm land: their posts, signs and ground are
+## the same.
+const MINING := ["quarry", "mine"]
+const MINE_SQUARE := 14.0  # metres across the ground made round a mapped shaft or well
 ## `crop=*` values that say which of ours it is.
-const MAPPED_CROPS := {"cotton": "cotton", "strawberry": "fruit", "strawberries": "fruit", "grain": "grain", "cereal": "grain", "wheat": "grain", "barley": "grain",
+const MAPPED_CROPS := {"cotton": "cotton", "coffee": "coffee_beans", "strawberry": "fruit", "strawberries": "fruit", "grain": "grain", "cereal": "grain", "wheat": "grain", "barley": "grain",
 	"rye": "grain", "oat": "grain", "oats": "grain", "corn": "grain", "maize": "grain"}
 const INSIDE := 0.8       # this much of an area inside a bigger one of its kind makes it part of that one
 const POST_IN := 1.5      # metres a post stands in from the field's edge
@@ -43,6 +54,8 @@ const HUT_AREA := 65.0    # square metres: a building no bigger than this on an 
 ## What a farm's post says: what it is, and how big ("Grain field\n1.2 ha").
 static func sign_of(farm: Dictionary) -> String:
 	var what := "%s %s" % [str(farm.crop).capitalize(), KINDS[farm.kind].label] if farm.kind != "allotment" else "Allotments (%s)" % farm.crop
+	if farm.kind in MINING:  # ("Quarry (sand)": what the map says it holds, if it says)
+		what = str(KINDS[farm.kind].label).capitalize() + (" (%s)" % str(farm.resource).replace("_", " ") if str(farm.get("resource", "")) != "" else "")
 	var area := float(farm.area)
 	return "%s\n%s" % [what, "%.1f ha" % (area / 10000.0) if area >= 10000.0 else "%d m²" % roundi(area)]
 
@@ -53,6 +66,9 @@ static func kind_of(tags: Dictionary) -> String:
 		"farmland": return "field"
 		"greenhouse_horticulture": return "glasshouse"
 		"allotments": return "allotment"
+		"quarry": return "quarry"
+	if str(tags.get("man_made", "")) in ["mineshaft", "adit", "petroleum_well"]:
+		return "mine"
 	if tags.get("leisure", "") == "garden" and str(tags.get("garden:type", "")) in ["allotment", "community"]:
 		return "allotment"
 	return ""
@@ -61,6 +77,8 @@ static func kind_of(tags: Dictionary) -> String:
 ## What grows there: what the map says, where it is one of ours (a field it tags as cotton is believed). Otherwise glasshouses
 ## grow strawberries (much of Germany's early crop is under cover: Crops), and fields and allotments grow wheat.
 static func crop_of(kind: String, tags: Dictionary) -> String:
+	if kind in MINING:
+		return ""  # (nothing grows there)
 	var mapped := str(tags.get("crop", ""))
 	if MAPPED_CROPS.has(mapped):
 		return MAPPED_CROPS[mapped]
@@ -84,7 +102,12 @@ static func of(overpass: Dictionary, frame: MapFrame, district: Dictionary) -> A
 		if kind == "":
 			continue
 		var rings: Array = []
-		if e.get("type", "") == "way":
+		if e.get("type", "") == "node":  # (a mapped shaft or well: a small square of ground round it)
+			if e.has("lat") and e.has("lon"):
+				var at := OsmDressing.points([{"lat": e.lat, "lon": e.lon}], frame)
+				if at.size() == 1:
+					rings.append(Geo.rect_poly(Rect2(at[0] - Vector2.ONE * MINE_SQUARE * 0.5, Vector2.ONE * MINE_SQUARE)))
+		elif e.get("type", "") == "way":
 			var pts := OsmDressing.points(e.get("geometry", []), frame)
 			if pts.size() > 3 and pts[0].is_equal_approx(pts[pts.size() - 1]):
 				pts = pts.slice(0, pts.size() - 1)
@@ -97,7 +120,7 @@ static func of(overpass: Dictionary, frame: MapFrame, district: Dictionary) -> A
 				var area := absf(Geo.signed_area(part))
 				if area >= float(KINDS[kind].min):
 					var id := int(e.get("id", 0))
-					pieces.append({"id": id, "kind": kind, "crop": crop_of(kind, tags), "poly": part, "area": area})
+					pieces.append({"id": id, "kind": kind, "crop": crop_of(kind, tags), "poly": part, "area": area, "resource": str(tags.get("resource", "")), "mining": kind in MINING})
 	pieces.sort_custom(func(a, b): return a.area > b.area or (is_equal_approx(a.area, b.area) and a.id < b.id))
 	var out: Array = []
 	for p in pieces:

@@ -54,6 +54,8 @@ static func begin(tree: SceneTree, record := {}, saved_slot := "") -> String:
 	tree.root.add_child(screen)
 	var why := await _fetch(tree, screen, record)
 	if why == "" and not record.is_empty():
+		why = await _found(tree, record)
+	if why == "" and not record.is_empty():
 		record.played = Time.get_unix_time_from_system()
 		if not WorldStore.write(record):
 			why = "The world couldn't be written to disk."
@@ -81,6 +83,24 @@ static func begin(tree: SceneTree, record := {}, saved_slot := "") -> String:
 		await tree.process_frame
 	loading = null
 	screen.release()
+	return ""
+
+
+# For each tile new to the world, the player picks where its market goes (SiteScreen, on its map and foot traffic): the spot
+# becomes the tile's lat and lon. (The story has no tiles of its own to pick.) "" when all are chosen.
+static func _found(tree: SceneTree, record: Dictionary) -> String:
+	var had: Array = WorldStore.read(record.id).get("tiles", [])
+	for t in record.get("tiles", []):
+		if had.any(func(h): return h.key == t.key):
+			continue
+		var picker := SiteScreen.new().setup(t)
+		tree.root.add_child(picker)
+		var spot: Vector2 = await picker.done
+		picker.queue_free()
+		if spot == Vector2.INF:
+			return "Nothing was started: no spot was chosen for the market."
+		t.lat = spot.x
+		t.lon = spot.y
 	return ""
 
 

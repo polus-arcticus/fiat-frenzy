@@ -60,6 +60,7 @@ static func amended(map: Dictionary, key: String, routes: Array) -> Dictionary:
 	var out := map.duplicate()
 	out["routes"] = routes
 	out["lamps_unmapped"] = true  # (it says nothing of lamps: StreetThings lights its streets)
+	out["doors"] = StoryPlaces.STATION_GATES  # (the station's doors, for its crowd: MapBusy takes those on a tile)
 	var paving := PackedVector2Array()
 	for p in StoryPlaces.FORECOURT_PAVING:
 		paving.append(StoryPlaces.at(p[0], p[1]))

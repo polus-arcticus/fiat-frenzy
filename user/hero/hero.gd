@@ -21,6 +21,10 @@ var waiting := 0.0   # seconds the hero has lain with nobody to come
 var mode: Mode = Mode.ON_FOOT
 var last_mugged := 0.0  # what was taken from the hero's pockets the last time they were carried to the medical tent
 var _in_park_at_night := false  # (so the feed says it once, as they come into the park)
+## The end of a portal the hero has just come out of, until the body has been moved there (`take_crossing`): the model puts
+## them there in the tick, the controller only follows with the body.
+var came_out_of: Portal = null
+var picked_up := 0.0  # loose money the hero has walked over since the feed last said (`take_picked_up`)
 
 var _w: World
 
@@ -45,9 +49,29 @@ func step(dt: float) -> void:
 	_w.needs.decay(p, dt)
 	if was >= COLD_WARNING and p.bars.warmth < COLD_WARNING:  # (the cold bites fast out here: see Cold)
 		_w.events.append("t=%d you're getting cold: get to a barrel fire, or find a coat (the thrift stall)" % _w.clock.time)
+	if p.care == "":  # what standing where they are does, by the model: a doorway takes them through, loose money is theirs
+		var ring := _w.portals.at(p.pos)
+		if ring != null and ring.twin != null:
+			_w.portals.cross(p, ring)
+			came_out_of = ring.twin
+		picked_up += _w.commerce.pick_up_cash()
 	p.zone = _w.zones.zone_for(p.pos, p.zone)
 	_w.zones.wake(p.zone)
 	_w.zones.focus(p.zone)  # (a world of tiles: the ones round the hero in full, the rest in summary)
+
+
+## The portal end the hero has come out of since last asked (once), or null: the controller moves the body there.
+func take_crossing() -> Portal:
+	var out := came_out_of
+	came_out_of = null
+	return out
+
+
+## Money picked up since last asked (once), for the feed.
+func take_picked_up() -> float:
+	var got := picked_up
+	picked_up = 0.0
+	return got
 
 
 # Nobody to come: the hero comes round by a fire (their zone's, where it has one), robbed like anyone found lying.

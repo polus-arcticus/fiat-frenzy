@@ -6,7 +6,8 @@
 ## A row: role (a Catalog kind, a premises, "runner", or a gardener's), group (which of GROUPS the tent screen lists them
 ## under), title, brings (what they bring, in words), covers (which of a town's NEEDS they see to, or ""), camp (a stall that works the street's scrap, with its pile beside
 ## it: Camp.pitch, kept by someone called `title`), farm (a gardener: a victory garden of `crop` on ground within walking
-## reach, in the park the tent city is in or on allotment and glasshouse land: Lodging), chosen (only ever chosen: a town
+## reach, in the park the tent city is in or on allotment and glasshouse land: Lodging), mine (a miner: a pit digging `ore` on
+## mining ground within walking reach, a quarry or a mapped shaft or well: Lodging), chosen (only ever chosen: a town
 ## grown without choosing has none).
 class_name Workers
 extends RefCounted
@@ -18,6 +19,7 @@ const GROUPS := [
 	{"id": "services", "title": "Town services"},
 	{"id": "food", "title": "Food and drink"},
 	{"id": "trades", "title": "Trades"},
+	{"id": "mining", "title": "Mining"},
 ]
 ## What a town can't do without, as the tent screen names it when nobody sees to it.
 const NEEDS := ["hauling", "drink", "food", "bottles", "care"]
@@ -36,10 +38,12 @@ static func row(role: String) -> Dictionary:
 static func trade_of(kind: String) -> String:
 	if kind.ends_with("_farm") or kind.ends_with("_garden"):
 		return "farmer"
+	if kind.ends_with("_pit"):  # (a miner's: every resource's)
+		return "miner"
 	return "scrap_camp" if kind in ["skate_shop", "bike_shop"] else kind
 
 
 ## The workers a town grown without choosing is made of, in order: everyone but those who need land of their own, and those
 ## only ever chosen.
 static func default_roles() -> Array:
-	return TABLE.filter(func(r): return not r.get("farm", false) and not r.get("chosen", false)).map(func(r): return r.role)
+	return TABLE.filter(func(r): return not r.get("farm", false) and not r.get("mine", false) and not r.get("chosen", false)).map(func(r): return r.role)

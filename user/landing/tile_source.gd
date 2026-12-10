@@ -24,7 +24,9 @@ const AGENT := "FiatFrenzy/0.1 (game; tile import)"
 ## goes up, and a tile cached with the older answer fetches it once more, the next time anyone lands there.
 const VERSIONS := {"land": 7}  # (3: drinking fountains; 4: railways: OsmRail; 5: farm land; 6: waste yards; 7: routes)
 # (Bank points joined the land's query without a new number: the story's maps, shipped under this one, have their ECB, and a
-# tile cached before does with its offices until it is fetched again. BankBranches.)
+# tile cached before does with its offices until it is fetched again. BankBranches. So did quarries, mineshafts and oil wells
+# (OsmFarms mining ground): a tile cached before has none until it is fetched again, and a bump would orphan the shipped story
+# tiles. Delete a tile's cached land file to have it asked for again.)
 
 
 ## The cached raw answer's file for `key` and `layer` ("osm" or "land").
@@ -174,6 +176,8 @@ static func land_query(box: String, timeout := TIMEOUT) -> String:
 	areas += "relation%s(%s);" % [OsmRoute.FILTER, box]  # (the tram, train and bus routes through it, cut to the box)
 	ways += _areas(OsmYards.FILTERS, box)  # (waste yards too, and the ones mapped as points)
 	for f in OsmYards.POINTS:
+		ways += "node%s(%s);" % [f, box]
+	for f in OsmFarms.POINTS:  # (mineshafts, adits and oil wells: mining ground, with the quarries in OsmFarms.FILTERS)
 		ways += "node%s(%s);" % [f, box]
 	# (the areas cut to the box; a waterway's centre line whole, so its band reaches the tile's edge: a way is a few km)
 	# (each group in brackets, a union: statements one after another outside them each replace the last one's answer)

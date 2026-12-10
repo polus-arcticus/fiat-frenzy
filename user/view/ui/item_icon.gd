@@ -115,6 +115,10 @@ func _draw() -> void:
 			if grain:
 				for at in [Vector2(0.3, 0.66), Vector2(0.48, 0.72), Vector2(0.68, 0.64)]:
 					draw_circle(o + at * s, 0.03 * s, Color(0.95, 0.85, 0.55))
+		"coffee_beans":  # two beans, each with its crease
+			for at in [Vector2(0.38, 0.5), Vector2(0.62, 0.58)]:
+				_blob(o, s, at, Vector2(0.17, 0.12), Color(0.4, 0.26, 0.18))
+				_line(o, s, at + Vector2(-0.14, 0.0), at + Vector2(0.14, 0.0), Color(0.2, 0.12, 0.08), 2.0)
 		"coffee":  # a mug, steaming
 			draw_rect(Rect2(o + Vector2(0.24, 0.42) * s, Vector2(0.4, 0.42) * s), Color(0.95, 0.93, 0.86))
 			draw_rect(Rect2(o + Vector2(0.24, 0.42) * s, Vector2(0.4, 0.42) * s), INK, false, 2.0)
@@ -193,6 +197,45 @@ func _draw() -> void:
 			_line(o, s, Vector2(0.14, 0.28), Vector2(0.5, 0.54), INK, 2.0)
 			_line(o, s, Vector2(0.86, 0.28), Vector2(0.5, 0.54), INK, 2.0)
 			_blob(o, s, Vector2(0.5, 0.56), Vector2(0.06, 0.05), Color(0.78, 0.1, 0.12))
+		"iron_ore", "copper_ore", "coal", "crude_oil", "rare_earth", "potash", "phosphate":  # a lump of it, in its own colour (a drop for oil)
+			var tint: Color = Lockers.TINTS[item]
+			if item == "crude_oil":
+				draw_colored_polygon(PackedVector2Array([o + Vector2(0.5, 0.18) * s, o + Vector2(0.72, 0.55) * s, o + Vector2(0.64, 0.8) * s, o + Vector2(0.36, 0.8) * s, o + Vector2(0.28, 0.55) * s]), tint)
+			else:
+				var lump := PackedVector2Array([o + Vector2(0.18, 0.72) * s, o + Vector2(0.26, 0.4) * s, o + Vector2(0.5, 0.26) * s, o + Vector2(0.78, 0.42) * s, o + Vector2(0.84, 0.74) * s])
+				draw_colored_polygon(lump, tint)
+				draw_polyline(PackedVector2Array([lump[0], lump[1], lump[2], lump[3], lump[4], lump[0]]), INK, 2.0)
+				draw_line(o + Vector2(0.4, 0.45) * s, o + Vector2(0.55, 0.65) * s, tint.lightened(0.3), s * 0.04)
+		"copper", "steel":  # a bar, and a second behind it
+			var bar: Color = Lockers.TINTS[item]
+			for k in 2:
+				var at := Vector2(0.2 + k * 0.12, 0.62 - k * 0.2)
+				draw_colored_polygon(PackedVector2Array([o + at * s, o + (at + Vector2(0.5, 0.0)) * s, o + (at + Vector2(0.42, 0.2)) * s, o + (at + Vector2(-0.06, 0.2)) * s]), bar.lightened(0.12 * k))
+				draw_polyline(PackedVector2Array([o + at * s, o + (at + Vector2(0.5, 0.0)) * s, o + (at + Vector2(0.42, 0.2)) * s, o + (at + Vector2(-0.06, 0.2)) * s, o + at * s]), INK, 2.0)
+		"copper_wire":  # a coil
+			for r in [0.3, 0.2, 0.1]:
+				draw_arc(o + Vector2(0.5, 0.5) * s, r * s, 0.0, TAU, 24, Lockers.TINTS[item], s * 0.05)
+			draw_line(o + Vector2(0.5, 0.2) * s, o + Vector2(0.86, 0.12) * s, Lockers.TINTS[item], s * 0.04)
+		"magnet":  # a horseshoe, red with white tips
+			draw_arc(o + Vector2(0.5, 0.5) * s, 0.24 * s, PI, TAU, 16, Lockers.TINTS[item], s * 0.14)
+			for x in [0.26, 0.74]:
+				draw_line(o + Vector2(x, 0.5) * s, o + Vector2(x, 0.76) * s, Lockers.TINTS[item], s * 0.14)
+				draw_line(o + Vector2(x, 0.7) * s, o + Vector2(x, 0.8) * s, Color(0.95, 0.95, 0.95), s * 0.14)
+		"fuel":  # a jerrycan
+			draw_rect(Rect2(o + Vector2(0.28, 0.3) * s, Vector2(0.44, 0.52) * s), Lockers.TINTS[item])
+			draw_rect(Rect2(o + Vector2(0.28, 0.3) * s, Vector2(0.44, 0.52) * s), INK, false, 2.0)
+			draw_rect(Rect2(o + Vector2(0.34, 0.2) * s, Vector2(0.14, 0.1) * s), INK)
+		"fertilizer":  # a sack
+			_blob(o, s, Vector2(0.5, 0.58), Vector2(0.26, 0.3), Lockers.TINTS[item])
+			draw_line(o + Vector2(0.36, 0.3) * s, o + Vector2(0.64, 0.3) * s, INK, 2.5)
+		"motor":  # a drum with a shaft
+			draw_rect(Rect2(o + Vector2(0.2, 0.34) * s, Vector2(0.46, 0.34) * s), Lockers.TINTS[item])
+			draw_rect(Rect2(o + Vector2(0.2, 0.34) * s, Vector2(0.46, 0.34) * s), INK, false, 2.0)
+			draw_line(o + Vector2(0.66, 0.51) * s, o + Vector2(0.84, 0.51) * s, INK, s * 0.05)
+		"engine":  # a block with its pistons up top
+			draw_rect(Rect2(o + Vector2(0.2, 0.46) * s, Vector2(0.6, 0.28) * s), Lockers.TINTS[item])
+			for x in [0.28, 0.44, 0.6]:
+				draw_rect(Rect2(o + Vector2(x, 0.3) * s, Vector2(0.1, 0.16) * s), Lockers.TINTS[item].lightened(0.25))
 		"scrap":
 			var junk := PackedVector2Array([o + Vector2(0.15, 0.7) * s, o + Vector2(0.3, 0.25) * s, o + Vector2(0.62, 0.38) * s, o + Vector2(0.85, 0.72) * s])
 			draw_colored_polygon(junk, Color(0.55, 0.55, 0.6))

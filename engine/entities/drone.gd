@@ -56,6 +56,7 @@ var arrived_at := -1.0  # when they came to live in the tent city (World.clock.t
 var bed := ""          # the uid of the tent city this one has their tent in (their home: see Lodging), or ""
 var starved_ticks := 0
 var speed := 1.5       # metres a second
+var busy := 0.0        # seconds the errands done for them in summary (TileSummary) still take to walk: they start no more until it is paid
 var face_to := Vector2(INF, INF)  # a point to face while standing still (Mr. Nobody turning to the hero)
 var aloof := false     # takes no part in the town's errands: never fetches money, buys or hauls (Mr. Nobody)
 var needless := false  # has no needs: bars stay full (the rich shop owner)

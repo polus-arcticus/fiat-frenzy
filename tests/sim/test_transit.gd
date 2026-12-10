@@ -184,12 +184,14 @@ func test_nobody_but_the_hero_takes_it() -> void:
 	var d := w.add_person(Vector2(0.5, -1.0), 0.0)
 	var b := _drop(w, 10.0, Vector2(0.4, -1.0))
 	check(w.cash.nearest_loose(d.pos, 14.0, "district") == null, "someone right beside it does not see it as loose money in the street")
+	var seat := w.player.pos
+	w.player.pos = Vector2(500, 500)  # (the hero's own tick picks up what is by their feet: they are elsewhere while it waits)
 	for i in 100:
 		w.tick(0.1)
 	check(w.bills.has(b) and d.wallet == 0.0, "and does not pick it up")
 	var before := w.ledger.player_cash
 	w.player.pos = w.transit.vehicle("bus").to_world(Vector2(0.4, -1.0))
-	check(w.commerce.pick_up_cash() == 10.0 and not w.bills.has(b) and w.ledger.player_cash == before + 10.0, "but the hero, standing by it, does")
+	check(seat.is_finite() and w.commerce.pick_up_cash() == 10.0 and not w.bills.has(b) and w.ledger.player_cash == before + 10.0, "but the hero, standing by it, does")
 
 
 func test_getting_off_gathers_what_is_on_the_floor() -> void:

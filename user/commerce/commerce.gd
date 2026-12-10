@@ -85,23 +85,42 @@ func buy(m: Machine, item: String) -> Dictionary:
 	return _yes("Bought 1 %s for $%.2f." % [_name(item), price])
 
 
+## Why the hero can't put up a tent in `city` for `role`, at `place` if one is picked ("" if they can).
+func why_no_tent(city: Machine, role: String, place := {}) -> String:
+	if place.is_empty():
+		if not can_reach(city):
+			return "Too far away."
+	elif _w.player == null or _w.player.pos.distance_to(place.at) > Placing.REACH:
+		return "Too far away."
+	var why := _w.lodging.why_not(city, role, place)
+	return why if why != "" else why_no_money(city)
+
+
+## Why the hero can't pay for a tent in `city` just now, or has no room in it ("" if neither).
+func why_no_money(city: Machine) -> String:
+	if _w.lodging.room_for(city) <= 0:
+		return "No room for another tent at this level."
+	if not can_afford_tent(city):
+		return "Not enough cash: a tent is $%.2f and you have $%.2f." % [_w.lodging.next_tent_cost(city), _w.ledger.player_cash]
+	return ""
+
+
 ## Has the hero the cash for another tent in `city`?
 func can_afford_tent(city: Machine) -> bool:
 	return _w.ledger.player_cash >= _w.lodging.next_tent_cost(city)
 
 
 ## The hero pays for another tent in the tent city `city`: the price comes out of their cash and goes to its keeper, as any
-## sale's takings do (the hero's own stake in it comes back to them).
-func put_up_tent(city: Machine, role: String) -> Dictionary:
-	if not can_reach(city):
-		return _no("Too far away.")
-	var why := _w.lodging.why_not(city, role)
+## sale's takings do (the hero's own stake in it comes back to them). With `place` (Lodging.stall_plan), whoever comes sets up
+## there: the hero stands by that spot, not by the tents.
+func put_up_tent(city: Machine, role: String, place := {}) -> Dictionary:
+	var why := why_no_tent(city, role, place)
 	if why != "":
 		return _no(why)
 	var price := _w.lodging.next_tent_cost(city)
-	if not can_afford_tent(city):
-		return _no("Not enough cash: a tent is $%.2f and you have $%.2f." % [price, _w.ledger.player_cash])
 	_w.lodging.add_tent(city, role)
+	if not place.is_empty():
+		_w.lodging.claim(city, role, place)
 	_w.ledger.player_cash -= price
 	_w.logistics.pay_supplier(city, price)
 	_w.gun.credit_hero(price)  # (money the hero puts in is experience for them too)

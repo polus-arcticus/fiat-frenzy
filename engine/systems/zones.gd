@@ -6,7 +6,7 @@
 ## A zone that is not active is dormant: it runs in summary at a coarse step (see TileSummary): nobody walks or talks, but
 ## businesses produce and people eat, buy and haul by the same rules, so the town has lived when you come back,
 ## and its money is still counted. People change zone
-## through a portal (see Portals.cross), and goods between neighbouring tiles by cart (Borders). Money never crosses on its own:
+## through a portal (see Portals.cross), and goods between tiles bay to bay (Freight). Money never crosses on its own:
 ## it rides in a wallet, so the world total is the same before and after, and `books()` shows where it all is.
 class_name Zones
 extends RefCounted
@@ -18,12 +18,12 @@ const HOME := "district"  # the zone of the starting town, and where the hero is
 ## The zone whose depot keeps the fund for a town with none of its own (Deposit.fund). Told by whoever lays the map out.
 var home_town := HOME
 var active: Array[String] = []
-## Zones nobody has been to yet: they do not run at all (so their people are fresh, and fed, when the hero arrives) until the
-## hero's own zone is one of them (see `wake`).
+## Zones nobody has been to yet. They are not in full detail (no walking, queueing or talking), but their economy lives, in
+## summary like any dormant zone (step_dormant), until the hero's own zone is one of them (see `wake`).
 var asleep: Array[String] = []
 var regions := {}  # zone -> Rect2: a patch of the map that is a zone of its own (see zone_for). Told by whoever lays the map out.
 ## The tiles of the planet this world has loaded (see TileKey), each a zone named by its key, and the region they are all in
-## (positions are metres in it). Neighbouring tiles that are both loaded share a border (see Borders).
+## (positions are metres in it).
 var region := ""
 var tiles := {}  # tile key -> true
 var version := 0  # bumps whenever something is added to the world or moves zone: the indexes (and navigation grids) are rebuilt
@@ -89,7 +89,7 @@ func hospitals_in(zone: String) -> Array:
 ## Everything that stands in the street in `zone`, which a thing put down must keep clear of.
 func standing_in(zone: String) -> Array:
 	var out: Array = []
-	for list in [_w.machines, _w.fires, _w.panels, _w.hospitals, _w.bottle_depots, _w.bins]:
+	for list in [_w.machines, _w.fires, _w.panels, _w.hospitals, _w.bottle_depots, _w.bins, _w.hauler_stalls]:
 		for o in list:
 			if o.zone == zone:
 				out.append(o)
@@ -112,6 +112,8 @@ func solids_in(zone: String) -> Array:
 			out.append(p.solid())
 		for h in e.hospitals:
 			out.append(h.solid())
+		for s in e.hauler_stalls:
+			out.append(s.solid())
 		e.solids = out
 	return e.solids
 
@@ -124,10 +126,13 @@ func running() -> Array:
 	return out.filter(func(z): return not z in asleep)
 
 
-## The hero is in `zone`: if it was asleep, it starts running now.
+## The hero is in `zone`: if it was asleep, it starts running now. (Until then it lived on in summary like any dormant tile: its
+## people hungered, bought and were paid. A town nobody funded has gone as a town goes unfunded: that is for the hero to meet.)
 func wake(zone: String) -> void:
 	if zone in asleep:
 		asleep.erase(zone)
+		for d in drones_in(zone):
+			d.busy = 0.0
 
 
 func _of(zone: String) -> Dictionary:
@@ -136,7 +141,7 @@ func _of(zone: String) -> Dictionary:
 	return _index.get(zone, _EMPTY)
 
 
-const _EMPTY := {"drones": [], "runners": [], "machines": [], "bins": [], "fires": [], "panels": [], "hospitals": [], "solids": []}
+const _EMPTY := {"drones": [], "runners": [], "machines": [], "bins": [], "fires": [], "panels": [], "hospitals": [], "hauler_stalls": [], "solids": []}
 
 
 func _rebuild() -> void:
@@ -157,11 +162,13 @@ func _rebuild() -> void:
 		_entry(p.zone).panels.append(p)
 	for h in _w.hospitals:
 		_entry(h.zone).hospitals.append(h)
+	for s in _w.hauler_stalls:
+		_entry(s.zone).hauler_stalls.append(s)
 
 
 func _entry(zone: String) -> Dictionary:
 	if not _index.has(zone):
-		_index[zone] = {"drones": [], "runners": [], "machines": [], "bins": [], "fires": [], "panels": [], "hospitals": [], "solids": null}
+		_index[zone] = {"drones": [], "runners": [], "machines": [], "bins": [], "fires": [], "panels": [], "hospitals": [], "hauler_stalls": [], "solids": null}
 	return _index[zone]
 
 
@@ -232,12 +239,10 @@ func focus(zone: String) -> void:
 
 ## Dormant zones run in summary, in coarse jumps (see TileSummary). Called once a tick.
 func step_dormant(dt: float) -> void:
-	if active.is_empty():
+	if active.is_empty() and asleep.is_empty():
 		return
 	for zone in all_zones():
-		if zone in asleep:
-			continue
-		if is_active(zone):
+		if is_active(zone):  # (a zone nobody has been to is asleep, not frozen: it lives in summary like any other off-screen)
 			_owed.erase(zone)
 			continue
 		_owed[zone] = float(_owed.get(zone, 0.0)) + dt

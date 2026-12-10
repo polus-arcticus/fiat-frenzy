@@ -356,7 +356,7 @@ func _refresh_outlet() -> void:
 	if outlet == null:
 		return
 	var m := outlet
-	_title.text = str(Lockers.output_of(m).get("name", m.item)).capitalize()
+	_title.text = "Sorted scrap" if not m.def().sorts.is_empty() else str(Lockers.output_of(m).get("name", m.item)).capitalize()
 	var next := "It waits for materials."
 	if not m.working:
 		next = "The stand is wrecked: nothing is for sale."

@@ -209,22 +209,44 @@ func _sources(zone: String, at: Vector2, item: String) -> Array:
 
 ## Is there sorted scrap to be had near `m`: a working sorting line (the recycling center's, at its level) within a runner's reach?
 func sorted_near(m: Machine) -> bool:
+	var reach := runner_reach(m.zone)
+	return sorting_lines(m.zone).any(func(o): return o.pos.distance_to(m.pos) <= reach)
+
+
+## The working sorting lines of `zone` (the recycling center's, at its level).
+func sorting_lines(zone: String) -> Array:
+	return _w.zones.machines_in(zone).filter(func(o): return o.working and not o.def().sorts.is_empty() and o.active())
+
+
+## How far from a stall the best rig of `zone`'s runners will fetch a business's goods.
+func runner_reach(zone: String) -> float:
 	var reach: float = Runner.LADDER.stat(1, "shelf")
-	for d in _w.zones.runners_in(m.zone):
+	for d in _w.zones.runners_in(zone):
 		reach = maxf(reach, float(d.runner.rig().shelf))
-	return _w.zones.machines_in(m.zone).any(func(o): return o.working and not o.def().sorts.is_empty() and o.active() and o.pos.distance_to(m.pos) <= reach)
+	return reach
 
 
-## It runs everywhere that is not asleep, dormant zones too (a town in summary grows as it would in full detail).
+## Does a runner bring raw scrap to `m` at all? Not when a sorting line is near and it can be had sorted instead: the line's depot
+## takes every raw scrap, and what `m` needs of it (a level's, or a recipe's) is carried to it as sorted pieces. That is one source
+## for scrap, a sorting line, and the haulers need never choose between shop and depot. A sorting line takes the raw scrap itself;
+## a business whose own recipe or wares are raw scrap (the tent keeper's) still takes it.
+func takes_raw_scrap(m: Machine, lines: Array, reach: float) -> bool:
+	var def := m.def()
+	if not def.sorts.is_empty() or def.level_scrap == "" or not def.wares.is_empty() or m.recipe.has("scrap"):
+		return true
+	return not lines.any(func(o): return o.pos.distance_to(m.pos) <= reach)
+
+
+## It runs everywhere, dormant zones too (a town in summary grows as it would in full detail).
 func step(_dt: float) -> void:
 	for m in _w.machines:  # (what is made of sorted scrap where there is a sorting line near, and of raw where there is not)
-		if not m.def().sorted.is_empty() and not m.zone in _w.zones.asleep:
+		if not m.def().sorted.is_empty():
 			m.set_sorted(sorted_near(m))
 	for m in _w.machines:
-		if m.working and not m.zone in _w.zones.asleep and m.def().ladder.top() > m.level:
+		if m.working and m.def().ladder.top() > m.level:
 			_climb(_w.drone(m.owner))
 	for d in _w.drones:
-		if d.runner != null and not d.zone in _w.zones.asleep and Runner.LADDER.top() > d.runner.rank.level:
+		if d.runner != null and Runner.LADDER.top() > d.runner.rank.level:
 			_climb(d)
 
 

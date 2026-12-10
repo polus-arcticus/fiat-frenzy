@@ -38,6 +38,8 @@ func wants(d: Drone) -> bool:  # (a buggy driver hauls only what they had aboard
 
 
 func job(d: Drone) -> Dictionary:
+	if _w.freight.outpost(d) and not _w.freight.leg_job(d).is_empty():
+		return {}  # (an outpost is there for the long hauls: the shipment first, RelayErrand)
 	return haul_job(d)
 
 
@@ -80,10 +82,9 @@ func rig_job(d: Drone) -> Dictionary:
 ## (FreightBoard) and plan the best trip on it: fetch a load at a source, wheel it to a shop asking for it. A source is a bin
 ## (salvaged, free) or another business's shelf: the buyer
 ## pays for the load there. A shop is only on the board if it is short a load (MIN_LOAD, or all the room it has left, counting
-## what other runners are already bringing); the trip is only taken if its owner can pay for it and the fee.
-## The sources are looked for in `from_zone` and the shops in `to_zone` (both the runner's own unless given: Borders gives them
-## to plan a load across the border between two tiles).
-func haul_job(d: Drone, from_zone := "", to_zone := "") -> Dictionary:
+## what other runners are already bringing); the trip is only taken if its owner can pay for it and the fee. It is all within
+## the runner's own zone: goods go further bay to bay (Freight).
+func haul_job(d: Drone) -> Dictionary:
 	if d.runner == null:
 		return {}
 	var cart := d.runner.cart
@@ -102,7 +103,7 @@ func haul_job(d: Drone, from_zone := "", to_zone := "") -> Dictionary:
 	if aboard > 0 and free < MIN_LOAD:
 		free += _tip(d)
 	var trips: Array = []  # [value, job, stops]
-	var board := FreightBoard.read(_w, d, from_zone if from_zone != "" else d.zone, to_zone if to_zone != "" else d.zone)
+	var board := FreightBoard.read(_w, d, d.zone, d.zone)
 	for offer in board.offers:
 		var source = offer[0]
 		var item: String = offer[1]
@@ -120,15 +121,15 @@ func haul_job(d: Drone, from_zone := "", to_zone := "") -> Dictionary:
 				continue
 			var need: float = float(request.short) / float(dest.input.caps[item])
 			var trip: float = _w.walking.effort([d.pos, source.pos, dest.pos])  # (metres on the flat: a hill counts for more)
-			if to_zone == "" and not _w.needs.would_last(d, trip):
-				continue  # (not half empty, that far: eat and drink first. A load over the border is Borders' to judge.)
+			if not _w.needs.would_last(d, trip):
+				continue  # (not half empty, that far: eat and drink first)
 			var value := need * 10.0 - Logistics.DISTANCE_COST * trip - (BOOST_LAST if spare else 0.0)
 			if item != "scrap" and item == Catalog.machine(dest.kind).level_scrap and dest.ordering(item):
 				value += SORTED_FIRST  # (a level's sorted scrap, where there is some, over carrying ten times the raw)
 			trips.append([rank(dest, item, spare) + [-value], {"for": "haul", "stage": "pickup", "target": source, "dest": dest, "item": item, "qty": qty}, [source.pos, dest.pos]])
 	trips.sort_custom(func(a, b): return a[0] < b[0])
 	for t in trips:  # (the best of those they can get through on what they have eaten and drunk)
-		if to_zone != "" or _w.needs.can_make(d, t[2]):
+		if _w.needs.can_make(d, t[2]):
 			return t[1]
 	return {}
 

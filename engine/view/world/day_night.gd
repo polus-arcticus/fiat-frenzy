@@ -37,7 +37,14 @@ func _ready() -> void:
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.adjustment_enabled = true
+	# a polished world: its glints bloom, and it throws back what stands on it
+	env.glow_enabled = true
+	env.glow_hdr_threshold = 1.35
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
+	env.ssr_enabled = true
+	env.ssr_max_steps = 40
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_white = 2.2  # (pale paving in the noon sun keeps its colour instead of burning out to white)
 	env.fog_enabled = true
 	env.fog_density = 0.00025
 	env.fog_sky_affect = 0.0  # the fog hazes the far buildings, not the sky itself (or the sky would be one flat colour)
@@ -56,7 +63,7 @@ func update(frac: float) -> void:
 	var daylight := clampf(sin(PI * day_t) * 2.5, 0.0, 1.0) if is_day else 0.0
 	var low := 1.0 - clampf(sin(PI * day_t) * 2.2, 0.0, 1.0)  # near the horizon
 	sun.rotation = Vector3(-(elevation if is_day else deg_to_rad(35.0)), deg_to_rad(-50.0 + day_t * 100.0), 0)
-	sun.light_energy = lerpf(0.012, 1.55, daylight)  # (at night, the faintest moon)
+	sun.light_energy = lerpf(0.012, 1.15, daylight)  # (at night, the faintest moon)
 	sun.light_color = Color(0.7, 0.78, 1.0).lerp(Color(1.0, 0.91, 0.74).lerp(Color(1.0, 0.62, 0.36), low), daylight)
 	# dawn and dusk: a lavender top over a peach horizon; noon: clear blue washing out to pale at the horizon; night: deep blue
 	var lit := clampf(daylight * 2.4, 0.0, 1.0)  # twilight is already bright: the sky does not wait for full day to turn from night
@@ -77,6 +84,7 @@ func update(frac: float) -> void:
 	env.ambient_light_energy = lerpf(0.05, 0.52, daylight)
 	env.adjustment_contrast = lerpf(1.0, 1.2, daylight)  # (by day only: at night it would crush what little shows)
 	env.adjustment_saturation = lerpf(1.0, 1.22, daylight)
+	env.glow_intensity = 0.4 * daylight  # (not at night: the lamps stay as they are)
 	if _lamps != null:
 		_lamps.set_lit(daylight < 0.35)
 	env.fog_light_color = horizon

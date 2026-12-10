@@ -11,7 +11,7 @@ func _init(world: World) -> void:
 
 
 ## The open machine whose output answers `cls`, that this drone can afford: best value, which is
-## dollars per unit of the bar plus a little for the walk. In its own zone, or in `zone` (Borders asks about the next tile).
+## dollars per unit of the bar plus a little for the walk. In its own zone, or in `zone`.
 func best_supply(d: Drone, cls: String, zone := "") -> Machine:
 	return best_offer(d, cls, zone).get("machine")
 

@@ -42,6 +42,10 @@ var ware_cap := 3
 ## A farm: its rate and shelf are for one plot of its ground (OsmFarms.PLOT), and it works as many as it has (Machine.plots).
 ## It crafts nothing: its crop grows in stages and comes in whole (Crops, Crop); the rate is what that averages.
 var by_area := false
+## A miner's pit (Catalog.MINES): it digs its item out of the ground, and only stands on mining ground (OsmFarms.MINING: a quarry,
+## a mapped shaft or well), whatever the map says that ground holds. It makes its item from nothing, at a flat price, and climbs
+## from a hobbyist's pit to a mine by its ladder.
+var mine := false
 ## A victory garden, not a farm: its one bed is the small square behind its stand, and no ground is counted.
 var garden := false
 ## Inputs it works without, and does better with: raw -> how many of it make one more of its item (a farm's or garden's compost:
@@ -64,9 +68,18 @@ func _init(machine_id: String, display_name: String, made: String) -> void:
 	item = made
 
 
-## How `product` is made: {"inputs", "rate", "cap", "supply"}.
+## What its level-1 item can be made of instead (inputs -> units, like `inputs`): a smithy's copper of ore, or of sorted metal
+## scrap. A list, each one a whole set of inputs (a fertilizer works': leftovers, or compost). A product's own `alts` says the same
+## of it. A craft uses `inputs` if it has them, else the first of these it has (Machine.working_recipe), and it holds a store of all.
+var alts: Array = []
+## What one of a boost input (`boost`) makes of the item, where not one: fertilizer, which is worth several of the compost it
+## takes the place of.
+var boost_makes := {}
+
+
+## How `product` is made: {"inputs", "rate", "cap", "supply", and "alts" (the other inputs it may be made of), "makes"}.
 func recipe_of(product: String) -> Dictionary:
-	return products.get(product, {"inputs": inputs, "rate": rate, "cap": cap, "supply": {}})
+	return products.get(product, {"inputs": inputs, "alts": alts, "rate": rate, "cap": cap, "supply": {}})
 
 
 ## Everything it can ever make, its level-1 item first.

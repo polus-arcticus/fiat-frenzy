@@ -36,19 +36,6 @@ func add_trams(w: World) -> void:
 		w.transit.add_on(called, "tram", line, at)
 
 
-## The tram's stops by the station, one each way: where passersby come and go.
-func station_stops() -> Array:
-	var out: Array = []
-	for called in [Scenario.TRAM_QUEST, "tram_west"]:
-		for r in sc.district.get("routes", []):
-			if str(r.ref) != Scenario.TRAM or eastbound(r) != (called == Scenario.TRAM_QUEST):
-				continue
-			for s in r.stops:
-				if str(s.name) == Scenario.TRAM_WAITS[Scenario.TRAM_QUEST]:
-					out.append(Vector2(s.at[0], s.at[1]))
-	return out
-
-
 ## The shuttle, waiting inside the gate. Its line is laid out by hand (SecurityGate.plan): from its pad inside the gate, round
 ## the market hall and along the plaza, to the bank's door; and back.
 func add_shuttle(w: World) -> void:

@@ -22,8 +22,9 @@ func test_slow_the_storys_two_markets_keep_their_people_up() -> void:
 	w.passersby.gates.clear()  # (the town's balance is measured by itself: passersby only add to what it sells)
 	Atom.grow(w, sc.market_city)
 	Atom.grow(w, sc.ecb_market)
+	for zone in [StoryGround.HOME_TILE, Scenario.ECB_ZONE]:
+		Fixtures.fund(w, zone)  # (both at the start: the one the hero is not in lives on in summary, and tires)
 	for pair in [[StoryGround.HOME_TILE, sc.start], [Scenario.ECB_ZONE, sc.ecb_market.pos]]:
-		Fixtures.fund(w, pair[0])
 		w.player.pos = pair[1]
 		var downs := 0
 		for i in int(Clock.DAY_SECONDS) * 3:

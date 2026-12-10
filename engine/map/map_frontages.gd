@@ -51,6 +51,7 @@ static func of(district: Dictionary, hollow := {}) -> Array:
 	var roads := _roads(district.get("roads", []))
 	var walls := _buildings(district.get("buildings", []))
 	var things: Array = district.get("street", {}).get("points", [])
+	var tracks: Array = district.get("rail", {}).get("tracks", [])
 	var out: Array = []
 	for b in district.get("buildings", []):
 		var id := int(b.id)
@@ -87,10 +88,13 @@ static func of(district: Dictionary, hollow := {}) -> Array:
 			for end: Vector2 in [a, a + dir * span]:
 				var there := _faced(roads, end, face)
 				room = minf(room, float(there.room) if not there.is_empty() else 0.0)
-			var terrace := room >= TERRACE_ROOM and dice.randf() < TERRACE_CHANCE
+			# (nothing may run between the wall and what stands out from it: a lane or a tram would put the tables on its far side)
+			var terrace := room >= TERRACE_ROOM and dice.randf() < TERRACE_CHANCE and _open(roads, tracks, a, dir, face, span, room - TREE_STRIP)
 			var cafe := terrace or (float(street.room) >= CAFE_ROOM and dice.randf() < CAFE_CHANCE)
 			var rail_out := room - TREE_STRIP if terrace else RAIL_OUT
 			var table_out := rail_out - 1.1 if terrace else TABLE_OUT
+			if cafe and not terrace and not _open(roads, tracks, a, dir, face, span, rail_out):
+				cafe = false
 			if cafe and things.any(func(t): return Geometry2D.get_closest_point_to_segment(t.at, a + face * table_out, a + dir * span + face * table_out).distance_to(t.at) < 2.0):
 				cafe = false
 				terrace = false
@@ -197,6 +201,17 @@ static func shift_clear(spots: Array, district: Dictionary, tile_key: String, ho
 			if to.is_finite():
 				s.at = to
 				break
+
+
+# Is the ground before a wall free of carriageways and tracks, from the wall out to `deep`?
+static func _open(roads: Dictionary, tracks: Array, a: Vector2, dir: Vector2, face: Vector2, span: float, deep: float) -> bool:
+	for i in ceili(span) + 1:
+		for j in ceili(deep) + 1:
+			var at := a + dir * minf(i, span) + face * minf(j, deep)
+			if roads.get(Vector2i((at / GRID).floor()), []).any(func(seg): return seg.kind not in Kerbs.LEVEL and Geometry2D.get_closest_point_to_segment(at, seg.a, seg.b).distance_to(at) < float(seg.w) * 0.5) \
+					or MapAvenues.on_a_track(tracks, at):
+				return false
+	return true
 
 
 # The street a wall at `at`, facing `face`, looks out on: {kind, room (pavement between them)}, or {}.

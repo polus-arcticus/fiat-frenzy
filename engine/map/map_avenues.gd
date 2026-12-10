@@ -62,7 +62,7 @@ static func of(district: Dictionary, within := Rect2()) -> Array:
 					t += EVERY
 					if (within.has_area() and not within.has_point(at)) or _close(planted, at, EVERY * 0.7) or OsmWater.wet(water, at) \
 							or _walled(walls, at) or _on_a_street(near, at, ri) or things.any(func(p): return (p as Vector2).distance_to(at) < CLEAR) \
-							or _on_a_track(tracks, at):
+							or on_a_track(tracks, at):
 						continue
 					_put(planted, Rect2(at, Vector2.ZERO), at)
 					out.append({"at": at, "colour": posmod(dice / 1000, COLOURS)})
@@ -95,7 +95,7 @@ static func _on_a_street(near: Dictionary, at: Vector2, own: int) -> bool:
 		and Geometry2D.get_closest_point_to_segment(at, seg.a, seg.b).distance_to(at) < float(seg.w) * 0.5 + 1.0)
 
 
-static func _on_a_track(tracks: Array, at: Vector2) -> bool:
+static func on_a_track(tracks: Array, at: Vector2) -> bool:
 	for t in tracks:
 		var pts: PackedVector2Array = t.pts
 		for s in pts.size() - 1:

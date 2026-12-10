@@ -546,6 +546,9 @@ const DASH := Vector2(3.0, 9.0)  # a lane line's dash, and how far apart they st
 
 
 static func _road(drape: Drape, streets: Buf, ri: int, pts: PackedVector2Array, width: float, cls: String, pave := [], bike := [], surface := "", lanes := 0) -> void:
+	# (where streets overlap, at their joints and crossings, one lies a hair above the other: at one height their colours would
+	# fight, pixel by pixel, and flicker)
+	var lift := (ri % 4) * 0.0003
 	var paved := cls == "pedestrian"
 	var side_w := width + (0.0 if paved else 3.4)
 	var side_col: Color = SURFACES.get(surface, STONE).lerp(STONE, 0.4) if paved else SIDEWALK
@@ -565,9 +568,9 @@ static func _road(drape: Drape, streets: Buf, ri: int, pts: PackedVector2Array, 
 		if paved:  # level paving, wall to wall (a street with kerbs has its pavements raised: Kerbs, _kerbs)
 			for side in 2:
 				var sgn := 1.0 if side == 1 else -1.0  # the right-hand side is along +nrm
-				_band(drape, streets, ri, p - ext, q + ext, nrm * sgn, 0.0, float(reach[side]), 0.015, side_col)
+				_band(drape, streets, ri, p - ext, q + ext, nrm * sgn, 0.0, float(reach[side]), 0.015 + lift, side_col)
 		else:
-			_strip(drape, streets, ri, p - ext, q + ext, nrm, width * 0.5, 0.03, road_col)
+			_strip(drape, streets, ri, p - ext, q + ext, nrm, width * 0.5, 0.03 + lift, road_col)
 			if lanes >= 2 and road_col == ASPHALT:  # (painted lines on asphalt: a dashed one between each lane)
 				for lane in range(1, lanes):
 					var off := -width * 0.5 + width * float(lane) / float(lanes)
@@ -582,7 +585,7 @@ static func _road(drape: Drape, streets: Buf, ri: int, pts: PackedVector2Array, 
 				continue
 			var sgn := 1.0 if side == 1 else -1.0
 			if kind == "lane":  # inside the carriageway, along its edge
-				_band(drape, streets, ri, p - ext, q + ext, nrm * sgn, width * 0.5 - 1.5, width * 0.5, 0.04, BIKE_LANE)
+				_band(drape, streets, ri, p - ext, q + ext, nrm * sgn, width * 0.5 - 1.5, width * 0.5, 0.04 + lift, BIKE_LANE)
 			else:               # a track: on the pavement, beside the kerb
 				_band(drape, streets, ri, p - ext, q + ext, nrm * sgn, width * 0.5, width * 0.5 + 1.8, Kerbs.HEIGHT + 0.01, BIKE_TRACK)
 
@@ -597,6 +600,9 @@ const FIELD_Y := 0.008        # above the ground and the parks, under the water,
 const ROWS := {
 	"grain": [5.0, Color(0.83, 0.71, 0.36), Color(0.74, 0.62, 0.30)],
 	"cotton": [5.0, Color(0.55, 0.45, 0.33), Color(0.84, 0.84, 0.78)],
+	"coffee_beans": [4.0, Color(0.34, 0.5, 0.28), Color(0.45, 0.33, 0.25)],
+	"quarry": [6.0, Color(0.66, 0.6, 0.5), Color(0.58, 0.53, 0.46)],  # (mining ground: bare earth and stone)
+	"mine": [6.0, Color(0.5, 0.46, 0.42), Color(0.44, 0.4, 0.37)],
 	"fruit": [3.0, Color(0.45, 0.60, 0.33), Color(0.55, 0.43, 0.32)],
 	"allotment": [7.0, Color(0.44, 0.60, 0.31), Color(0.57, 0.45, 0.31)],
 	"glasshouse": [3.0, Color(0.80, 0.88, 0.90), Color(0.62, 0.73, 0.78)],

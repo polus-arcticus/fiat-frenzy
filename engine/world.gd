@@ -15,6 +15,7 @@ var fires: Array[BarrelFire] = []
 var panels: Array[SolarPanel] = []  # the hero's solar panels, each a socket by day (Phone)
 var bins: Array[WasteBin] = []  # the town's base inputs: its garbage, recycling and organics bins, and its fountains
 var hospitals: Array[Hospital] = []
+var hauler_stalls: Array[HaulerStall] = []  # the runners' stalls
 var bottle_depots: Array[BottleDepot] = []  # where bottles are worth their deposit, and the town's fund (see Deposit)
 var vehicles: Array[Vehicle] = []  # what the hero can ride: trams, trains and buses, the golf cart, the taxi (Transit; each by its name)
 var ambulances: Array[Ambulance] = []
@@ -51,7 +52,7 @@ var author := ""
 var seeding := true
 var _seeded := {}  # zone -> how many things have been named in it while seeding
 var _made := 0     # how many things have been named during play
-var _lookup := {}  # uid -> Drone or Machine (the things others refer to by uid)
+var _lookup := {}  # uid -> Drone, Machine, WasteBin or HaulerStall (the things others refer to by uid)
 
 ## The model's only dice. Nothing in the sim calls the global randf: so a world run twice from the same state does the same
 ## thing, and a tile seeded twice comes out the same (see random()).
@@ -81,7 +82,7 @@ var heating: Heating
 # The people's (npc/)
 var needs: Needs
 var logistics: Logistics
-var borders: Borders
+var freight: Freight  # long-distance goods, bay to bay
 var cash: Cash
 var rescue: Rescue
 var chatter: Chatter
@@ -113,7 +114,7 @@ var _end_of_tick: Array = []
 ## The systems whose state is saved, by their field here (Snapshot saves them). Summary, Walking, Navigation and Heating hold nothing a save needs (the scenario
 ## rebuilds them). This is the one list: a new system with state is added here, beside its field.
 const SAVED := ["clock", "ledger", "needs", "logistics", "gun", "gun_tree", "commerce", "cash", "levels", "rescue", "chatter",
-	"hero", "riding", "sage", "portals", "transit", "taxis", "skating","quests", "attention", "zones", "borders", "deposit",
+	"hero", "riding", "sage", "portals", "transit", "taxis", "skating","quests", "attention", "zones", "freight", "deposit",
 	"lodging", "passersby", "buggies", "phone", "banks"]
 
 
@@ -135,12 +136,12 @@ func _init(game := true) -> void:
 	heating = Heating.new()
 	zones = Zones.new(self)
 	summary = TileSummary.new(self)
-	borders = Borders.new(self)
+	freight = Freight.new(self)
 	deposit = Deposit.new(self)
 	lodging = Lodging.new(self)
 	passersby = Passersby.new(self)
 	areas = Areas.new(self)
-	_end_of_tick = [rescue, borders, levels, lodging, passersby, areas, chatter]
+	_end_of_tick = [rescue, freight, levels, lodging, passersby, areas, chatter]
 	if game:
 		_attach_game()
 
@@ -184,7 +185,7 @@ func mint(thing: Object) -> Object:
 	else:
 		thing.uid = "%s/%d" % [author, _made]
 		_made += 1
-	if thing is Drone or thing is Machine:
+	if thing is Drone or thing is Machine or thing is WasteBin or thing is HaulerStall:
 		_lookup[thing.uid] = thing
 	return thing
 
@@ -223,7 +224,7 @@ func thing(uid: String) -> Object:
 ## The lookup is rebuilt from the lists (after a load has replaced them).
 func reindex() -> void:
 	_lookup.clear()
-	for list in [drones, visitors, machines, heroes]:
+	for list in [drones, visitors, machines, heroes, bins, hauler_stalls]:
 		for t in list:
 			_lookup[t.uid] = t
 	if player != null:
@@ -271,6 +272,18 @@ func add_vendor(machine_kind: String, at: Vector2, wallet := 0.0, working := tru
 
 ## A farm's stand at `at`, facing `toward`, working `plots` plots of `crop` (OsmFarms), and its farmer behind the counter, broke
 ## to start with: someone of the town like any keeper (Lodging brings one for a tent).
+## The crowd of tile `zone`, estimated from its map: where they come and go (MapBusy), how many pass, the walks they take and
+## how heavy each street is (MapTraffic). Every tile of every world gets its crowd here: it is part of the simulation, and no
+## landing or story makes one of its own (what a story knows of a place, it puts on the map: `doors`).
+func add_crowd(zone: String, district: Dictionary) -> void:
+	for gate in MapBusy.gates(district, zone):
+		passersby.gates.append({"zone": zone, "at": gate.at, "kind": gate.kind})
+	var traffic := MapTraffic.of(district, zone)
+	passersby.busy[zone] = traffic.factor
+	passersby.walks[zone] = traffic.walks
+	passersby.streets[zone] = traffic.streets
+
+
 func add_farm(crop: String, at: Vector2, toward := Vector2(0, 1), plots := 1) -> Drone:
 	var d := add_vendor(crop + "_farm", at, 0.0)
 	d.look = "keeper"
@@ -343,6 +356,19 @@ func add_runner(at: Vector2, wallet := 15.0) -> Drone:
 	d.home = at
 	d.speed = d.runner.rig().speed
 	return d
+
+
+## A stall for the runner `d` at `at`, facing `toward`: they wait behind it from now on.
+func add_hauler_stall(d: Drone, at: Vector2, toward := Vector2(0, 1)) -> HaulerStall:
+	var s := HaulerStall.new(at, toward)
+	s.zone = d.zone
+	mint(s)
+	s.owner = d.uid
+	d.home = s.post()
+	d.pos = s.post()
+	hauler_stalls.append(s)
+	zones.invalidate()
+	return s
 
 
 ## The player's body: survival bars and a bag. They start with a little cash and some bread and water; after

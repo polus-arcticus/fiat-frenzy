@@ -268,9 +268,42 @@ func offers(wanted: String) -> bool:
 	return working and (residence == null or wares.has(wanted)) and output.count(wanted) >= 1
 
 
+## What else its item can be made of (MachineDef.alts, or its product's `alts`): [] if nothing.
+func alts() -> Array:
+	return def().recipe_of(item).get("alts", [])
+
+
+## What it makes of now: its recipe, unless it has not got a craft's worth of that and has of an alternative (alts()), the first
+## of which it has then does instead. (All are held in store: Machine.refit, per_craft.)
+func working_recipe() -> Dictionary:
+	if _has_for(recipe):
+		return recipe
+	for other in alts():
+		if _has_for(other):
+			return other
+	return recipe
+
+
+## Every input it takes, one stream each: its recipe's, then those only an alternative names (Lockers gives each its own
+## container, and a line from it to the work).
+func streams() -> Array:
+	var out: Array = recipe.keys()
+	for other in alts():
+		for raw in other:
+			if not raw in out:
+				out.append(raw)
+	return out
+
+
+func _has_for(r: Dictionary) -> bool:
+	return r.keys().all(func(raw): return input.count(raw) >= int(r[raw]))
+
+
 ## Units of `raw` one round of crafting takes: one of its item and one of each ware (what its input store is sized by).
 func per_craft(raw: String) -> int:
-	var n: int = recipe.get(raw, 0)
+	var n: int = int(recipe.get(raw, 0))
+	for other in alts():
+		n = maxi(n, int(other.get(raw, 0)))
 	for ware in wares:
 		n += int(wares[ware].get(raw, 0))
 	return n
@@ -344,6 +377,10 @@ func refit() -> void:
 		residence.shelter.warm_rate = float(d.ladder.stat(level, "warm", d.warm))
 		_solid = null
 	var raws := recipe.keys()
+	for other in alts():
+		for raw in other:
+			if not raw in raws:
+				raws.append(raw)
 	for ware in wares:
 		for raw in wares[ware]:
 			if not raw in raws:
@@ -410,9 +447,10 @@ func _compost() -> void:
 	var boost := def().boost
 	for raw in boost:
 		var per := maxi(1, ceili(float(boost[raw]) / (1.0 + compost_bonus)))  # (a wasteman near makes it go further: Areas)
-		while input.count(raw) >= per and stock() < capacity():
+		var gives: int = int(def().boost_makes.get(raw, 1))
+		while input.count(raw) >= per and stock() + gives <= capacity():
 			input.take(raw, per)
-			harvested(output.add(item, 1))
+			harvested(output.add(item, gives))
 
 
 func step(dt: float) -> void:
@@ -446,7 +484,8 @@ func _sort() -> void:
 func making() -> bool:
 	if not working or not active() or crop != null or residence != null or not def().sorts.is_empty():
 		return false
-	return stock() + makes() <= capacity() and recipe.keys().all(func(raw): return input.count(raw) >= int(recipe[raw]) - floori(float(spared.get(raw, 0.0)) + recipe[raw] * saving(item) + 0.001))
+	var r := working_recipe()
+	return stock() + makes() <= capacity() and r.keys().all(func(raw): return input.count(raw) >= int(r[raw]) - floori(float(spared.get(raw, 0.0)) + r[raw] * saving(item) + 0.001))
 
 
 func craft() -> void:
@@ -459,17 +498,18 @@ func craft() -> void:
 		return  # (a tent city's own item is its beds: nothing to make; a farm's grows, and comes in whole: Crop)
 	var use := {}  # raw -> the whole units this craft takes
 	var left := {}
-	for raw in recipe:
-		var owed: float = float(spared.get(raw, 0.0)) + recipe[raw] * saving(item)
+	var made_of := working_recipe()
+	for raw in made_of:
+		var owed: float = float(spared.get(raw, 0.0)) + made_of[raw] * saving(item)
 		var whole := floori(owed + 0.001)
-		use[raw] = int(recipe[raw]) - whole
+		use[raw] = int(made_of[raw]) - whole
 		left[raw] = owed - whole
 		if input.count(raw) < use[raw]:
 			return
 	price = Pricing.after_craft(price, floor_price(), tick, stock(), capacity())
 	if stock() + makes() > capacity():
 		return
-	for raw in recipe:
+	for raw in made_of:
 		input.take(raw, use[raw])
 		spared[raw] = left[raw]
 	output.add(item, makes())

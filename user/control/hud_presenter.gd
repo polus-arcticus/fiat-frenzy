@@ -44,7 +44,6 @@ func update(delta: float, time_scale: float) -> void:
 	var aimed: Drone = null if inventory.visible or world.phone.screen_on else gun.aim().drone
 	hud.show_offer(world.gun.offer(aimed) if aimed != null and world.gun_tree.invests() and gun.enabled and not gun.suppressed else {})
 	hud.show_target(aimed, world)
-	world.quests.watch(player.ground_pos())
 	for line in world.quests.take_news():
 		hud.notify(line)  # what the player has just done, in words
 	var now := world.quests.objective()

@@ -146,6 +146,8 @@ func run(effects: Array) -> void:
 # --- the quests -------------------------------------------------------------------------------------------------------
 
 func step(_dt := 0.0) -> void:
+	if _w.player != null:
+		watch(_w.player.pos)  # (the objectives the hero's whereabouts finish are the model's to note, with no screen drawing them)
 	for d in guests():
 		if d.bars.hunger < HUNGRY:
 			_was_hungry[d.uid] = true

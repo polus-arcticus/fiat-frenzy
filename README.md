@@ -169,8 +169,8 @@ or office building does. All of a world's doors lead to one room, and its lift g
 story's tiles use the room upstairs at the ECB. Banks are on the map (M). A tile cached before bank points were asked for
 knows only the buildings tagged as banks until its land is fetched again.
 
-**Zones** (`Zones`). Everything is in one zone, a tile, and searches stay there but for runners and carts over a border
-(`Borders`). The hero's tile and those round it run in full, the rest in summary (`TileSummary`); a story town sleeps until
+**Zones** (`Zones`). Everything is in one zone, a tile, and searches stay there but for runners picking over the next tile's bins
+and shipments hopping between logistics bays (`Freight`). The hero's tile and those round it run in full, the rest in summary (`TileSummary`); a story town sleeps until
 visited. Passersby (`Passersby`), as many as the map suggests (`MapBusy`), buy from stands and leave. They are only drawn
 and walk in the hero's tile; everywhere else (the tiles round them, and those in summary) the same crowd is run virtually
 (`Passersby.step_summary`: the same errands and the same sales, no walk, held to what the street holds at once), so a town the
@@ -188,8 +188,10 @@ umbrellas (leapt onto from an awning), and rows of **trees** (`MapAvenues`), one
 clear of both (`MapFrontages.shift_clear`). Only the
 hero bumps into them: townspeople walk through.
 
-**The look** is watercolour pushed to high contrast: warm sun against violet-blue shade (`DayNight`), saturated single
-colours (`CityBuilder.PALETTE`), walls washed darker at the foot, and no boost at night, which stays black.
+**The look** is polished and pearly, like epoxy over one clean colour (`watercolor_surface.gdshader`, named for the paper look
+it replaced): smooth light, warm sun against violet-blue shade (`DayNight`), a pink-to-aqua pearl at glancing angles, wet
+roads that mirror the shop windows at night, and a night that stays black. No noise textures or screen filter on surfaces:
+they blotched and flickered. Overlapping streets lie a hair apart for the same reason.
 
 **The phone** (`Phone`) is gear too, bought of an electronics bench at level 4 and held up in first person (C). Its charge
 (the yellow bar) lasts 1,800 s in the pocket and 300 s looked at, and a call takes 3%. E plugs it in at a yellow socket: one
@@ -310,6 +312,48 @@ Presentation is a `view/` folder, a `_view` or `_screen` name, or a node in `con
 defined once, as data. Screens register with `ScreenStack` and never switch controls themselves. `World.new(false)` is the
 simulation alone, for benches.
 
+**The simulation runs without the 3D world (2026-12-09).** The economy never depends on a view, a body or a scene: a `World`
+is a `RefCounted`, movement is model data (`Walking`, `RoadGraph`, `Navigation`, `Footprint`), and `test_architecture` forbids the
+physics space, navigation server, scene clock and the view's `Ground` in any model file. Only the hero's position is pushed in
+by the controller; what it *does* (crossing a doorway, picking up money, noting objectives: `Hero.step`, `Quests.step`) is the
+tick's. What runs where:
+- the hero's tile and its eight neighbours run in full detail; every other tile, and every tile nobody has visited yet
+  (`Zones.asleep`), runs in **summary** (`TileSummary`, 10 s jumps): businesses, bins and crops produce, runners haul, people buy,
+  levels climb, shipments hop between bays. An unvisited tile's people hunger and buy like anyone's;
+- summary has no walking, but an errand is **charged its walk**: the legs from where the drone stands, by the streets and over
+  the hills (`Walking.walk`), at its pace, into `Drone.busy`; the drone then stands where the errand ended, so far trips are
+  slower than near ones and the next is measured from there. An errand is done as it begins, so what it brings is up to one trip early;
+- `Crop.step` is independent of `dt`, so a long jump grows what many short ones would.
+Not yet: catching a world up by the real time spent away from the save, and several worlds at once. Cost of a 0.1 s tick
+(`tools/bench_zones.gd`, 9 people and 7 businesses a market; measured 2026-12-09): 1 market 0.6 ms; 4: 3.9 ms in one zone, 2.4 a
+zone each, **0.8 with one running and the rest in summary**; 8: 13.4 / 4.9 / **1.1**; 16: 59 / 9.8 / **1.7**. A zone alone
+grows worse than linearly (planning scans every drone and machine in it); fencing zones and summarising the rest keeps it flat.
+
+**The crowd (2026-12-10).** Part of the simulation, built for every tile of every world by `World.add_crowd` from its map; no
+landing or story makes its own (a story puts what it knows on the map: `doors`, the station's). `MapTraffic` estimates **density**
+(each building's floor area as residents or workers by its kind) and **foot traffic**: walks from homes to stops and shops, from
+stops to work and through the tile, laid along the streets and weighted. Passersby take those walks and buy only within 25 m of
+the streets they walk (`Passersby.walk_in`, `_off_way`), so a stall on a heavy street sells and one up a back alley hardly does.
+How many pass is what a tile's walks add up to (3000: an ordinary crowd), and the map (M) washes the heavy streets raspberry on
+one scale for every tile (3000 on a stretch: full), so places compare. Both scales were set from the story's Frankfurt tiles; the
+other numbers (floor per person, what a stop draws, fade with distance) are guesses. **The player picks the market's spot** on each
+new tile (`SiteScreen`, after its map is fetched, before the world is built): the same wash, the figure under the pointer, and
+where the camp would stand for a click (`TileLanding.camp_for`; it needs room, so it may move off the click).
+
+**Placing a new worker (2026-12-10).** Choosing someone with a stall at the tent screen closes it for the ghost (as for a barrel
+fire): their stall, with the tent beside it in a ring and a camp's pile. Within 6 m of the hero, 60 m of the tents, on open level
+ground; paid as it goes down, a sign there until they come (`Lodging.claim`). Gardens and pits are not placed. A stall once down
+can't be moved. A **runner** has a stall too (`HaulerStall`, their place to wait; to grow into a depot, not built: no stock yet). Next, agreed: an auto/manual choice at founding, a Q build menu, a tight-space auto layout.
+
+**Logistics bays (2026-12-10).** A runner's stall is a bay. A business whose town has **no source at all** of something it needs
+is sent it from further off (`Freight`): each runner carries it one hop, bay to bay, as far as their rig reaches (200 m by cart,
+600 m with a trailer), and only when their own town wants nothing carried. Every leg earns its own fee, paid by the business that
+gets the goods, so far goods are dearer. A shipment keeps its route as a list of bays (`path`): a hand-laid route would be the
+same list (not built). Part of the simulation, so it runs in towns out of sight. Goods leave a tile no other way. A runner's
+stall may go up to 250 m from its tents, inside their tile, as an **outpost** (`Lodging.BAY_REACH`): its runner relays first, and
+walks back to shop. The map (M) shows bays, how far each carries, their links, and shipments on the way. Crossing empty tiles
+is left to planes, boats and trains, later. Not yet: stock held at a bay, cargo drawn on the runner (they look empty-handed).
+
 **Adding a feature:** a folder in its space; in `World` a field, `_end_of_tick` if it ticks and `SAVED` if it has state; its
 controller in `GameController`; new things into `World.arrivals` so `WorldViews` draws them. After a new `class_name`, run
 `godot --headless --path . --import`.
@@ -362,8 +406,35 @@ list, are not done.
 
 **Hazards, a possible direction.** Police and fire each need a hazard to answer (crime, spreading fire). Not planned.
 
-**Other salvage.** Trailers for haulers of metal and wheels; glass and plastic. (Each new sorted kind lowers the odds of
-the right piece from the sorting line, now one in three: the sorted recipes need pricing again with it.)
+**Wood (built 2026-12-09, awaiting review).** The sorting line's fourth kind is **wood scrap** (one in four pieces: a sorted
+piece now costs four scrap), which a camp's board decks and the hostel's levels count. A **tree garden** (`wood_garden`, tree
+gardener, chosen like the other gardeners) grows a willow coppice (`Crops`, six stages over four days, sourced in `crops.gd`):
+wood, 0.2 a minute, six compost for one more. A **carpenter's bench** (`carpenter_bench`, a chosen trade like the wasteman, in
+no atom grown unchosen) makes planks of scrap or sorted wood scrap, and from level 2 (Trailer workshop) **trailers** of scrap and
+four wood. Nothing asks for a trailer yet: the bike hauler's level (`Runner.LADDER`) does not take one, and the bench has no stand
+art of its own (a plain timber stall). Still open: glass; metal for trailers.
+Each new sorted kind lowers the odds of the right piece from the sorting line: the sorted recipes need pricing again with it.
+**Mining (2026-12-09, awaiting review).** The map's **mining ground** joins the farm land list (`OsmFarms`, `World.farms`, marked
+`mining`): `landuse=quarry` areas, and mineshafts, adits and oil wells (`man_made=*`, nodes made a 14 m square), each with a post and
+a sign ("Quarry (sand)"). The land query asks for them without a new cache version (as bank points did: a tile cached before has
+none until its land file is fetched again). There are no quarries or mines of the seven resources in Frankfurt's map: about 20
+sand, gravel and stone pits, and three disused iron shafts at Bad Homburg. So **a miner may dig any resource on any mining ground**:
+the player picks. Seven pits (`Catalog.MINES`: iron ore, copper ore, coal, crude oil, rare earth, potash, phosphate), seven
+miners on the tent screen under **Mining** (`<ore>_miner`, only on mining ground within 220 m: `Lodging._mine_sites`). A pit digs
+its item from nothing at a flat authored price, a fifth of a unit a minute as a **hobby miner** (like a garden), then a **small mine**
+(60 scrap) and a **mine** (300 scrap), a quarter faster each level. **Nothing consumes any of the seven yet**, so a miner earns
+nothing until a trade asks for one. The pit's art is a windlass over a hole and a heap of ore, not yet looked at in a screenshot.
+**Coffee (2026-12-09).** One more crop in the gardening and farming tree (`Crops` is data: a crop is a table entry, a garden, a farm
+and a gardener row, `Catalog.COMPOST`/`SLOW_CROPS`). The item is `coffee_beans` (`coffee` is the drink): a coffee garden, a
+coffee gardener on the tent screen, a glasshouse trial of five stages over four days, six compost for one more. The water stand's
+**level 3, Coffee stand** (a Barista, 100 scrap), makes coffee of 4 water and a garden's beans for 4 cups. A map field tagged
+`crop=coffee` grows it. Sources in `crops.gd`, from search summaries, pages not read in full.
+**Plastic and the depot (2026-12-09).** The sorting line's fifth kind is **plastic scrap**, which the water stand's levels count.
+**Raw scrap goes only to a working sorting line when one is within a runner's reach** (`Levels.takes_raw_scrap`, read by
+`FreightBoard`): a shop with a level or a sorted recipe to feed is not asked for raw scrap then, only for the sorted kind off the
+line's shelf, so a hauler never chooses between shop and depot. A business whose recipe or wares are raw scrap (the tent keeper's)
+still takes it. The depot's line has a locker for raw scrap in and one cabinet out for each sort (`Lockers.SORTING`). The carpenter's
+bench has a stand of its own (`Stands`, TIMBER) and the tree garden a pile of willow wands and a sapling.
 
 **Relics, for the story.** Rare finds in the scrap (old coins, notes of dead currencies, a jester's playing card) that
 carry the thread of money dying long before the ending. A direction for the storyline in the near future.

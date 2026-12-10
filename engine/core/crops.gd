@@ -7,6 +7,27 @@
 ## German allotments, mostly vegetables and flowers, grow wheat here (a town's own bread); a new farm opens with last year's
 ## crop on half its shelf. Glasshouses grow strawberries (OsmFarms.crop_of), as much of Germany's early crop is grown under
 ## cover; cotton only where the map tags a field as cotton (it wants a long hot summer, which Germany hasn't).
+## Willow coppice (found by web search 2026-12-09, from the search results' summaries, the pages not read in full):
+## - first cut back to ground in the first winter, first harvest typically three years after it, cycle of 2 to 5 years:
+##   https://www.forestresearch.gov.uk/tools-and-resources/fthr/biomass-energy-resources/fuel/energy-crops/short-rotation-coppice
+## - planted in May, first year's growth cut back the following winter or early spring (Teagasc):
+##   https://t-stor.teagasc.ie/server/api/core/bitstreams/4e719e5f-c640-4cab-b5da-7d6d532c2b45/content
+## - stools regrow from root-stored carbohydrate reserves: https://www.esf.edu/willow/documents/8LivingSnowFenceCoppicing.pdf
+## - poplar and willow the common genera in Germany, rotations of 2 to 5 years: https://link.springer.com/10.1007/s12155-017-9885-9
+## - German short rotation coppice is coppiced several times (in general 3x) before replanting, poplar in the south and west,
+##   willow in the north: https://www.eurocoppice.uni-freiburg.de/intern/pdf/stsm/stsm-markoff-2016.pdf
+## What the game bends: a round of four days, and a harvested field starts again from planting.
+## Coffee (found by web search 2026-12-09, from the results' summaries, the pages not read in full):
+## - seedlings moved out of the nursery at the matchstick stage, before the taproot is well developed (FAO):
+##   https://www.fao.org/4/ae939e/ae939e04.htm
+## - flower to ripe cherry about 9 to 11 months for arabica (University of California extension):
+##   https://ccfruitandnuts.ucanr.edu/sites/default/files/2020-07/329593.pdf
+## - three to four years to a first harvest, the first three mostly growth with no return (a coffee blog, so approximate):
+##   https://mycoffeeexplorer.com/blog/coffee-plant-life-cycle
+## - cherries do not ripen together, so harvesting is selective and repeated (said by the same search's results):
+##   https://ask.ifas.ufl.edu/publication/hs306
+## What the game bends: four days a round, a harvested bush starting from planting again, glasshouse growing in Germany.
+## Not said anywhere: the colours a cherry goes through, what a flower looks like, nursery times, what triggers flowering.
 ## Not sourced, so not said anywhere: sowing depth, frost-free day counts, when cotton is sown round the Mediterranean, what
 ## colour a strawberry goes while it ripens, which varieties, how much compost a strawberry bed wants.
 ##
@@ -113,6 +134,47 @@ static var TABLE := {
 			{"id": "pick", "name": "Picking", "when": "under glass from about mid April in the south; the main season runs April to July", "share": 0.22, "work": 60.0, "job": "pick the berries", "tool": "head", "harvest": true, "look": "berries",
 				"fact": "A strawberry does not ripen any more once it is picked, so it is picked ripe, and keeps best in the fridge. Picking goes on for about three weeks.",
 				"says": "Pick them ripe: they won't ripen in the basket. And keep them cool."},
+		]},
+	"wood": {"name": "Willow coppice", "days": 4.0,
+		"note": "A real coppice is cut back after its first year and then harvested every few years for a long time. Here a round is four days, and after the harvest the field starts again.",
+		"stages": [
+			{"id": "sow", "name": "Planting", "when": "spring", "share": 0.06, "work": 40.0, "job": "plant the cuttings", "tool": "drill", "look": "soil",
+				"fact": "Willow and poplar are planted as cuttings, not seed. A common practice is planting in May.",
+				"says": "No seed: you push a cutting, a bare stick, into the ground, and it roots."},
+			{"id": "first", "name": "First summer", "when": "the first growing season", "share": 0.24, "look": "stems",
+				"fact": "The cuttings make their first year's shoots in the first growing season.",
+				"says": "A whole year to put out its first shoots. Then we cut them off."},
+			{"id": "cutback", "name": "Cut back", "when": "the first winter, after the leaves fall", "share": 0.10, "work": 20.0, "job": "cut the shoots back to the ground", "tool": "head", "look": "winter",
+				"fact": "The first year's growth is cut back to near the ground in the first winter, after leaf fall, once the plants are dormant. It makes them send up more stems.",
+				"says": "It looks cruel, to cut a young tree to the ground. It comes back with more stems than before."},
+			{"id": "resprout", "name": "Stools resprout", "when": "the following spring", "share": 0.20, "look": "shoots",
+				"fact": "The cut stumps, called stools, grow new stems from the energy stored in their roots.",
+				"says": "The roots have been saving up. Every stool throws up a bundle of new stems."},
+			{"id": "grow", "name": "Growing on", "when": "the next few years", "share": 0.30, "look": "wands",
+				"fact": "Commercial coppice in Germany runs on rotations of about two to five years, of poplar and willow, and a stand is often cut about three times before it is replanted.",
+				"says": "Now it is only waiting. Poplar mostly in the south, willow in the north."},
+			{"id": "harvest", "name": "Winter harvest", "when": "the dormant season, often three years after the cut back", "share": 0.10, "work": 60.0, "job": "cut the wands", "tool": "head", "harvest": true, "look": "wands",
+				"fact": "Willow is harvested in the winter. A cycle of two to five years is usual, three typical, and the stools regrow afterwards.",
+				"says": "Winter, when it's dormant, and the ground's hard enough for the machines. The stools grow again by spring."},
+		]},
+	"coffee_beans": {"name": "Coffee (glasshouse trial)", "days": 4.0,
+		"note": "A real coffee plant takes three or four years to a first crop, and gives it for decades after. Here a round is four days. It is a tropical plant: where the map has none, it is a trial under glass.",
+		"stages": [
+			{"id": "sow", "name": "Planting out", "when": "after a time in a nursery", "share": 0.10, "work": 40.0, "job": "plant out the seedlings", "tool": "drill", "look": "soil",
+				"fact": "Coffee seedlings are moved out of the nursery early, before the main root is well developed.",
+				"says": "They start in a nursery. We move them out young, before the root has got long."},
+			{"id": "grow", "name": "Growing on", "when": "the first few years", "share": 0.30, "look": "stems",
+				"fact": "The first three years or so are mostly growth of the bush itself: there is little or no crop to sell.",
+				"says": "Years of nothing but leaves. You plant coffee for whoever is farming this land in four years."},
+			{"id": "bloom", "name": "Flowering", "when": "once the bush is grown", "share": 0.12, "work": 20.0, "job": "tend the bushes", "tool": "spreader", "look": "flowers",
+				"fact": "After the flowers come the cherries, which take about nine to eleven months to ripen.",
+				"says": "Flowers now, and then the cherries take most of a year."},
+			{"id": "ripen", "name": "Cherries ripen", "when": "about nine to eleven months after flowering", "share": 0.30, "look": "berries",
+				"fact": "A coffee cherry takes about nine to eleven months from flower to ripe fruit.",
+				"says": "Nearly a year from flower to ripe cherry. All you can do is wait."},
+			{"id": "pick", "name": "Picking", "when": "as the cherries ripen", "share": 0.18, "work": 60.0, "job": "pick the ripe cherries", "tool": "head", "harvest": true, "look": "berries",
+				"fact": "The cherries do not ripen all together, so picking is selective, and has to be repeated.",
+				"says": "Only the ripe ones, and then back for the rest."},
 		]},
 	"cotton": {"name": "Cotton (glasshouse trial)", "days": 2.0,
 		"note": "Real cotton takes 130 to 160 warm days. Here it is two. It needs a long hot summer: in the EU it is grown in Greece, Spain and Bulgaria, so where it is grown here it is a trial under glass.",

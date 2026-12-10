@@ -2,12 +2,12 @@
 ## (OsmImport), the first the one the game began on. Every tile starts the same way (`_seed`): a tent keeper's camp (an atom:
 ## its keeper, its bins and fountain) with a fire on the street nearest the point the player chose, where the hero sets foot,
 ## and bins littered over the rest of it (MapLitter). Nothing else: who lives there is the player's to choose. Passersby come and
-## go as busy as its map says (MapBusy). A tile can be added to a world already played (`add`, then `settle` once the save is
+## go as busy as its map says (World.add_crowd). A tile can be added to a world already played (`add`, then `settle` once the save is
 ## laid over the rest), and nothing already there is touched. No cast, quests or opening crash; the money gun is in hand from
 ## the start.
 ##
 ## The story is such a world too (Scenario): its own tiles, with what it changes of them said by overriding the methods for it
-## (`_site`, `_seed`, `_crowd`, `_run_lines`, `_start`, `_quests`, `openings`).
+## (`_site`, `_seed`, `_run_lines`, `_start`, `_quests`, `openings`).
 class_name TileLanding
 extends RefCounted
 
@@ -75,11 +75,10 @@ func add(tile_key: String, map: Dictionary, at_lat: float, at_lon: float, land: 
 	var place := {"key": tile_key, "lat": at_lat, "lon": at_lon, "district": map, "landform": shape, "site": camp,
 		"market": Vector2.ZERO, "spawn": Vector2.ZERO, "pending": pending}
 	if not camp.is_empty():
+		place.market = market_of(camp)
 		if camp.has("plaza"):  # (inside the ring, between its way in and the fire, looking across)
-			place.market = camp.point
 			place.spawn = (camp.point as Vector2) + (camp.out as Vector2) * RING_SPAWN
 		else:
-			place.market = StreetFrame.spot(camp, 0.0, "kerb", 0.6)
 			place.spawn = StreetFrame.spot(camp, SPAWN_ALONG, "kerb", SPAWN_OFF)
 	places.append(place)
 	_kerbs = null  # (the world's are longer now)
@@ -100,8 +99,20 @@ func _fell(map: Dictionary, middle: Vector2) -> void:
 
 # Where a tile's camp stands: a plaza with room for a ring near the point chosen, or else the street nearest it with room.
 func _site(map: Dictionary, tile_key: String, shape: Landform, chosen: Vector2) -> Dictionary:
+	return camp_for(map, tile_key, shape, chosen)
+
+
+## The camp a tile gets for the point `chosen` on it: what a landing builds, and what SiteScreen shows before it does.
+static func camp_for(map: Dictionary, tile_key: String, shape: Landform, chosen: Vector2) -> Dictionary:
 	var plaza := SiteFinder.plaza(map, tile_key, Atom.RING, shape, chosen)
 	return plaza if not plaza.is_empty() else SiteFinder.pick(map, tile_key, Atom.LAYOUT, shape, chosen, Atom.MARKET)
+
+
+## Where that camp's market is (Vector2.INF with no camp).
+static func market_of(camp: Dictionary) -> Vector2:
+	if camp.is_empty():
+		return Vector2.INF
+	return camp.point if camp.has("plaza") else StreetFrame.spot(camp, 0.0, "kerb", 0.6)
 
 
 ## `add` a tile from the cache (`dir`: TileSource). False if its map isn't there, it is in another region (TileKey) than the
@@ -276,7 +287,7 @@ func _ground(w: World, place: Dictionary) -> void:
 	w.zones.add_tile(place.key)
 	walls_and_parks(w, map, func(outline: PackedVector2Array): w.nav.add_static(place.key, outline), openings(), outlines)
 	w.farms.append_array(map.get("farms", []))
-	_crowd(w, place)
+	w.add_crowd(place.key, place.district)
 
 
 ## What `map` gives `w` that walkers and the cold read: every outline nobody walks through (its buildings, but for the `hollow`
@@ -292,14 +303,6 @@ static func walls_and_parks(w: World, map: Dictionary, wall: Callable, hollow :=
 	for area in map.get("green", {}).get("areas", []):
 		if area.kind == "green":
 			w.parks.append(area.poly)
-
-
-# Who passes through a tile: as many as its map says, from its stops and where its streets leave it (MapBusy).
-func _crowd(w: World, place: Dictionary) -> void:
-	var crowd := MapBusy.of(place.district, place.key)
-	w.passersby.busy[place.key] = crowd.factor
-	for gate in crowd.gates:
-		w.passersby.gates.append({"zone": place.key, "at": gate.at, "kind": gate.kind})
 
 
 # A tile's start: the camp (a tent keeper, standing, and a fire, with a place along the street kept for each who may come:

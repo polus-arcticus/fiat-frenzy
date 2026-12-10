@@ -176,7 +176,7 @@ func _build_prop() -> void:
 	_heap = null
 	_look = machine.look()
 	_made = machine.item
-	_raws = machine.recipe.keys()
+	_raws = machine.streams()
 	name = "Machine_%s" % machine.kind
 	_prop = Node3D.new()
 	add_child(_prop)
@@ -202,13 +202,11 @@ func _build_prop() -> void:
 			_stand()
 		"recycling_center":  # (the sorting line before its level: the kiosk is all there is to see)
 			pass
-		"sorting_line":  # three bins of sorted scrap on a trestle table, beside the kiosk
-			Look.box(_prop, Vector3(2.6, 0.08, 0.7), Vector3(2.6, 0.82, 0.0), Color(0.55, 0.4, 0.28))
+		"sorting_line":  # a trestle table beside the kiosk, a hopper on it, and a locker for raw scrap in and for each sort out (Lockers)
+			Look.box(_prop, Vector3(3.6, 0.08, 0.7), Vector3(2.8, 0.82, 0.0), Color(0.55, 0.4, 0.28))
 			for k in 4:
-				Look.box(_prop, Vector3(0.08, 0.8, 0.08), Vector3(1.45 + (k % 2) * 2.3, 0.4, -0.25 + (k / 2) * 0.5), Color(0.45, 0.33, 0.24))
-			for k in 3:  # metal, fabric, electronic
-				var colour: Color = [Color(0.62, 0.64, 0.68), Color(0.62, 0.42, 0.7), Color(0.25, 0.55, 0.78)][k]
-				Look.box(_prop, Vector3(0.7, 0.34, 0.5), Vector3(1.8 + k * 0.8, 1.04, 0.0), colour)
+				Look.box(_prop, Vector3(0.08, 0.8, 0.08), Vector3(1.1 + (k % 2) * 3.4, 0.4, -0.25 + (k / 2) * 0.5), Color(0.45, 0.33, 0.24))
+			Look.box(_prop, Vector3(0.7, 0.3, 0.5), Vector3(2.8, 1.0, 0.0), Color(0.45, 0.47, 0.52))  # the hopper the line is fed through
 		"compost_toilet":
 			_outhouse()
 		"electronics_bench":  # a stall of scrap-built gear: blue awning, a crate of parts
@@ -224,28 +222,132 @@ func _build_prop() -> void:
 			_bakery_goods()
 		"lemonade_stop":
 			_kiosk(Color(0.92, 0.78, 0.2))
-		"grain_farm", "fruit_farm", "cotton_farm", "grain_garden", "fruit_garden", "tractor":  # (at level 2 the tractor is the farmer's: DroneView; the stand is the same)
+		"carpenter_bench":
+			_stand()
+		"trailer_workshop":
+			_kiosk(Color(0.58, 0.42, 0.26))
+		"coffee_stop":
+			_kiosk(Color(0.42, 0.28, 0.2))
+		"metal_smith":
+			_smithy()
+		"refining_still":
+			_still()
+		"fertilizer_works":
+			_stall(Color(0.55, 0.6, 0.35), Color(0.94, 0.92, 0.8), Color(0.82, 0.8, 0.7), false)
+			for k in 6:  # sacks of it stacked at the side
+				Look.blob(_prop, Vector3(0.5, 0.34, 0.4), Vector3(-0.6 + (k % 3) * 0.42, 0.18 + (k / 3) * 0.32, 1.0), Color(0.84, 0.82, 0.72).darkened(0.05 * (k % 2)))
+		"wire_works":
+			_kiosk(Color(0.7, 0.42, 0.24))
+		"steelworks":
+			_kiosk(Color(0.42, 0.46, 0.52))
+		"magnet_works":
+			_kiosk(Color(0.6, 0.3, 0.34))
+		"motor_workshop":
+			_kiosk(Color(0.3, 0.46, 0.4))
+		"engine_workshop":
+			_kiosk(Color(0.3, 0.32, 0.36))
+		"grain_farm", "fruit_farm", "cotton_farm", "grain_garden", "fruit_garden", "wood_garden", "coffee_beans_garden", "coffee_beans_farm", "wood_farm", "tractor":  # (at level 2 the tractor is the farmer's: DroneView; the stand is the same)
 			if machine.item == "grain":
 				_farm_stand(Color(0.83, 0.74, 0.52), Color(0.88, 0.76, 0.42))
+			elif machine.item == "coffee_beans":
+				_farm_stand(Color(0.5, 0.36, 0.28), Color(0.4, 0.27, 0.2))
+			elif machine.item == "wood":
+				_farm_stand(Color(0.6, 0.5, 0.36), Color(0.62, 0.48, 0.32), true)
 			elif machine.item == "fruit":
 				_farm_stand(Color(0.76, 0.52, 0.52), Color(0.86, 0.5, 0.48))
 			else:
 				_farm_stand(Color(0.58, 0.69, 0.61), Color(0.95, 0.95, 0.92))
+		"small_mine":
+			_kiosk(Color(0.5, 0.44, 0.38))
+			_ore_heap(Lockers.TINTS.get(machine.item, Color(0.5, 0.5, 0.5)))
+		"mine":
+			_kiosk(Color(0.36, 0.34, 0.34))
+			_ore_heap(Lockers.TINTS.get(machine.item, Color(0.5, 0.5, 0.5)))
 		_:  # (a kind with no look of its own yet: a plain stall, a kiosk from level 2, so it is never invisible)
-			if machine.level > 1:
+			if machine.def().mine:
+				_pit_stand(Lockers.TINTS.get(machine.item, Color(0.5, 0.5, 0.5)))
+			elif machine.level > 1:
 				_kiosk(Color(0.45, 0.45, 0.42))
 			else:
 				_stall(Color(0.5, 0.5, 0.46), Color(0.9, 0.88, 0.82), Color(0.6, 0.58, 0.52))
 	if StandWorks.has(_look):
 		_prop.add_child(StandWorks.of(_look).setup(machine))
-	if Lockers.LOOKS.has(_look):
+	if Lockers.LOOKS.has(_look) or Lockers.SORTING.has(_look):
 		_prop.add_child(Lockers.new().setup(machine))
 
 
+## The smithy: an open forge of brick with a glowing mouth and a chimney, an anvil on a stump, a pile of ingots on the counter side.
+func _smithy() -> void:
+	var brick := Color(0.5, 0.3, 0.26)
+	Look.box(_prop, Vector3(2.2, 0.95, 0.9), Vector3(0, 0.48, 0), Color(0.35, 0.33, 0.33))
+	Look.box(_prop, Vector3(2.3, 0.06, 1.0), Vector3(0, 0.98, 0), Color(0.22, 0.22, 0.24))
+	Look.box(_prop, Vector3(0.9, 1.4, 0.7), Vector3(0.6, 0.7, 0.85), brick)  # the forge
+	Look.box(_prop, Vector3(0.5, 0.4, 0.04), Vector3(0.6, 0.55, 0.49), Color(1.0, 0.55, 0.2))  # its mouth
+	Look.cylinder(_prop, 0.14, 1.6, Vector3(0.8, 2.1, 0.9), brick.darkened(0.2))  # the chimney
+	for side in [-1.0, 1.0]:
+		Look.box(_prop, Vector3(0.12, 2.2, 0.12), Vector3(side * 1.05, 1.1, -0.5), Color(0.4, 0.36, 0.32))
+	Look.box(_prop, Vector3(2.4, 0.06, 1.3), Vector3(0, 2.25, -0.2), Color(0.3, 0.3, 0.32))  # the flat roof
+	Look.box(_prop, Vector3(0.5, 0.25, 0.3), Vector3(-1.0, 0.8, 0.9), Color(0.3, 0.3, 0.33))  # the anvil...
+	Look.cylinder(_prop, 0.25, 0.65, Vector3(-1.0, 0.33, 0.9), Color(0.45, 0.33, 0.24))  # ...on its stump
+	for k in 3:
+		Look.box(_prop, Vector3(0.36, 0.1, 0.16), Vector3(-0.5 + k * 0.1, 1.07 + k * 0.1, 0.0), Color(0.78, 0.46, 0.28).darkened(0.1 * k))  # ingots
+
+
+## The refining still: two tall copper-coloured tanks and a smaller one on a frame, joined by a pipe along the top, a gauge on one.
+func _still() -> void:
+	var steel := Color(0.5, 0.52, 0.56)
+	var tank := Color(0.62, 0.4, 0.28)
+	Look.box(_prop, Vector3(2.2, 0.95, 0.9), Vector3(0, 0.48, 0.0), steel.darkened(0.2))
+	Look.box(_prop, Vector3(2.3, 0.06, 1.0), Vector3(0, 0.98, 0), steel.darkened(0.3))
+	Look.cylinder(_prop, 0.4, 2.2, Vector3(-0.55, 1.1, 0.8), tank)
+	Look.cylinder(_prop, 0.32, 1.7, Vector3(0.45, 0.85, 0.8), tank.darkened(0.1))
+	Look.cylinder(_prop, 0.2, 1.0, Vector3(1.2, 0.5, 0.8), steel)
+	Look.box(_prop, Vector3(1.8, 0.07, 0.07), Vector3(0.3, 2.0, 0.8), steel.darkened(0.1))  # the pipe along the top
+	Look.cylinder(_prop, 0.09, 0.05, Vector3(-0.55, 1.5, 0.38), Color(0.95, 0.95, 0.9), Vector3(PI / 2.0, 0, 0))  # a gauge
+	for side in [-1.0, 1.0]:
+		Look.box(_prop, Vector3(0.1, 2.0, 0.1), Vector3(side * 1.05, 1.0, -0.5), Color(0.4, 0.36, 0.32))
+	Look.box(_prop, Vector3(2.4, 0.06, 1.3), Vector3(0, 2.25, -0.2), Color(0.3, 0.38, 0.4))  # the roof over the counter
+	for k in 3:  # jerrycans on the counter
+		Look.box(_prop, Vector3(0.22, 0.3, 0.14), Vector3(-0.6 + k * 0.3, 1.16, -0.05), Color(0.78, 0.2, 0.16))
+
+
+## A hobbyist's pit: a dark hole in the ground with a timber windlass over it, a bucket on its rope, a barrow, and a heap of what
+## it digs (`ore`: its colour) beside.
+func _pit_stand(ore: Color) -> void:
+	var timber := Color(0.45, 0.33, 0.24)
+	Look.box(_prop, Vector3(1.5, 0.04, 1.2), Vector3(0, 0.02, 0.2), Color(0.12, 0.1, 0.09))  # the hole
+	for side in [-1.0, 1.0]:
+		Look.box(_prop, Vector3(0.1, 1.6, 0.1), Vector3(side * 0.85, 0.8, 0.2), timber)
+	Look.box(_prop, Vector3(1.9, 0.1, 0.1), Vector3(0, 1.6, 0.2), timber)  # the beam
+	Look.cylinder(_prop, 0.09, 1.2, Vector3(0, 1.45, 0.2), timber.lightened(0.15), Vector3(0, 0, PI / 2.0))  # the windlass drum
+	Look.box(_prop, Vector3(0.03, 0.9, 0.03), Vector3(0, 0.95, 0.2), Color(0.7, 0.62, 0.45))  # the rope
+	Look.cylinder(_prop, 0.14, 0.2, Vector3(0, 0.45, 0.2), Color(0.4, 0.42, 0.45))  # the bucket
+	Look.box(_prop, Vector3(0.7, 0.3, 0.5), Vector3(-1.7, 0.3, 0.1), timber.darkened(0.1))  # a barrow
+	Look.cylinder(_prop, 0.16, 0.06, Vector3(-1.3, 0.16, 0.1), Color(0.15, 0.15, 0.16), Vector3(0, 0, PI / 2.0))
+	_ore_heap(ore)
+
+
+## A heap of ore on the right of a mine or pit.
+func _ore_heap(ore: Color) -> void:
+	for k in 7:
+		Look.blob(_prop, Vector3(0.5, 0.36, 0.45), Vector3(1.55 + (k % 3) * 0.32 - (k / 3) * 0.1, 0.2 + (k / 3) * 0.3, 0.1 + (k % 2) * 0.2), ore.darkened(0.07 * (k % 3)))
+
+
 ## A farm's stand: the market stall, its crop in sacks beside it, and the compost heap on its other side.
-func _farm_stand(awning: Color, crop: Color) -> void:
-	_stall(awning, Color(0.96, 0.92, 0.80), crop)
-	for k in 5:
+func _farm_stand(awning: Color, crop: Color, logs := false) -> void:
+	_stall(awning, Color(0.96, 0.92, 0.80), crop, not logs)
+	if logs:  # (a tree garden's: a pile of cut willow wands, not sacks, a bucket of cuttings on the counter and a sapling tied to a post)
+		for k in 6:
+			var row := 0 if k < 3 else (1 if k < 5 else 2)
+			var x := 1.35 + (k - (0 if row == 0 else (3 if row == 1 else 5))) * 0.3 + row * 0.15
+			Look.cylinder(_prop, 0.13, 1.3, Vector3(x, 0.14 + row * 0.24, -0.1), crop.darkened(0.07 * (k % 3)), Vector3(0, 0, PI / 2.0))
+			Look.cylinder(_prop, 0.09, 0.02, Vector3(x + 0.65, 0.14 + row * 0.24, -0.1), crop.lightened(0.25), Vector3(0, 0, PI / 2.0))
+		Look.cylinder(_prop, 0.14, 0.26, Vector3(-0.3, 1.1, 0.0), Color(0.5, 0.56, 0.5))
+		for k in 5:
+			Look.box(_prop, Vector3(0.025, 0.5, 0.025), Vector3(-0.38 + k * 0.04, 1.35, 0.0), crop.darkened(0.05 * k), Vector3(0.0, 0.0, -0.2 + 0.1 * k))
+		Look.box(_prop, Vector3(0.05, 1.0, 0.05), Vector3(0.7, 0.5, 0.45), Color(0.45, 0.33, 0.24))
+		Look.blob(_prop, Vector3(0.5, 0.45, 0.5), Vector3(0.7, 1.15, 0.45), Color(0.45, 0.62, 0.28))
+	for k in 0 if logs else 5:
 		Look.blob(_prop, Vector3(0.52, 0.62, 0.45), Vector3(1.5 + (k % 3) * 0.45 - (k / 3) * -0.22, 0.31 + (k / 3) * 0.52, -0.1), crop.darkened(0.06 * (k % 3)))
 	var wood := Color(0.45, 0.33, 0.24)
 	Look.box(_prop, Vector3(0.9, 0.45, 0.8), Vector3(-1.75, 0.22, 0.0), wood)
@@ -360,7 +462,7 @@ func _size_for(level: int) -> float:
 
 
 func _process(delta: float) -> void:
-	if machine.look() != _look or machine.item != _made or machine.recipe.keys() != _raws or (machine.residence != null and (machine.residence.tents != _tents_drawn or machine.residence.pitches.size() != _pitched)):
+	if machine.look() != _look or machine.item != _made or machine.streams() != _raws or (machine.residence != null and (machine.residence.tents != _tents_drawn or machine.residence.pitches.size() != _pitched)):
 		_build_prop()
 	_grown = move_toward(_grown, _size_for(machine.level), delta * 0.4)
 	var goal := 1.0 if machine.working else 0.0

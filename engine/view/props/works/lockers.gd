@@ -13,6 +13,8 @@ const LOOKS := {
 		"out": Vector3(-1.75, 0, 0.5), "from": Vector3(-0.45, 1.58, 0.1), "high": 1.66},
 	"lemonade_stop": {"at": [Vector3(1.9, 0, 0.2), Vector3(2.8, 0, 0.2)], "to": Vector3(0.4, 1.05, -0.2),
 		"out": Vector3(-1.9, 0, 0.2), "from": Vector3(-0.4, 1.05, -0.2), "high": 1.7},
+	"coffee_stop": {"at": [Vector3(1.9, 0, 0.2), Vector3(2.8, 0, 0.2)], "to": Vector3(0.4, 1.05, -0.2),
+		"out": Vector3(-1.9, 0, 0.2), "from": Vector3(-0.4, 1.05, -0.2), "high": 1.7},
 	"bakery": {"at": [Vector3(1.75, 0, 0.5), Vector3(2.65, 0, 0.5)], "to": Vector3(0.42, 1.25, -0.2),
 		"out": Vector3(-1.75, 0, 0.5), "from": Vector3(0.1, 1.05, 0.15), "high": 1.66},
 	"thrift_stall": {"at": [Vector3(1.75, 0, 0.3), Vector3(2.65, 0, 0.3)], "to": Vector3(0.08, 1.05, -0.12),
@@ -23,17 +25,45 @@ const LOOKS := {
 		"out": Vector3(-2.4, 0, 0.3), "from": Vector3(-0.1, 1.06, -0.1), "high": 1.55},
 	"electronics_bench": {"at": [Vector3(2.85, 0, 0.5), Vector3(3.75, 0, 0.5)], "to": Vector3(0.18, 1.05, -0.18),
 		"out": Vector3(-2.85, 0, 0.5), "from": Vector3(-0.2, 1.05, -0.1), "high": 1.7},
+	"carpenter_bench": {"at": [Vector3(2.4, 0, 0.3), Vector3(3.3, 0, 0.3)], "to": Vector3(0.1, 1.06, -0.1),
+		"out": Vector3(-2.4, 0, 0.3), "from": Vector3(-0.1, 1.06, -0.1), "high": 1.55},
+	"trailer_workshop": {"at": [Vector3(1.9, 0, 0.2), Vector3(2.8, 0, 0.2)], "to": Vector3(0.4, 1.05, -0.2),
+		"out": Vector3(-1.9, 0, 0.2), "from": Vector3(-0.4, 1.05, -0.2), "high": 1.7},
+	"metal_smith": {"at": [Vector3(2.4, 0, 0.3), Vector3(3.3, 0, 0.3)], "to": Vector3(0.1, 1.06, -0.1),
+		"out": Vector3(-2.4, 0, 0.3), "from": Vector3(-0.1, 1.06, -0.1), "high": 1.55},
+	"refining_still": {"at": [Vector3(2.4, 0, 0.3), Vector3(3.3, 0, 0.3)], "to": Vector3(0.1, 1.06, -0.1),
+		"out": Vector3(-2.4, 0, 0.3), "from": Vector3(-0.1, 1.06, -0.1), "high": 1.55},
+	"fertilizer_works": {"at": [Vector3(2.4, 0, 0.3), Vector3(3.3, 0, 0.3)], "to": Vector3(0.1, 1.06, -0.1),
+		"out": Vector3(-2.4, 0, 0.3), "from": Vector3(-0.1, 1.06, -0.1), "high": 1.55},
+	"wire_works": {"at": [Vector3(1.9, 0, 0.2), Vector3(2.8, 0, 0.2)], "to": Vector3(0.4, 1.05, -0.2),
+		"out": Vector3(-1.9, 0, 0.2), "from": Vector3(-0.4, 1.05, -0.2), "high": 1.7},
+	"steelworks": {"at": [Vector3(1.9, 0, 0.2), Vector3(2.8, 0, 0.2)], "to": Vector3(0.4, 1.05, -0.2),
+		"out": Vector3(-1.9, 0, 0.2), "from": Vector3(-0.4, 1.05, -0.2), "high": 1.7},
+	"magnet_works": {"at": [Vector3(1.9, 0, 0.2), Vector3(2.8, 0, 0.2)], "to": Vector3(0.4, 1.05, -0.2),
+		"out": Vector3(-1.9, 0, 0.2), "from": Vector3(-0.4, 1.05, -0.2), "high": 1.7},
+	"motor_workshop": {"at": [Vector3(1.9, 0, 0.2), Vector3(2.8, 0, 0.2)], "to": Vector3(0.4, 1.05, -0.2),
+		"out": Vector3(-1.9, 0, 0.2), "from": Vector3(-0.4, 1.05, -0.2), "high": 1.7},
+	"engine_workshop": {"at": [Vector3(1.9, 0, 0.2), Vector3(2.8, 0, 0.2)], "to": Vector3(0.4, 1.05, -0.2),
+		"out": Vector3(-1.9, 0, 0.2), "from": Vector3(-0.4, 1.05, -0.2), "high": 1.7},
 	"compost_toilet": {"at": [Vector3(2.95, 0, -0.85), Vector3(3.85, 0, -0.85)], "to": Vector3(1.625, 1.15, -0.85),
 		"out": Vector3(-2.95, 0, -0.85), "from": Vector3(1.4, 0.5, -0.85), "high": 1.45, "out_high": 0.08},  # (its goods go by a pipe along the ground, not across the door)
 }
+## A sorting line (the recycling center's) is the one look with a locker out for each thing it makes (`outs`: one place each,
+## in the order of MachineDef.sorts), and one in, for the raw scrap: the depot is where every scrap goes, and the haulers
+## fetch each sort from its own locker.
+const SORTING := {"sorting_line": {"at": [Vector3(-0.9, 0, 1.1)], "outs": [Vector3(1.0, 0, 1.1), Vector3(1.9, 0, 1.1), Vector3(2.8, 0, 1.1), Vector3(3.7, 0, 1.1), Vector3(4.6, 0, 1.1)],
+	"to": Vector3(2.8, 1.0, 0.0), "from": Vector3(2.8, 1.0, 0.0), "high": 1.6}}
 const SIZE := Vector3(0.8, 2.2, 0.8)  # the box that is clicked
 const DRAW := 0.3   # the part of a craft in which a piece is on a line, at its start going in and at its end coming out
 ## What is written over the output of what is not just called by its name.
 const OUT_NAMES := {"cup_of_water": "purified water", "old_skateboard": "skateboards", "old_bike": "bikes",
 	"old_coat": "old coats", "coat": "coats", "battery": "batteries", "flashlight": "flashlights"}
-const DRINKS := ["cup_of_water", "lemonade"]
+const DRINKS := ["cup_of_water", "lemonade", "coffee"]
 const TINTS := {"water": Color(0.54, 0.56, 0.4), "leftovers": Color(0.74, 0.6, 0.34), "scrap": Color(0.58, 0.6, 0.65),
-	"metal_scrap": Color(0.66, 0.68, 0.72), "fabric_scrap": Color(0.68, 0.62, 0.74), "electronic_scrap": Color(0.4, 0.62, 0.5),
+	"metal_scrap": Color(0.66, 0.68, 0.72), "fabric_scrap": Color(0.68, 0.62, 0.74), "electronic_scrap": Color(0.4, 0.62, 0.5), "wood_scrap": Color(0.62, 0.46, 0.3), "plastic_scrap": Color(0.9, 0.55, 0.3), "wood": Color(0.52, 0.4, 0.26), "coffee_beans": Color(0.4, 0.27, 0.2), "copper": Color(0.78, 0.46, 0.28), "copper_wire": Color(0.85, 0.52, 0.3), "steel": Color(0.5, 0.55, 0.62), "magnet": Color(0.78, 0.2, 0.2),
+	"fuel": Color(0.82, 0.3, 0.2), "fertilizer": Color(0.76, 0.74, 0.6), "motor": Color(0.35, 0.5, 0.45), "engine": Color(0.3, 0.32, 0.38),
+	"iron_ore": Color(0.55, 0.32, 0.26), "copper_ore": Color(0.78, 0.5, 0.3), "coal": Color(0.22, 0.22, 0.24),
+	"crude_oil": Color(0.18, 0.2, 0.14), "rare_earth": Color(0.62, 0.44, 0.72), "potash": Color(0.86, 0.55, 0.5), "phosphate": Color(0.64, 0.68, 0.34), "coffee": Color(0.5, 0.34, 0.24),
 	"fruit": Color(0.8, 0.45, 0.42), "cotton": Color(0.94, 0.93, 0.9), "grain": Color(0.85, 0.73, 0.44),
 	"cup_of_water": Color(0.6, 0.8, 0.94), "lemonade": Color(0.94, 0.85, 0.48), "bread": Color(0.84, 0.62, 0.36),
 	"grain_bread": Color(0.66, 0.46, 0.28), "old_coat": Color(0.7, 0.6, 0.56), "coat": Color(0.56, 0.66, 0.78),
@@ -51,20 +81,32 @@ var _parts: Array = []  # to each locker: {item, out, gauge, tall, pieces, slug,
 ## The lockers `m` has as it looks and as it makes now, inputs first, then its output: [{item, out, name, vessel, at}], none
 ## for most looks.
 static func of(m: Machine) -> Array:
+	if SORTING.has(m.look()):
+		return _sorting(m, SORTING[m.look()])
 	var spots: Dictionary = LOOKS.get(m.look(), {})
 	if spots.is_empty():
 		return []
 	var out: Array = []
-	for raw in m.recipe:
+	var places: Array = spots.at
+	var step: Vector3 = places[1] - places[0] if places.size() > 1 else Vector3(0.9, 0, 0)
+	for raw in m.streams():  # (one locker, and one line, for every input stream: an alternative's too)
 		var n := out.size()
-		if n >= spots.at.size():
-			break
 		var high := float(spots.high) + 0.14 * n
 		var to: Vector3 = spots.to + Vector3(-0.1 * n, 0, 0)
 		out.append({"item": raw, "out": false, "name": "unfiltered water" if raw == "water" else str(raw).replace("_", " "),
-			"vessel": "barrel" if raw == "water" else "crate", "at": spots.at[n], "work": to, "high": high})
+			"vessel": "barrel" if raw == "water" else "crate", "at": places[n] if n < places.size() else places[0] + step * n, "work": to, "high": high})
 	out.append({"item": m.item, "out": true, "name": OUT_NAMES.get(m.item, str(m.item).replace("_", " ")),
 		"vessel": "fridge" if m.item in DRINKS else "cabinet", "at": spots.out, "work": spots.from, "high": float(spots.get("out_high", spots.high))})
+	return out
+
+
+## A sorting line's lockers: the raw scrap in, then a cabinet out for each sort.
+static func _sorting(m: Machine, spots: Dictionary) -> Array:
+	var out: Array = [{"item": "scrap", "out": false, "name": "raw scrap", "vessel": "crate", "at": spots.at[0], "work": spots.to, "high": float(spots.high)}]
+	var kinds: Array = m.def().sorts
+	for k in kinds.size():
+		out.append({"item": kinds[k], "out": true, "name": str(kinds[k]).replace("_", " "), "vessel": "cabinet", "at": spots.outs[k],
+			"work": spots.from, "high": float(spots.high) + 0.1 * k})
 	return out
 
 
@@ -76,9 +118,13 @@ static func for_raw(m: Machine, raw: String) -> Dictionary:
 	return {}
 
 
-## The locker `m` puts its goods in, or {}.
-static func output_of(m: Machine) -> Dictionary:
+## The locker `m` puts its goods in, or {}; a sorting line has one for each sort, so `item` says which (else the last).
+static func output_of(m: Machine, item := "") -> Dictionary:
 	var all := of(m)
+	if item != "":
+		for c in all:
+			if c.out and c.item == item:
+				return c
 	return {} if all.is_empty() else all.back()
 
 

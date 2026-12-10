@@ -229,7 +229,6 @@ func build() -> World:
 	roads = w.roads
 	w.zones.home_town = StoryGround.HOME_TILE
 	w.clock.time = 0.033 * Clock.DAY_SECONDS  # 6:47 in the morning, the time the intro names
-	w.passersby.near_hero = false
 	# The medical tent on the forecourt past the market, its open end to the square:
 	# where the hero is brought when they collapse (the story's own: an atom's is a first aid post).
 	var clinic := _fore(HOSPITAL_ALONG, -HOSPITAL_OFF)
@@ -256,12 +255,8 @@ func build() -> World:
 		var ground := Landmarks.footprint(prop)
 		if not ground.is_empty():
 			w.nav.add_static(zone_at(prop.at), ground)
-	for gate in StoryPlaces.STATION_GATES:  # the station's traffic: through its doors, across the square, to and from the tram's stops
-		w.passersby.gates.append({"zone": StoryGround.HOME_TILE, "at": gate, "kind": "station"})
-	for at in routes.station_stops():
-		w.passersby.gates.append({"zone": StoryGround.HOME_TILE, "at": at, "kind": "stop"})
 	for city in [ecb_market, farm_market, harbour_market]:
-		w.zones.asleep.append(city.zone)  # their people wait, fresh, until the hero gets there
+		w.zones.asleep.append(city.zone)  # nobody has been there yet (it runs in summary all the same: Zones.wake)
 	if from_nothing():  # (the tent city's workers are all here, wrecked and broke as ever, but no cart runner: the hero is the hauler)
 		Atom.grow(w, market_city, -1, ["runner", "water_stand", "bakery", "thrift_stall", "scrap_camp", "electronics_bench"])
 		for d in w.lodging.housed(market_city):  # (each vendor has what mending their stand costs: they do it themselves, as they do)
@@ -393,11 +388,6 @@ func _story_spots() -> Array:
 			for i in ceili(way[k].distance_to(way[k + 1]) / SHOP_CLEAR) + 1:
 				out.append(way[k].move_toward(way[k + 1], i * SHOP_CLEAR))
 	return out
-
-
-# (The story's passersby are the station's: `build` says where they come and go.)
-func _crowd(_w: World, _place: Dictionary) -> void:
-	pass
 
 
 # (The story runs its own lines: `build`.)

@@ -234,7 +234,34 @@ func test_money_the_hero_prints_at_the_bank_is_for_the_banks_people() -> void:
 	check(far.zone == StoryGround.HOME_TILE and far.wallet == 0.0, "while the first market's people did not take it")
 
 
-func test_the_banks_people_wait_fresh_until_the_hero_arrives() -> void:
+## Everything in `zone`'s bins.
+func _heaps(w: World, zone: String) -> int:
+	var n := 0
+	for b in w.zones.bins_in(zone):
+		for item in b.output.counts:
+			n += int(b.output.counts[item])
+	return n
+
+
+func test_slow_the_towns_nobody_has_visited_still_run_their_economy() -> void:
+	var sc := _scenario()
+	var w := sc.build()
+	w.add_player(sc.start)
+	var cities := [sc.ecb_market, sc.farm_market, sc.harbour_market]
+	for city in cities:
+		Atom.grow(w, city)
+		Fixtures.fund(w, city.zone)
+	var heaped := cities.map(func(c): return _heaps(w, c.zone))
+	for i in int(Clock.DAY_SECONDS) * 3:
+		w.tick(1.0)
+	for k in cities.size():
+		var zone: String = cities[k].zone
+		var now := _heaps(w, zone)
+		var down := w.zones.drones_in(zone).filter(func(d): return d.care != "").size()
+		check(w.zones.asleep.has(zone) and now != heaped[k] and Fixtures.sold(w, zone) > 20 and down == 0, "%s: asleep to the hero, its people tire and buy (%d sold), its bins go on, nobody goes down (%d)" % [zone, Fixtures.sold(w, zone), down])
+
+
+func test_the_banks_people_tire_while_the_hero_is_away() -> void:
 	var s := _grown_bank()
 	var sc: Scenario = s[0]
 	var w: World = s[1]
@@ -243,7 +270,7 @@ func test_the_banks_people_wait_fresh_until_the_hero_arrives() -> void:
 	var before := visitors.map(func(d): return d.bars.duplicate())
 	for i in 600:
 		w.tick(1.0)
-	check(range(visitors.size()).all(func(i): return visitors[i].bars == before[i]) and not w.is_active(Scenario.ECB_ZONE), "before the hero comes, the bank's people have not aged a second")
+	check(range(visitors.size()).all(func(i): return visitors[i].bars.hunger <= before[i].hunger and visitors[i].bars.thirst <= before[i].thirst) and range(visitors.size()).any(func(i): return visitors[i].bars.thirst < before[i].thirst) and not w.is_active(Scenario.ECB_ZONE), "before the hero comes, the bank's people hunger and thirst as anyone's in summary")
 	w.player.pos = sc.ecb_market.pos
 	w.tick(1.0)
 	check(w.is_active(Scenario.ECB_ZONE), "and the zone runs from the moment the hero is in it")

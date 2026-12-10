@@ -9,6 +9,8 @@
 ##                  without work: 2026-11-25). While the tent city stands (repaired), whoever was chosen comes, one every
 ##                  ARRIVE_EVERY seconds, sets up what they keep, moves in and stays. An empty tent nobody was chosen for
 ##                  stays empty.
+##   where          the hero places a newcomer's stall (`by_hand`, `stall_plan`, `claim`): the spot is theirs until they come.
+##                  Without one (a town grown or laid out at once), it is the place kept for the role, or clear ground.
 ## Nobody is turned out: there is no taking a tent away. A wrecked tent city keeps its tents and its people, but nobody new comes,
 ## and it warms nobody.
 ## (Barrel fires are things the tent keeper sells, for the hero to place: not part of the tent city.)
@@ -17,6 +19,10 @@ extends RefCounted
 
 const RUNNER_PURSE := 20.0  # (a runner's cart is no stall to mend: they come with enough to buy a load off a shelf)
 const STALL_ROOM := 2.5      # metres a stall needs clear round it
+const PART_ROOM := 1.8       # and what stands with it (its keeper's tent, its pile)
+const TOWN_REACH := 60.0     # metres from the tent city a stall may be placed by hand: further, and its haulers have too far to go
+const BAY_REACH := 250.0     # a runner's stall may go this far, as an outpost for long hauls (Freight); they walk back to buy
+const MAX_GRADE := 0.2       # the steepest ground (rise over run) a stall is placed on, as for anything the hero puts down
 const SEARCH := 12           # how many steps (Residence.STEP) out along the street a place is looked for, either way
 const RING_OUT := 9.0        # how much wider each further ring of a plaza's town is
 const FARM_REACH := 220.0    # metres from the tent city a gardener will walk to their garden
@@ -133,8 +139,78 @@ func add_tent(city: Machine, role := "") -> bool:
 	return true
 
 
-## Why `city` can't take a tent for a worker of `role` ("" if it can).
-func why_not(city: Machine, role: String) -> String:
+## Does the hero pick where a worker of `role` sets up? Anyone with a stall to put down: gardens and pits go where the land is
+## (_garden_sites, _mine_sites).
+static func by_hand(role: String) -> bool:
+	var row := Workers.row(role)
+	return not row.is_empty() and not row.get("farm", false) and not row.get("mine", false)
+
+
+## What a worker of `role` takes up if their stall goes at `at`, facing `front`: {at, front}, in a ring "tent" (theirs,
+## beside it; a row's tents are the row), and for a camp "pile" (where its scrap lies).
+func stall_plan(city: Machine, role: String, at: Vector2, front: Vector2) -> Dictionary:
+	var place := {"at": at, "front": front}
+	var ringed := city.residence.ringed()
+	if ringed:
+		place["tent"] = at + Atom.beside_of(front)
+	if Workers.row(role).get("camp", false):
+		place["pile"] = at - front * Atom.PILE_BEHIND if ringed else at + Vector2(-front.y, front.x) * Camp.PILE_AT.x + front * Camp.PILE_AT.y
+	return place
+
+
+## How far from the tents a stall of `role` may be placed.
+static func reach_of(role: String) -> float:
+	return BAY_REACH if role == "runner" else TOWN_REACH
+
+
+## Why a stall of `city`'s can't be placed as `place` says (stall_plan), no further than `reach` from the tents, or "" if it can.
+func why_not_at(city: Machine, place: Dictionary, reach := TOWN_REACH) -> String:
+	var at: Vector2 = place.at
+	if city.pos.distance_to(at) > reach:
+		return "Too far from the tents: within %d m." % int(reach)
+	if city.zone in _w.zones.tiles and not TileKey.rect(city.zone).has_point(at):
+		return "Not outside the town's tile: they could not shop from there."
+	for off in [Vector2.ZERO, Vector2(1.2, 0), Vector2(-1.2, 0), Vector2(0, 1.2), Vector2(0, -1.2)]:
+		if _w.nav.blocked(city.zone, at + off):
+			return "Not there: it needs open ground."
+	if _w.landform.slope_at(at) > MAX_GRADE:
+		return "Too steep here: it needs level ground."
+	var res := city.residence
+	if not res.ringed():
+		var last := res.bed_pos(city, maxi(1, maxi(city.tent_room(), res.tents_cap)) - 1)
+		if Geometry2D.get_closest_point_to_segment(at, res.bed_pos(city, 0), last).distance_to(at) < STALL_ROOM:
+			return "That's where the row of tents grows."
+	if not _clear(city.zone, at):
+		return "Too close to what stands there."
+	if place.has("tent") and (_w.nav.blocked(city.zone, place.tent) or not _clear(city.zone, place.tent, PART_ROOM)):
+		return "No room beside it for their tent."
+	if place.has("pile") and (_w.nav.blocked(city.zone, place.pile) or not _clear(city.zone, place.pile, PART_ROOM)):
+		return "No room for its scrap pile."
+	return ""
+
+
+## The next worker of `role` to come to `city` sets up at `place` (stall_plan).
+func claim(city: Machine, role: String, place: Dictionary) -> void:
+	if not city.residence.chosen.has(role):
+		city.residence.chosen[role] = []
+	city.residence.chosen[role].append(place)
+
+
+## Is any of a spot claimed in `zone` within `room` of `at`?
+func claimed(zone: String, at: Vector2, room := STALL_ROOM) -> bool:
+	for m in _w.zones.machines_in(zone):
+		if m.residence == null:
+			continue
+		for places in m.residence.chosen.values():
+			for p in places:
+				for part in ["at", "tent", "pile"]:
+					if p.has(part) and (p[part] as Vector2).distance_to(at) < room:
+						return true
+	return false
+
+
+## Why `city` can't take a tent for a worker of `role` ("" if it can), at `place` if the hero picked one.
+func why_not(city: Machine, role: String, place := {}) -> String:
 	var row := Workers.row(role)
 	if row.is_empty():
 		return "Nobody does that."
@@ -144,7 +220,13 @@ func why_not(city: Machine, role: String) -> String:
 		var awaited: int = city.residence.queue.filter(func(r): return Workers.row(r).get("farm", false)).size()
 		if _garden_sites(city, awaited + 1).size() <= awaited:
 			return "No ground for a victory garden within reach: a park the tents are in, or allotments."
-	elif role != "runner" and _place_for(city, role).is_empty():
+	elif row.get("mine", false):
+		var awaited: int = city.residence.queue.filter(func(r): return Workers.row(r).get("mine", false)).size()
+		if _mine_sites(city, awaited + 1).size() <= awaited:
+			return "No mining ground within reach: a quarry, a pit, a mine or a well."
+	elif not place.is_empty():
+		return why_not_at(city, place, reach_of(role))
+	elif _place_for(city, role).is_empty():
 		return "No clear ground left for it."
 	return ""
 
@@ -190,7 +272,7 @@ func step(dt: float) -> void:
 		if d.bed != "":
 			taken[d.bed] = int(taken.get(d.bed, 0)) + 1
 	for m in _w.machines:
-		if m.residence == null or m.zone in _w.zones.asleep:
+		if m.residence == null:
 			continue
 		if not m.working or m.residence.queue.is_empty() or m.residence.tents - int(taken.get(m.uid, 0)) <= 0:
 			waiting.erase(m.uid)
@@ -236,6 +318,8 @@ func role_of(d: Drone) -> String:
 	var m := _w.machine_of(d)
 	if m == null:
 		return ""
+	if m.def().mine:
+		return m.item + "_miner"
 	return m.item + "_gardener" if m.def().by_area else m.kind
 
 
@@ -246,12 +330,10 @@ func role_of(d: Drone) -> String:
 func _place_for(city: Machine, role: String) -> Dictionary:
 	var res := city.residence
 	var taken: Array = housed(city).map(role_of)
-	if res.slots.has(role) and not role in taken:
+	if res.slots.has(role) and not role in taken and _unbuilt(city.zone, res.slots[role].at):
 		return res.slots[role]
 	if res.ringed():
 		return _ring_place(city, Workers.row(role).get("camp", false))
-	if role == "runner":  # (nothing to put down: they wait in front of the city)
-		return {"at": city.pos + city.front * STALL_ROOM, "front": city.front}
 	var along := Vector2(-city.front.y, city.front.x) * res.wing
 	var row_end := maxi(city.tent_room(), res.tents_cap) * Residence.TENT_WIDTH + STALL_ROOM
 	var market := Atom.market(city)
@@ -272,7 +354,7 @@ func _place_for(city: Machine, role: String) -> Dictionary:
 ## within walking reach (their land is the map's: OsmFarms; open fields are farms, and a farm is dear), and the park the tent
 ## city is in or beside, a garden at a time on clear ground. Each is somewhere nobody's garden is yet.
 func _garden_sites(city: Machine, want: int) -> Array:
-	var out: Array = _w.farms.filter(func(f): return f.kind != "field" and (f.post as Vector2).is_finite() \
+	var out: Array = _w.farms.filter(func(f): return f.kind != "field" and not f.get("mining", false) and (f.post as Vector2).is_finite() \
 		and city.pos.distance_to(f.post) <= FARM_REACH and not _w.machines.any(func(m): return m.def().by_area and m.pos.distance_to(f.post) < STALL_ROOM))
 	out.sort_custom(func(a, b): return city.pos.distance_squared_to(a.post) < city.pos.distance_squared_to(b.post))
 	var sites: Array = out.map(func(f): return {"at": f.post, "front": f.front})
@@ -287,6 +369,16 @@ func _garden_sites(city: Machine, want: int) -> Array:
 			sites.append(site)
 	sites.sort_custom(func(a, b): return city.pos.distance_squared_to(a.at) < city.pos.distance_squared_to(b.at))
 	return sites.slice(0, want)
+
+
+## Where `city`'s miners could set up, nearest first, as many as `want` of them: [{at, front}]. Only on mining ground (the map's
+## land marked `mining`: a quarry, a mapped shaft or well) within walking reach, a pit at a time, off the pits already dug. Whatever the ground is
+## mapped to hold, a miner may dig any resource there.
+func _mine_sites(city: Machine, want: int) -> Array:
+	var out: Array = _w.farms.filter(func(f): return f.get("mining", false) and (f.post as Vector2).is_finite() \
+		and city.pos.distance_to(f.post) <= FARM_REACH and not _w.machines.any(func(m): return m.def().mine and m.pos.distance_to(f.post) < STALL_ROOM))
+	out.sort_custom(func(a, b): return city.pos.distance_squared_to(a.post) < city.pos.distance_squared_to(b.post))
+	return out.map(func(f): return {"at": f.post, "front": f.front}).slice(0, want)
 
 
 ## The nearest clear ground in `park` for a garden, facing the tent city: its stand and the bed behind it all in the park, clear
@@ -317,8 +409,16 @@ func _park_site(city: Machine, park: PackedVector2Array, chosen: Array) -> Dicti
 func _settle(city: Machine, role: String) -> Drone:
 	var row := Workers.row(role)
 	var place := {}
-	if row.get("farm", false):
+	var picked: Array = city.residence.chosen.get(role, [])  # (the hero's own choice of spot comes first)
+	if not picked.is_empty():
+		place = picked[0]
+	elif row.get("farm", false):
 		var sites := _garden_sites(city, 1)
+		if sites.is_empty():
+			return null
+		place = sites[0]
+	elif row.get("mine", false):
+		var sites := _mine_sites(city, 1)
 		if sites.is_empty():
 			return null
 		place = sites[0]
@@ -326,6 +426,10 @@ func _settle(city: Machine, role: String) -> Drone:
 		place = _place_for(city, role)
 	if place.is_empty():
 		return null
+	if not picked.is_empty():
+		picked.pop_front()
+		if picked.is_empty():
+			city.residence.chosen.erase(role)
 	var at: Vector2 = place.at
 	var front: Vector2 = place.front
 	var was := _w.build_zone
@@ -342,6 +446,7 @@ func _settle(city: Machine, role: String) -> Drone:
 			made = _w.hospitals[_w.hospitals.size() - 1]
 		"runner":
 			keeper = _w.add_runner(at, RUNNER_PURSE)
+			made = _w.add_hauler_stall(keeper, at, front)
 		_:
 			var stall: Machine
 			if row.get("camp", false):
@@ -350,7 +455,10 @@ func _settle(city: Machine, role: String) -> Drone:
 				_w.arrivals.append(_w.bins[_w.bins.size() - 1])  # (its pile)
 				_share(city.zone, "garbage")
 			else:
-				keeper = _w.add_garden(row.crop, at, front) if row.has("crop") else _w.add_stall(role, at, front, 0.0, false)
+				if row.has("crop"):
+					keeper = _w.add_garden(row.crop, at, front)
+				else:  # (a miner's pit is a stall of the resource's kind: wrecked, until the hero's money gets it going)
+					keeper = _w.add_stall(row.ore + "_pit" if row.has("ore") else role, at, front, 0.0, false)
 				stall = _w.machine_of(keeper)
 			stall.working = false  # (found wrecked, like any business: the hero's money mends it)
 			stall.refresh()
@@ -379,7 +487,12 @@ func _share(zone: String, kind: String) -> void:
 		b.rate = float(WasteBin.KINDS[kind].rate) / same.size()
 
 
-## Is there room for a stall at `at`: nothing else of the street's within STALL_ROOM of it?
-func _clear(zone: String, at: Vector2) -> bool:
-	return _w.zones.standing_in(zone).all(func(o): return o.pos.distance_to(at) >= STALL_ROOM \
-		and (not o is Machine or o.residence == null or o.residence.pitches.values().all(func(p): return (p.at as Vector2).distance_to(at) >= STALL_ROOM)))
+## Is there room for a stall at `at`: nothing else of the street's within `room` of it, and nothing claimed there?
+func _clear(zone: String, at: Vector2, room := STALL_ROOM) -> bool:
+	return not claimed(zone, at, room) and _w.zones.standing_in(zone).all(func(o): return o.pos.distance_to(at) >= room \
+		and (not o is Machine or o.residence == null or o.residence.pitches.values().all(func(p): return (p.at as Vector2).distance_to(at) >= room)))
+
+
+# Is a place kept for a role still free: the hero has neither built there nor claimed it?
+func _unbuilt(zone: String, at: Vector2) -> bool:
+	return not claimed(zone, at) and not _w.zones.machines_in(zone).any(func(m): return m.pos.distance_to(at) < PART_ROOM)

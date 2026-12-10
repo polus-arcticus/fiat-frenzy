@@ -44,21 +44,11 @@ func _tents(screen: InventoryScreen, w: World, city: Machine) -> void:
 	check(baker.is_visible_in_tree() and not runner.is_visible_in_tree(), "the workers are listed a group at a time: the food tab shows the baker, and no runner")
 	(panel.picker.find_child("Group_services", true, false) as Button).pressed.emit()
 	await tree.process_frame
-	var queued := city.residence.queue.duplicate()
-	var cash := w.ledger.player_cash
-	var working := city.working
-	runner.pressed.emit()
-	await tree.process_frame
-	var waiting := panel.grid.find_child("Slot_waiting_%d" % queued.size(), false, false) as Button
-	check(not panel.picker.visible and city.residence.queue.size() == queued.size() + 1 and waiting != null and waiting.disabled, "chosen: the table goes, and their slot is greyed, waiting for arrival")
-	check(waiting != null and waiting.get_children().any(func(c): return c is Label and c.text == "waiting for arrival"), "and says so")
+	panel.picker.close()
 	# (put back as it was)
-	city.residence.queue.assign(queued)
-	w.lodging.set_tents(city, tents)
 	city.residence.tents_cap = cap
-	w.ledger.player_cash = cash
 	screen.refresh()
-	check(w.lodging.room_for(city) == room and city.working == working, "(the town as it was)")
+	check(w.lodging.room_for(city) == room and city.residence.tents == tents, "(the town as it was)")
 
 
 func run() -> void:
@@ -108,3 +98,62 @@ func run() -> void:
 	await _click(MOUSE_BUTTON_LEFT)
 	check(w.fires.size() == fires + 1 and w.player.carry.count("barrel_fire") == 0 and not game.placement.placing(), "a left click puts it down: a barrel fire, %.1f m ahead" % w.fires.back().pos.distance_to(street))
 	check(game.get_children().any(func(c): return c is FireView and c.fire == w.fires.back()), "and it is drawn")
+	await _a_stall(screen, w, city)
+
+
+# A worker with a stall: chosen at the table, then placed with the ghost; a right click pays nothing, a left click claims the spot.
+func _a_stall(screen: InventoryScreen, w: World, city: Machine) -> void:
+	var tents := city.residence.tents
+	var cap := city.residence.tents_cap
+	var queued := city.residence.queue.duplicate()
+	var cash := w.ledger.player_cash
+	city.residence.tents_cap = tents + 2
+	var by_the_tents: Vector2 = city.pos + city.front * 2.5
+	var choose := func():
+		game.player.teleport(Vector3(by_the_tents.x, 0.1, by_the_tents.y), 0.0)
+		for i in 3:
+			await tree.physics_frame
+		game.interaction.open(city)
+		await tree.process_frame
+		var panel: TentPanel = screen._residents
+		(panel.grid.find_child("Slot_open_0", false, false) as Button).pressed.emit()
+		await tree.process_frame
+		(panel.picker.find_child("Worker_bakery", true, false) as Button).pressed.emit()
+		for i in 3:
+			await tree.process_frame
+	await choose.call()
+	check(not screen.visible and game.placement.placing() and game.player.controls_enabled and city.residence.tents == tents, "a baker chosen: the screen closes and the stall's ghost comes out, nothing bought yet")
+	await _click(MOUSE_BUTTON_RIGHT)
+	check(not game.placement.placing() and w.ledger.player_cash == cash and city.residence.queue == queued, "a right click: nothing is paid and nobody is coming")
+	await choose.call()
+	var spot := Vector2.INF
+	for out in [8.0, 12.0, 16.0, 20.0, 26.0]:  # (anywhere by the town with room for it)
+		for step in 16:
+			var at: Vector2 = city.pos + Vector2.from_angle(TAU * step / 16.0) * out
+			if spot == Vector2.INF and w.lodging.why_not_at(city, w.lodging.stall_plan(city, "bakery", at, (city.pos - at).normalized())) == "":
+				spot = at
+	var from: Vector2 = spot + (city.pos - spot).normalized() * 3.0
+	game.player.teleport(Vector3(from.x, 0.1, from.y), 0.0)
+	game.player.look_toward(Vector3(spot.x, 0.0, spot.y))
+	for i in 3:
+		await tree.physics_frame
+	await _click(MOUSE_BUTTON_LEFT)
+	var claim: Array = city.residence.chosen.get("bakery", [])
+	check(claim.size() == 1 and w.ledger.player_cash < cash and not game.placement.placing(), "a left click: paid, and the spot is the baker's (%s)" % game.placement.world.player.pos.distance_to(spot))
+	await tree.process_frame
+	check(game.placement._signs.get_child_count() == 1, "a sign stands there until they come")
+	game.player.teleport(Vector3(by_the_tents.x, 0.1, by_the_tents.y), 0.0)
+	for i in 3:
+		await tree.physics_frame
+	game.interaction.open(city)
+	await tree.process_frame
+	var waiting := screen._residents.grid.find_child("Slot_waiting_%d" % queued.size(), false, false) as Button
+	check(waiting != null and waiting.disabled, "and at the tents their slot is greyed")
+	check(waiting != null and waiting.get_children().any(func(c): return c is Label and c.text == "waiting for arrival"), "waiting for arrival, it says")
+	screen.close()
+	# (put back as it was)
+	city.residence.chosen.clear()
+	city.residence.queue.assign(queued)
+	w.lodging.set_tents(city, tents)
+	city.residence.tents_cap = cap
+	w.ledger.player_cash = cash

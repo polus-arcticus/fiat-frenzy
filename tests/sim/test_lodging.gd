@@ -68,6 +68,49 @@ func test_a_tent_city_holds_an_atoms_worth_until_it_is_built_up() -> void:
 	check(not w.commerce.put_up_tent(city, "runner").ok and city.residence.tents == Atom.size() + 1 and is_equal_approx(w.ledger.player_cash, 20.0 - price), "and with $5 left there is no second one")
 
 
+func test_the_hero_places_a_new_workers_stall() -> void:
+	var w := World.new()
+	var city := Atom.seed(w, "town", Vector2.ZERO)
+	Fixtures.raise(city)
+	w.begin_play()
+	var spot := city.pos + city.front * 12.0
+	w.add_player(spot + city.front * 3.0, 40.0)
+	check(Lodging.by_hand("runner") and not Lodging.by_hand("fruit_gardener") and Lodging.by_hand("bakery"), "a stall is placed by hand, a runner's too; a garden goes where the land is")
+	var far := w.lodging.stall_plan(city, "bakery", city.pos + city.front * (Lodging.TOWN_REACH + 5.0), city.front)
+	w.player.pos = (far.at as Vector2) + city.front * 2.0
+	check(not w.commerce.put_up_tent(city, "bakery", far).ok and w.ledger.player_cash == 40.0, "not out of the town's reach, and nothing is paid")
+	w.player.pos = spot + city.front * 3.0
+	var row_end := w.lodging.stall_plan(city, "bakery", city.residence.bed_pos(city, 2), city.front)
+	check(w.lodging.why_not_at(city, row_end) != "", "nor where the row of tents grows")
+	var plan := w.lodging.stall_plan(city, "bakery", spot, city.front)
+	var put := w.commerce.put_up_tent(city, "bakery", plan)
+	check(put.ok and w.ledger.player_cash < 40.0, "on open ground by the town: the tent is paid for (%s)" % put.text)
+	check(not w.commerce.put_up_tent(city, "water_stand", w.lodging.stall_plan(city, "water_stand", spot, city.front)).ok, "and the spot is theirs: nothing else goes on it")
+	var data: Dictionary = JSON.parse_string(JSON.stringify(Snapshot.new(w).capture()))
+	var again := World.new()
+	var loaded := Atom.seed(again, "town", Vector2.ZERO)
+	again.add_player(Vector2.ZERO, 0.0)
+	Snapshot.new(again).apply(data)
+	check(loaded.residence.chosen.has("bakery") and (loaded.residence.chosen.bakery[0].at as Vector2).distance_to(spot) < 0.01, "the claim is saved")
+	_run(w, int(Lodging.ARRIVE_EVERY) + 2)
+	var stalls := w.machines.filter(func(m): return m.kind == "bakery")
+	check(stalls.size() == 1 and stalls[0].pos.distance_to(spot) < 0.01 and city.residence.chosen.is_empty(), "and whoever comes sets up just there")
+	check(Fixtures.accounted(w), "the money is accounted for")
+	var hers := w.lodging.stall_plan(city, "runner", city.pos + city.front * 18.0, city.front)
+	w.player.pos = (hers.at as Vector2) + city.front * 3.0
+	check(w.commerce.put_up_tent(city, "runner", hers).ok, "a runner's stall goes down the same way")
+	_run(w, int(Lodging.ARRIVE_EVERY) + 2)
+	var stall: HaulerStall = w.hauler_stalls.back()
+	var runner := w.drone(stall.owner)
+	check(stall.pos.distance_to(hers.at) < 0.01 and runner.kind == "runner" and runner.home.distance_to(stall.post()) < 0.01 and stall.solid() in w.zones.solids_in("town"), "it stands there, solid, and their runner waits at it")
+	var kept: Dictionary = JSON.parse_string(JSON.stringify(Snapshot.new(w).capture()))
+	var third := World.new()
+	Atom.seed(third, "town", Vector2.ZERO)
+	third.add_player(Vector2.ZERO, 0.0)
+	Snapshot.new(third).apply(kept)
+	check(third.hauler_stalls.size() == 1 and third.hauler_stalls[0].owner == runner.uid and third.hauler_stalls[0].pos.distance_to(hers.at) < 0.01, "and it is saved")
+
+
 func test_the_medic_tends_whoever_is_down() -> void:
 	var w := World.new()
 	Fixtures.grown_atom(w)

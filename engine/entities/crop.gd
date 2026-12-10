@@ -64,20 +64,31 @@ func do_work(m: Machine, seconds: float) -> void:
 
 ## Time passes on a working farm. Nothing is grown to be thrown away: what the shelf has no room for stays in the field, and
 ## the next sowing waits until it is all in.
+## Any `dt` gives what many small ones would: a stage's time over its length carries into the next, so a dormant town stepped
+## by a long jump (TileSummary) grows as it would have in full detail. (A stage with work still waits for it; and the loop is
+## bounded, so a step of years drops what is left rather than spin.)
 func step(m: Machine, dt: float) -> void:
 	time += dt
-	if time < duration(m) or work_left(m) > 0.0:
-		return
-	var done := now(m)
-	if done.get("harvest", false):
-		if standing == 0:
-			standing = yield_of(m)
-		var carried := m.output.add(m.item, standing)
-		standing -= carried
-		m.harvested(carried)
-		if standing > 0:
+	for _round in MAX_STAGES_A_STEP:
+		if time < duration(m):
 			return
-		harvests += 1
-	stage = (stage + 1) % (Crops.of(m.item).stages as Array).size()
+		if work_left(m) > 0.0:
+			time = duration(m)  # (waiting for the work is not banked: the next stage starts its own clock when it is done)
+			return
+		var done := now(m)
+		if done.get("harvest", false):
+			if standing == 0:
+				standing = yield_of(m)
+			var carried := m.output.add(m.item, standing)
+			standing -= carried
+			m.harvested(carried)
+			if standing > 0:
+				return
+			harvests += 1
+		time = snappedf(maxf(0.0, time - duration(m)), 0.000001)  # (snapped: a carried remainder must not save as float dust)
+		stage = (stage + 1) % (Crops.of(m.item).stages as Array).size()
+		work = 0.0
 	time = 0.0
-	work = 0.0
+
+
+const MAX_STAGES_A_STEP := 64

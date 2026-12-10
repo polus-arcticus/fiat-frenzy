@@ -22,6 +22,13 @@ const BUILDERS := ["res://user/control/off_thread.gd", "res://user/control/world
 const OWN_DICE := ["res://user/gun/gun_controller.gd", "res://user/hero/player_controller.gd", "res://user/landing/retrying_fetch_controller.gd"]
 ## What a model must never touch: scene nodes, input, the tree, or the view layer.
 const FORBIDDEN := ["extends Node", "extends Control", "Input.", "get_tree()", "add_child(", "Camera3D", "MeshInstance3D", "StandardMaterial3D"]
+## And what ties a model to the 3D world or the frame loop: the physics space, the navigation server, the scene's clock, the
+## view layer's ground. (Looked for in the code only, not in comments or strings: a model may say what it does not use.)
+const FORBIDDEN_CODE := ["Node3D", "Node2D", "PhysicsServer", "intersect_ray", "get_world_3d", "NavigationServer", "Engine.get_main_loop", "Time.get_ticks", "await "]
+## (`Ground` the view's, not StoryGround, a model's own.)
+const VIEW_GROUND := "(^|[^A-Za-z])Ground\\."
+## A query of the hero's body, asked by the controllers (the crosshair's ray): it reads the physics space and keeps nothing.
+const BODY_QUERIES := ["res://user/hero/aim.gd"]
 
 
 func _files(dir: String) -> PackedStringArray:
@@ -76,6 +83,14 @@ func test_models_stay_headless_wherever_they_live() -> void:
 		for bad in FORBIDDEN:
 			if text.contains(bad):
 				offenders.append("%s uses %s" % [path, bad])
+		var code := _code(path)
+		if path in BODY_QUERIES:
+			continue
+		for bad in FORBIDDEN_CODE:
+			if code.contains(bad):
+				offenders.append("%s uses %s" % [path, bad])
+		if RegEx.create_from_string(VIEW_GROUND).search(code, 0) != null:
+			offenders.append("%s uses the view's Ground" % path)
 	check(scanned > 40, "scanned the model files (%d)" % scanned)
 	check(offenders.is_empty(), "no model touches nodes, input or the tree %s" % str(offenders))
 

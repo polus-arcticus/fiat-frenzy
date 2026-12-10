@@ -24,7 +24,11 @@
 class_name Trades
 extends RefCounted
 
-const ROWS := [
+## The trades written out by hand, and the miners' after them (a row for each resource: `_miners`). The rows with a `work` section
+## are the tent screen's, in this order.
+static var ROWS: Array = BASE_ROWS + _miners()
+
+const BASE_ROWS := [
 	{"role": "bottle_depot",
 		"work": {"group": "services", "title": "Recycling attendant", "brings": "takes the town's bottles for cash, and sorts its scrap", "covers": "bottles"},
 		"names": [["Kaufmann", "German: merchant"], ["Koopman", "Dutch: merchant"], ["Kupiec", "Polish: merchant"],
@@ -76,6 +80,31 @@ const ROWS := [
 			["Ferrari", "Italian: smith"], ["Herrero", "Spanish: smith"], ["Kowalski", "Polish: smith"]],
 		"here": "Builds batteries out of the town's scrap, and chips and phones as the bench grows.",
 		"look": {"outfit": "electronics", "colour": Color(0.17, 0.44, 0.56), "item": "battery"}},
+	{"role": "carpenter_bench",
+		"work": {"group": "trades", "title": "Carpenter", "brings": "planks of scrap or sorted wood, then bike trailers of a tree garden's wood", "chosen": true},
+		"names": [["Carpenter", "English: carpenter"], ["Joiner", "English: joiner"], ["Schreiner", "German: joiner, a cabinet-maker"],
+			["Tischler", "German: joiner, a maker of tables"]],
+		"here": "Planes planks, and builds bike trailers as the bench grows.",
+		"look": {"outfit": "camp", "colour": Color(0.6, 0.45, 0.28), "item": "plank"}},
+	{"role": "metal_smith",
+		"work": {"group": "trades", "title": "Smith", "brings": "copper of ore or sorted metal scrap, then wire, steel and magnets", "chosen": true},
+		"names": [["Smith", "English: a worker in metal"], ["Schmidt", "German: smith"], ["Kovács", "Hungarian: smith"], ["Kowalski", "Polish: smith"], ["Herrero", "Spanish: smith"]],
+		"here": "Smelts copper, and draws wire, makes steel and magnets as the smithy grows.",
+		"look": {"outfit": "camp", "colour": Color(0.72, 0.42, 0.22), "item": "copper"}},
+	{"role": "refining_still",
+		"work": {"group": "trades", "title": "Refiner", "brings": "fuel from crude oil, or from the town's bottles", "chosen": true},
+		"here": "Keeps a still that turns crude oil, or bottles, into fuel.",
+		"look": {"outfit": "camp", "colour": Color(0.2, 0.24, 0.3), "item": "fuel"}},
+	{"role": "fertilizer_works",
+		"work": {"group": "trades", "title": "Fertilizer maker", "brings": "fertilizer from potash and phosphate, or from leftovers", "chosen": true},
+		"here": "Mixes fertilizer.",
+		"look": {"outfit": "camp", "colour": Color(0.5, 0.58, 0.28), "item": "fertilizer"}},
+	{"role": "wood_gardener",
+		"work": {"group": "food", "title": "Tree gardener", "brings": "wood, from a willow coppice in a victory garden", "farm": true, "crop": "wood"},
+		"look": {"outfit": "farmer", "colour": Color(0.5, 0.4, 0.24), "item": "wood"}},
+	{"role": "coffee_beans_gardener",
+		"work": {"group": "food", "title": "Coffee gardener", "brings": "coffee beans, from a glasshouse trial in a victory garden", "farm": true, "crop": "coffee_beans"},
+		"look": {"outfit": "farmer", "colour": Color(0.4, 0.26, 0.2), "item": "coffee_beans"}},
 	{"role": "grain_gardener",
 		"work": {"group": "food", "title": "Grain gardener", "brings": "grain, from a victory garden", "farm": true, "crop": "grain"},
 		"look": {"outfit": "farmer", "colour": Color(0.42, 0.52, 0.2), "item": "grain"}},
@@ -94,13 +123,41 @@ const ROWS := [
 	{"role": "person", "here": "Gets by on what the street gives."},
 	{"role": "attendant", "here": "Takes in the town's empties at the recycling center, and pays a dollar on each."},
 	{"role": "medic", "here": "Patches people up at the first aid post."},
-	{"role": "recycling_center", "here": "Sorts the town's scrap into metal, fabric and electronics for its workers."},
+	{"role": "recycling_center", "here": "Sorts the town's scrap into metal, fabric, electronics and wood for its workers."},
+	{"role": "wood_garden", "here": "Tends a willow coppice in a victory garden, and takes the town's compost."},
 	{"role": "grain_garden", "here": "Tends a victory garden of grain, and takes the town's compost."},
 	{"role": "fruit_garden", "here": "Tends a victory garden of strawberries, and takes the town's compost."},
 	{"role": "grain_farm", "here": "Grows grain, and takes the town's compost."},
 	{"role": "fruit_farm", "here": "Grows strawberries under glass, and takes the town's compost."},
+	{"role": "coffee_beans_garden", "here": "Tends a coffee garden, and takes the town's compost."},
+	{"role": "coffee_beans_farm", "here": "Grows coffee, and takes the town's compost."},
+	{"role": "wood_farm", "here": "Grows a willow coppice, and takes the town's compost."},
 	{"role": "cotton_farm", "here": "Grows cotton, and takes the town's compost."},
 ]
+
+## What each resource's miner wears on their badge, and its colour.
+const MINER_LOOKS := {"iron_ore": Color(0.55, 0.3, 0.24), "copper_ore": Color(0.78, 0.45, 0.25), "coal": Color(0.2, 0.2, 0.22),
+	"crude_oil": Color(0.15, 0.17, 0.12), "rare_earth": Color(0.6, 0.4, 0.7), "potash": Color(0.85, 0.5, 0.45), "phosphate": Color(0.62, 0.66, 0.3)}
+
+
+## The miners' rows: one `<resource>_miner` for each of Catalog.MINES, offered on the tent screen under Mining (a pit on mining ground
+## within walking reach: Lodging), and the pit's own row for its keeper's line; and the one trade they all follow, `miner`, for
+## their names and clothes (Workers.trade_of).
+static func _miners() -> Array:
+	var out: Array = [
+		{"role": "miner",
+			"names": [["Bergmann", "German: miner"], ["Miner", "English: miner"], ["Górnik", "Polish: miner"]],
+			"here": "Digs the ground for a living.",
+			"look": {"outfit": "camp", "colour": Color(0.5, 0.36, 0.26), "item": "iron_ore"}}]
+	for ore in Catalog.MINES:
+		var name: String = str(Catalog.MINES[ore].name)
+		out.append({"role": ore + "_miner",
+			"work": {"group": "mining", "title": name.replace(" pit", "").replace(" well", "") + " miner",
+				"brings": "%s, dug from a pit on mining ground" % ore.replace("_", " "), "mine": true, "ore": ore},
+			"look": {"outfit": "camp", "colour": MINER_LOOKS[ore], "item": ore}})
+		out.append({"role": ore + "_pit", "here": "Digs %s from the ground, as a hobby at first." % ore.replace("_", " ")})
+	return out
+
 
 static var _by_role := {}
 

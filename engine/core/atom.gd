@@ -27,13 +27,13 @@ extends RefCounted
 ## (food across from drink, the trades across from the care and the bins), so the town reads as one popup market.
 const LAYOUT := {
 	"tent": [7.0, "wall", 2.0], "water_stand": [2.5, "kerb", 0.6], "bakery": [-2.5, "kerb", 0.6], "fire": [-4.0, "wall", 1.0],
-	"runner": [-6.5, "road", 1.5], "fountain": [-10.0, "kerb", 0.6],
+	"runner": [-5.5, "kerb", 0.6], "fountain": [-10.0, "kerb", 0.6],
 	"bottle_depot": [-14.0, "kerb", 0.6], "first_aid": [-19.0, "wall", 2.0], "bins": [-24.0, "wall", 1.5],
 	"thrift_stall": [-32.0, "wall", 2.0], "scrap_camp": [-39.0, "wall", 2.0], "electronics_bench": [-46.0, "wall", 2.0],  # (past the bins: room for a pile beside each)
 }
 const MARKET := {
 	"tent": [7.0, "wall", 2.0], "water_stand": [2.5, "kerb", 0.6], "bakery": [2.5, "kerb", 0.6, true], "fire": [-4.0, "wall", 1.0],
-	"runner": [-6.5, "road", 1.5], "fountain": [-8.0, "kerb", 0.6],
+	"runner": [-5.0, "kerb", 0.6], "fountain": [-8.0, "kerb", 0.6],
 	"bottle_depot": [-12.0, "kerb", 0.6], "first_aid": [-17.0, "wall", 2.0], "bins": [-24.0, "wall", 1.5],
 	"thrift_stall": [-4.0, "wall", 2.0, true], "scrap_camp": [-13.0, "wall", 2.0, true], "electronics_bench": [-23.0, "wall", 2.0, true],  # (a camp's pile lies down the street from it)
 }
@@ -88,8 +88,6 @@ static func spot(site: Dictionary, role: String) -> Dictionary:
 	var out := Vector2.from_angle(turn)
 	if role == "tent":  # (the keeper's own tent, which is their counter too)
 		place = {"at": middle + out * (RING + SET_BACK), "front": -out}
-	elif role == "runner":  # (no counter: they wait inside the ring, their tent where a stall would be)
-		place = {"at": middle + out * (RING - 2.0), "front": -out, "tent": middle + out * (RING + SET_BACK)}
 	return place
 
 

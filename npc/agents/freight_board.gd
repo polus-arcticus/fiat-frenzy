@@ -19,14 +19,26 @@ static func read(w: World, d: Drone, from: String, to: String) -> FreightBoard:
 	return board
 
 
+## What `zone` is asking for, nobody in particular looking (Freight).
+static func requests_of(w: World, zone: String) -> Dictionary:
+	var board := FreightBoard.new()
+	board._read_requests(w, null, zone)
+	return board.requests
+
+
 func _read_requests(w: World, d: Drone, zone: String) -> void:
 	var coming := _on_the_way(w, d, zone)
+	var lines := w.levels.sorting_lines(zone)  # (raw scrap goes to these, hardcoded, wherever there is one: Levels.takes_raw_scrap)
+	var reach := w.levels.runner_reach(zone)
 	for dest in w.zones.machines_in(zone):
 		if not dest.working or dest.owner == "":
 			continue
 		var def := Catalog.machine(dest.kind)
 		var kind: String = def.level_scrap if dest.materials_wanted().has("scrap") else ""
+		var raw := lines.is_empty() or w.levels.takes_raw_scrap(dest, lines, reach)
 		for item in dest.input.caps:
+			if item == "scrap" and not raw:
+				continue
 			var on_way: Dictionary = coming.get(dest, {})
 			var short: int = dest.input.room(item) - int(on_way.get(item, 0))
 			if kind != "" and item == "scrap":  # (sorted scrap on its way stands in for it, and the other way about)
@@ -53,6 +65,13 @@ func _on_the_way(w: World, except: Drone, zone: String) -> Dictionary:
 		if not out.has(to):
 			out[to] = {}
 		out[to][o.job.item] = int(out[to].get(o.job.item, 0)) + int(o.job.qty)
+	for s in w.freight.shipments:  # (and what is on its way from further off)
+		var far = w.thing(s.dest)
+		if far == null:
+			continue
+		if not out.has(far):
+			out[far] = {}
+		out[far][s.item] = int(out[far].get(s.item, 0)) + int(s.qty)
 	return out
 
 

@@ -14,6 +14,7 @@ signal talk_requested(who: Drone)
 ## A click at a vehicle's door, when the game says the hero may get on.
 signal board_requested
 signal place_requested(item: String)  # a tent or a barrel fire from the bag: to put down (see PlacementController)
+signal place_worker_requested(city: Machine, role: String)  # and a new worker's stall (the same ghost)
 ## Set by the game: what the prompt says about getting on something right now ("board tram 11"), or "" if nothing can be
 ## boarded.
 var board_prompt := func() -> String: return ""
@@ -59,10 +60,24 @@ func setup(w: World, p: PlayerController, h: Hud, s: InventoryScreen) -> Interac
 	screen.drink_requested.connect(func(tap: WasteBin): screen.refresh(world.foraging.drink(tap).text))
 	screen.unequip_requested.connect(func(item: String): screen.refresh(world.loadout.unequip(item).text))
 	screen.craft_requested.connect(func(item: String): screen.refresh(world.crafting.craft(item).text))
-	screen.add_tent_requested.connect(func(tent: Machine, role: String): screen.refresh(world.commerce.put_up_tent(tent, role).text))
+	screen.add_tent_requested.connect(_on_add_tent)
 	screen.warm_requested.connect(func(tent: Machine): screen.refresh(world.commerce.warm_at(tent)))
 	_build_verbs()
 	return self
+
+
+## A worker chosen at the tent screen: someone with a stall is placed by hand (the screen closes for the ghost:
+## PlacementController), anyone else just gets their tent.
+func _on_add_tent(tent: Machine, role: String) -> void:
+	if not Lodging.by_hand(role):
+		screen.refresh(world.commerce.put_up_tent(tent, role).text)
+		return
+	var why := world.commerce.why_no_money(tent)
+	if why != "":
+		screen.refresh(why)
+		return
+	screen.close()
+	place_worker_requested.emit(tent, role)
 
 
 ## The verbs, most specific first.
@@ -73,7 +88,7 @@ func _build_verbs() -> void:
 				var on := aim.locker()
 				if on.is_empty():
 					return ""
-				var c := Lockers.output_of(on.machine) if on.out else Lockers.for_raw(on.machine, on.item)
+				var c := Lockers.output_of(on.machine, on.item) if on.out else Lockers.for_raw(on.machine, on.item)
 				return "" if c.is_empty() else ("buy from the %s %s" if on.out else "fill the %s %s") % [c.name, c.vessel],
 			func(): open_locker(aim.locker())),
 		Verb.new("interact",

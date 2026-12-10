@@ -25,6 +25,7 @@ const LOOKS := {
 	"squares": {"h": 0.42, "leaf": Color(0.28, 0.52, 0.24), "top": Color(0.55, 0.74, 0.35), "field": Color(0.36, 0.54, 0.28)},
 	"flowers": {"h": 0.6, "leaf": Color(0.28, 0.52, 0.24), "top": Color(0.97, 0.95, 0.88), "other": Color(0.92, 0.50, 0.66), "field": Color(0.40, 0.55, 0.32)},
 	"bolls": {"h": 0.65, "leaf": Color(0.47, 0.36, 0.22), "top": Color(0.97, 0.97, 0.95), "field": Color(0.72, 0.66, 0.56)},
+	"wands": {"h": 1.5, "leaf": Color(0.52, 0.45, 0.26), "top": Color(0.45, 0.62, 0.28), "field": Color(0.46, 0.55, 0.30)},
 	"berries": {"h": 0.3, "leaf": Color(0.30, 0.56, 0.26), "top": Color(0.85, 0.16, 0.2), "other": Color(0.9, 0.3, 0.3), "field": Color(0.40, 0.58, 0.30)},
 }
 
@@ -39,7 +40,7 @@ var _clock := 0.0
 func setup(m: Machine, w: World) -> FieldView:
 	name = "Field"
 	machine = m
-	var glasshouse := m.item == "cotton"  # (cotton grows only under glass here, and strawberries where there is a glasshouse)
+	var glasshouse := m.item in ["cotton", "coffee_beans"]  # (cotton and coffee grow only under glass here, and strawberries where there is a glasshouse)
 	for farm in w.farms:
 		if (farm.post as Vector2).distance_to(m.pos) < 1.0:
 			glasshouse = glasshouse or farm.kind == "glasshouse"
@@ -128,7 +129,7 @@ func refresh() -> void:
 
 func _plant(at: Vector2, look: Dictionary, k: int) -> void:
 	var h: float = look.h
-	var thick := 0.08 if machine.item == "grain" else 0.32  # (wheat in thin tufts, cotton in bushes)
+	var thick := 0.08 if machine.item == "grain" else (0.12 if machine.item == "wood" else 0.32)  # (wheat in thin tufts, coppice in bare wands, cotton in bushes)
 	Look.box(_plants, Vector3(thick, h, thick), Ground.at(at, 0.05 + h * 0.5), look.leaf)
 	var top: Color = look.get("other", look.top) if k % 2 == 1 else look.top
 	if top.a > 0.0:

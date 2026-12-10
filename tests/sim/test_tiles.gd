@@ -53,10 +53,33 @@ func test_slow_a_dormant_town_lives_in_summary_much_as_it_would_in_full() -> voi
 	check(a > 20 and absf(b - a) <= 0.2 * a, "an hour in summary sells about what an hour in full does (%d in full, %d in summary)" % [a, b])
 	var hungry := summed.zones.drones_in("a").filter(func(d): return d.bars.hunger <= 0.0 or d.bars.thirst <= 0.0).size()
 	note("starving in full: %d, in summary: %d" % [full.zones.drones_in("a").filter(func(d): return d.bars.hunger <= 0.0 or d.bars.thirst <= 0.0).size(), hungry])
-	var tent: Hospital = summed.zones.hospitals_in("a")[0]
 	var people: Array = summed.zones.drones_in("a")
-	var walked := range(people.size()).filter(func(i): return people[i].pos != where[i] and people[i].pos.distance_to(tent.pos) > 6.0)
-	check(walked.is_empty(), "and nobody in it walked: the only ones who could have moved are those taken into the medical tent (%d admitted)" % tent.admitted_total)
+	var strayed := people.filter(func(d): return not d.pos.is_finite() or d.pos.distance_to(Vector2.ZERO) > 400.0)
+	check(where.size() == people.size() and strayed.is_empty(), "and everyone is still somewhere on the ground: an errand puts them where it ended (%d strayed)" % strayed.size())
+
+
+## One hungry person with $20, a bakery `metres` away that is open and has bread, the hero somewhere else: one summary step of
+## 10 s on the person's zone. Returns [person, the bakery's owner's machine].
+func _hungry_at(metres: float) -> Array:
+	var w := World.new()
+	var baker := w.add_vendor("bakery", Vector2(metres, 0), 50.0, true)
+	var p := w.add_person(Vector2.ZERO)
+	p.wallet = 20.0
+	p.bars.hunger = 0.1
+	Fixtures.hero_elsewhere(w, Vector2(9000, 0))
+	TileSummary.new(w).step("district", 10.0)
+	return [p, w.machine_of(baker)]
+
+
+func test_an_errand_in_summary_costs_the_walk_to_it() -> void:
+	var near := _hungry_at(8.0)
+	var far := _hungry_at(240.0)
+	var p_near: Drone = near[0]
+	var p_far: Drone = far[0]
+	check(near[1].sold_total >= 1 and far[1].sold_total >= 1, "both bought their bread (%d, %d)" % [near[1].sold_total, far[1].sold_total])
+	check(p_far.busy > p_near.busy + 20.0 and p_far.busy > 60.0, "the far one is charged the walk: %.0f s against %.0f s" % [p_far.busy, p_near.busy])
+	check(p_far.pos.distance_to(Vector2(240, 0)) < 30.0 and p_near.pos.distance_to(Vector2(8, 0)) < 30.0, "and each stands where the errand ended")
+	check(p_far.busy > 10.0, "the debt outlasts the step, and is paid off in the next ones")
 
 
 ## Two towns on neighbouring tiles, funded: `a` has no runner and no bins but its garbage (its stands run short), `b` has both.
@@ -76,7 +99,7 @@ func _neighbours() -> Array:
 	return [w, a, b]
 
 
-func test_goods_cross_between_dormant_tiles_and_the_money_adds_up() -> void:
+func test_dormant_neighbours_keep_their_goods_and_the_money_adds_up() -> void:
 	var n := _neighbours()
 	var w: World = n[0]
 	w.build_zone = "elsewhere"
@@ -89,7 +112,34 @@ func test_goods_cross_between_dormant_tiles_and_the_money_adds_up() -> void:
 		if not is_equal_approx(w.total_money(), money):
 			leaks += 1
 	check(leaks == 0, "the money in the world is the same on every tick (%d off)" % leaks)
-	check(w.borders.carts > 0, "carts of leftovers and the like went over to the town without bins of its own (%d)" % w.borders.carts)
+	check(w.freight.delivered == 0 and w.freight.shipments.is_empty(), "nothing jumps between tiles: the town with no bay is sent nothing")
+
+
+func test_the_economy_goes_on_in_a_tile_the_hero_is_not_in_with_no_views() -> void:
+	var n := _neighbours()
+	var w: World = n[0]
+	var away: String = n[2]
+	w.build_zone = n[1]
+	w.add_person(TileKey.rect(n[1]).get_center()).make_needless()  # (the hero's stand-in, on the other tile)
+	w.zones.active = [n[1]] as Array[String]
+	var where: Array = w.zones.drones_in(away).map(func(d): return d.pos)
+	var money := w.total_money()
+	var made := w.zones.machines_in(away).map(func(m): return m.crafted_total + m.sold_total)
+	var leaks := 0
+	for i in 1800:
+		w.tick(1.0)
+		if not is_equal_approx(w.total_money(), money):
+			leaks += 1
+	var now := w.zones.machines_in(away).map(func(m): return m.crafted_total + m.sold_total)
+	var moved := 0
+	var people: Array = w.zones.drones_in(away)
+	for i in people.size():
+		if people[i].pos != where[i]:
+			moved += 1
+	check(leaks == 0, "the money adds up on every tick (%d off)" % leaks)
+	check(range(made.size()).any(func(i): return now[i] > made[i]), "the other tile's businesses made and sold (%s, was %s)" % [now, made])
+	check(moved > 0, "its people and haulers went about their errands, and stand where the last ended (%d moved)" % moved)
+	check(not w.is_active(away) and w.zones.running().has(n[1]), "all while only the hero's tile ran in full detail, in a model with no scene")
 
 
 func test_a_world_of_tiles_knows_which_tile_someone_is_in() -> void:

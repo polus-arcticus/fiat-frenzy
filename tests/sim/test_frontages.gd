@@ -74,3 +74,17 @@ func test_terraces_go_out_by_the_kerb_where_the_pavement_is_wide() -> void:
 	var bins := [{"at": trees[0].at}, {"at": MapFrontages.tables(terraces[0])[0]}, {"at": Vector2(5, 8)}]
 	MapFrontages.shift_clear(bins, wide, Fixtures.tile_key())
 	check(bins[1].at != MapFrontages.tables(terraces[0])[0] and not MapFrontages.occupied(bins[1].at, fronts, []) and bins[2].at == Vector2(5, 8), "a bin in a terrace moves clear of it; one that is clear stays")
+
+
+func test_nothing_stands_across_a_lane_or_a_tram_track() -> void:
+	var wide := _district("residential")
+	wide.roads[0].pave = [12, 12]
+	for b in wide.buildings:
+		b.poly = [b.poly[0], 12, b.poly[2], 12, b.poly[4], 26, b.poly[6], 26]
+	var lane := wide.duplicate(true)
+	lane.roads.append({"pts": [-10, 11, 810, 11], "w": 3, "class": "tertiary"})  # (a lane right under the walls)
+	check(MapFrontages.of(lane).all(func(f): return not f.cafe), "no tables the far side of a lane from their shop")
+	var tram := wide.duplicate(true)
+	tram.rail = {"tracks": [{"pts": PackedVector2Array([Vector2(-10, 7), Vector2(810, 7)])}]}
+	var fronts := MapFrontages.of(tram)
+	check(not fronts.is_empty() and fronts.all(func(f): return not f.terrace), "nor beyond a tram track (%d shops)" % fronts.size())

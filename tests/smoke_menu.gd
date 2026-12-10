@@ -6,9 +6,10 @@ extends SceneTree
 
 var failures := 0
 var checks := 0
+var _founded := 0  # the times a spot for a market was asked for (SiteScreen)
 ## The number of checks a clean run makes; fewer means a script error stopped a test early. Raise it when
 ## tests are added.
-const EXPECTED_CHECKS := 21
+const EXPECTED_CHECKS := 22
 
 
 func check(ok: bool, what: String) -> void:
@@ -54,6 +55,7 @@ func _a_world_of_tiles() -> void:
 	var id: String = game.record.id
 	check(game.record.name == "Two tiles" and game.landing.places.size() == 2 and game.scenario == null, "creating it plays a world of the two tiles")
 	check(WorldStore.read(id).tiles.size() == 2, "and the world is written down")
+	check(_founded == 2, "each of its tiles asked where its market should go, on the way (%d)" % _founded)
 	game.world.ledger.player_cash = 123.0
 	check(game.saves.save("manual") and FileAccess.file_exists(SaveStore.path("manual", WorldStore.saves_dir(id))) and SaveStore.list().is_empty(), "its save goes in its own folder")
 
@@ -139,6 +141,9 @@ func _built() -> Node:
 	while Time.get_ticks_msec() - from < 60000:
 		if current_scene != null and current_scene.get("is_built") == true and Launch.loading == null:
 			break
+		for picker in root.get_children().filter(func(c): return c is SiteScreen and not c.is_queued_for_deletion()):
+			_founded += 1  # (a new tile asks where its market goes: take the spot the globe was clicked)
+			picker.confirm()
 		await process_frame
 	await _frames(3)
 	return current_scene

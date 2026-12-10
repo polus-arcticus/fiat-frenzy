@@ -212,13 +212,14 @@ func test_a_busy_map_sends_more_passersby() -> void:
 	dense.buildings = [{"poly": [a.x, a.y, a.x + side * 0.7, a.y, a.x + side * 0.7, a.y + side * 0.7, a.x, a.y + side * 0.7], "levels": 4}]
 	for k in 5:
 		dense.street.points.append({"kind": "tram_stop", "at": a + Vector2(40 + k * 60, 40)})
-	var quiet := MapBusy.of(empty, key)
-	var busy := MapBusy.of(dense, key)
-	check(quiet.word == "quiet" and busy.word == "busy" and busy.factor > quiet.factor * 5.0, "a quiet tile %.2f, a busy one %.2f" % [quiet.factor, busy.factor])
-	check(busy.gates.filter(func(g): return g.kind == "stop").size() == 5, "people step off at its stops")
+	var quiet := MapTraffic.of(empty, key)
+	var busy := MapTraffic.of(dense, key)
+	check(is_equal_approx(quiet.factor, MapTraffic.LEAST) and busy.factor > quiet.factor * 5.0, "a quiet tile %.2f, a busy one %.2f" % [quiet.factor, busy.factor])
+	check(MapBusy.gates(dense, key).filter(func(g): return g.kind == "stop").size() == 5, "people step off at its stops")
 	check(Passersby.most(busy.factor) > Passersby.most(1.0) and Passersby.most(quiet.factor) < Passersby.most(1.0), "and more of them are about at once")
-	var real := MapBusy.of(Fixtures.tile_district(), key)
-	check(real.factor > 1.0 and real.gates.size() >= 2, "the middle of a city is busy (%.2f, %d ways in)" % [real.factor, real.gates.size()])
+	var real := MapTraffic.of(Fixtures.tile_district(), key)
+	var ways := MapBusy.gates(Fixtures.tile_district(), key)
+	check(real.factor > 1.0 and ways.size() >= 2, "the middle of a city is busy (%.2f, %d ways in)" % [real.factor, ways.size()])
 
 
 func test_passersby_come_only_where_the_hero_is() -> void:

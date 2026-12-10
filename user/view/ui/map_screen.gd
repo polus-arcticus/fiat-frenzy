@@ -149,10 +149,13 @@ func _zoom(factor: float, at: Vector2) -> void:
 func _draw_map() -> void:
 	var size := _root.size
 	_picture.draw(_root, size, _center, _scale)
+	for zone in world.passersby.streets:
+		MapPicture.draw_traffic(_root, world.passersby.streets[zone], to_screen, _scale, Rect2(Vector2.ZERO, size).grow(40.0))
 	_draw_street_names(size)
 	_draw_skips()
 	for m in landmarks:
 		_draw_landmark(m)
+	_draw_freight()
 	_draw_objective(size)
 	_draw_vehicles()
 	_draw_player()
@@ -179,6 +182,47 @@ func _draw_skips() -> void:
 		if b.is_skip() and view.has_point(to_screen(b.pos)):
 			_root.draw_rect(Rect2(to_screen(b.pos) - Vector2(4, 4), Vector2(8, 8)), INK)
 			_root.draw_rect(Rect2(to_screen(b.pos) - Vector2(3, 3), Vector2(6, 6)), MARKS.bins)
+
+
+const BAY := Color(0.05, 0.45, 0.72)     # logistics bays and their links: a blue, unlike the water's pale one
+const PARCEL := Color(0.98, 0.76, 0.1)   # and what is on its way between them
+
+
+# The logistics (Freight): each bay with how far its runner carries, the links between those in reach of each other (an arrow
+# where only one way), and every shipment's route with its goods where they are now.
+func _draw_freight() -> void:
+	var freight := world.freight
+	for bay in world.hauler_stalls:
+		_root.draw_arc(to_screen(bay.pos), freight.reach(bay) * _scale, 0.0, TAU, 96, Color(BAY, 0.3), 1.5, true)
+	for link in freight.links():
+		var a := to_screen(link.from.pos)
+		var b := to_screen(link.to.pos)
+		_root.draw_line(a, b, BAY, 3.0, true)
+		if not link.both:
+			var dir := (b - a).normalized()
+			var tip := a.lerp(b, 0.6)
+			_root.draw_colored_polygon(PackedVector2Array([tip + dir * 12.0, tip + dir.orthogonal() * 7.0, tip - dir.orthogonal() * 7.0]), BAY)
+	for s in freight.shipments:
+		var points := PackedVector2Array(freight.route(s).map(func(p): return to_screen(p)))
+		if points.size() > 1:
+			_root.draw_polyline(points, INK, 7.0, true)
+			_root.draw_polyline(points, PARCEL, 4.0, true)
+		var at := to_screen(freight.where(s))
+		_root.draw_rect(Rect2(at - Vector2(8, 8), Vector2(16, 16)), INK)
+		_root.draw_rect(Rect2(at - Vector2(6, 6), Vector2(12, 12)), PARCEL)
+		var says := "%d %s" % [int(s.qty), str(s.item).replace("_", " ")]
+		var w := _font.get_string_size(says, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+		_root.draw_rect(Rect2(at + Vector2(12, -24), Vector2(w + 8, 19)), Color(PAPER, 0.92))
+		_root.draw_string(_font, at + Vector2(16, -9), says, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, INK)
+	for bay in world.hauler_stalls:
+		var at := to_screen(bay.pos)
+		_root.draw_rect(Rect2(at - Vector2(7, 7), Vector2(14, 14)), INK)
+		_root.draw_rect(Rect2(at - Vector2(5, 5), Vector2(10, 10)), BAY)
+	if not world.hauler_stalls.is_empty():
+		var key := "blue: logistics bays, their reach and links    ·    gold: a shipment on its way"
+		var width := _font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+		_root.draw_rect(Rect2(Vector2(14, 62), Vector2(width + 24, 30)), Color(PAPER, 0.92))
+		_root.draw_string(_font, Vector2(26, 83), key, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, INK)
 
 
 func _draw_landmark(m: Dictionary) -> void:

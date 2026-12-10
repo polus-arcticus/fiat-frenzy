@@ -6,7 +6,7 @@
 class_name Stands
 extends RefCounted
 
-const KINDS := ["water_stand", "bakery", "thrift_stall", "scrap_camp", "electronics_bench"]
+const KINDS := ["water_stand", "bakery", "thrift_stall", "scrap_camp", "electronics_bench", "carpenter_bench"]
 const WOOD := Color(0.45, 0.33, 0.24)
 const STEEL := Color(0.32, 0.33, 0.36)
 
@@ -17,6 +17,7 @@ const TRADES := {
 	"thrift_stall": {"words": "THRIFT", "main": Color(0.7, 0.63, 0.75), "trim": Color(0.9, 0.84, 0.66), "board": Color(0.46, 0.39, 0.52)},
 	"scrap_camp": {"words": "SCRAP", "main": Color(0.54, 0.6, 0.5), "trim": Color(0.66, 0.46, 0.34), "board": Color(0.34, 0.35, 0.32)},
 	"electronics_bench": {"words": "REPAIR", "main": Color(0.45, 0.6, 0.68), "trim": Color(0.68, 0.88, 0.9), "board": Color(0.22, 0.28, 0.35)},
+	"carpenter_bench": {"words": "TIMBER", "main": Color(0.62, 0.44, 0.28), "trim": Color(0.86, 0.72, 0.5), "board": Color(0.36, 0.26, 0.18)},
 }
 
 
@@ -38,6 +39,8 @@ static func build(k: Kit, kind: String, goods := true) -> void:
 			_camp(k)
 		"electronics_bench":
 			_bench(k, goods)
+		"carpenter_bench":
+			_carpenter(k, goods)
 	_sign(k, kind)
 
 
@@ -49,6 +52,8 @@ static func _sign(k: Kit, kind: String) -> void:
 		up = 2.45
 	elif kind == "water_stand":
 		up = 3.0  # (over the canvas's ridge)
+	elif kind == "carpenter_bench":
+		up = 2.95  # (over the shingled ridge)
 	k.box(Vector3(1.3, 0.32, 0.05), Vector3(0, up, -0.3), t.board)
 	k.box(Vector3(1.38, 0.04, 0.07), Vector3(0, up + 0.18, -0.3), t.trim)
 	k.box(Vector3(0.05, 0.3, 0.05), Vector3(-0.5, up - 0.28, -0.3), WOOD.darkened(0.2))
@@ -155,6 +160,37 @@ static func _camp(k: Kit) -> void:
 	k.cylinder(0.24, 0.05, Vector3(1.5, 0.87, -0.3), Color(1.0, 0.55, 0.15))  # its fire
 	for n in 4:  # planks leaning
 		k.box(Vector3(0.14, 1.3, 0.04), Vector3(1.5 + n * 0.12, 0.65, 0.6), WOOD.lightened(0.05 * n), Vector3(-0.2, 0, 0.05 * n))
+
+
+# The carpenter's: a plank workbench with a vise at one end, under a pitched roof of timber shingles, a saw and a mallet on a rack
+# behind, planks leaning at one corner and a sawhorse with a board across it at the other, shavings on the ground.
+static func _carpenter(k: Kit, goods: bool) -> void:
+	var t: Dictionary = TRADES.carpenter_bench
+	_counter(k, t.main.darkened(0.1), t.trim)
+	k.box(Vector3(0.22, 0.18, 0.3), Vector3(-0.95, 1.1, 0.0), STEEL)  # the vise
+	k.box(Vector3(0.1, 0.06, 0.34), Vector3(-1.1, 1.14, 0.0), STEEL.lightened(0.15))
+	_posts(k, 2.2, WOOD)
+	for side in [-1.0, 1.0]:  # the roof: two slopes of shingles up to a ridge
+		for n in 5:
+			var shade: Color = t.main.lightened(0.05 * (n % 3))
+			k.box(Vector3(2.5, 0.05, 0.28), Vector3(0, 2.1 + (4 - n) * 0.07 + 0.0, -0.5 + side * (0.12 + n * 0.17)), shade, Vector3(-side * 0.42, 0, 0))
+	k.box(Vector3(2.6, 0.07, 0.07), Vector3(0, 2.58, -0.5), t.board)
+	k.box(Vector3(2.2, 1.0, 0.05), Vector3(0, 1.6, 0.62), t.board.lightened(0.08))  # the back wall, boards
+	for n in 5:
+		k.box(Vector3(2.2, 0.03, 0.02), Vector3(0, 1.2 + n * 0.2, 0.58), t.board.darkened(0.15))
+	if goods:
+		k.box(Vector3(0.7, 0.04, 0.2), Vector3(0.45, 1.05, 0.0), t.trim.lightened(0.08))  # a plank on the bench
+		k.box(Vector3(0.36, 0.1, 0.1), Vector3(-0.3, 1.09, 0.05), t.main.darkened(0.3))  # a plane
+		k.box(Vector3(0.5, 0.03, 0.05), Vector3(0.0, 1.9, 0.56), Color(0.78, 0.8, 0.82))  # a saw on the wall
+		k.box(Vector3(0.14, 0.06, 0.06), Vector3(0.5, 1.9, 0.56), t.board.darkened(0.2))
+	for n in 5:  # planks leaning at the corner
+		k.box(Vector3(0.16, 1.4 - 0.05 * n, 0.04), Vector3(1.3 + n * 0.07, 0.7, 0.45 - n * 0.02), t.trim.darkened(0.04 * n), Vector3(-0.22, 0, 0.04 * n))
+	for side in [-1.0, 1.0]:  # a sawhorse at the other corner, a board across it
+		k.box(Vector3(0.06, 0.7, 0.06), Vector3(-1.5 + side * 0.25, 0.35, 0.1), WOOD, Vector3(0, 0, side * 0.2))
+	k.box(Vector3(0.7, 0.05, 0.06), Vector3(-1.5, 0.72, 0.1), WOOD.darkened(0.1))
+	k.box(Vector3(0.9, 0.04, 0.22), Vector3(-1.5, 0.77, 0.1), t.trim)
+	for n in 4:  # shavings
+		k.box(Vector3(0.1, 0.01, 0.06), Vector3(-0.2 + n * 0.3, 0.02, -0.7 + (n % 2) * 0.1), t.trim.lightened(0.1), Vector3(0, 0.6 * n, 0))
 
 
 # The repairer's bench: a grey-blue bench under a flat roof with a lamp, a pegboard back wall hung with tools, a screen glowing

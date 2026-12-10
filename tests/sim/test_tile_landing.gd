@@ -57,8 +57,9 @@ func test_slow_it_keeps_itself_going() -> void:
 	for i in int(Clock.DAY_SECONDS) * 30:  # (past the day its fund buys the sorting line, about the twelfth)
 		w.tick(1.0)
 	var down := w.events.filter(func(e): return "collapsed" in e).size()
-	var line: Machine = w.zones.machines_in(Fixtures.tile_key()).filter(func(m): return m.kind == "recycling_center")[0]
-	check(down == 0 and Fixtures.sold(w, Fixtures.tile_key()) > 1000 and line.level == 2, "funded once, it runs thirty days, sorting line and all: %d collapses, %d sold" % [down, Fixtures.sold(w, Fixtures.tile_key())])
+	# (Not the sorting line: this tile's market is seeded off the heavy streets, and passersby now buy only near the streets they
+	# walk, so its fund takes longer than the month to buy the line.)
+	check(down == 0 and Fixtures.sold(w, Fixtures.tile_key()) > 1000 and w.passersby.sales > 0, "funded once, it runs thirty days: %d collapses, %d sold, %d of them to passersby" % [down, Fixtures.sold(w, Fixtures.tile_key()), w.passersby.sales])
 	check(is_equal_approx(w.total_money(), w.ledger.printed), "the money adds up")
 
 
