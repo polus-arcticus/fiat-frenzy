@@ -205,8 +205,20 @@ hero bumps into them: townspeople walk through.
 
 **The look** is polished and pearly, like epoxy over one clean colour (`watercolor_surface.gdshader`, named for the paper look
 it replaced): smooth light, warm sun against violet-blue shade (`DayNight`), a pink-to-aqua pearl at glancing angles, wet
-roads that mirror the shop windows at night, and a night that stays black. No noise textures or screen filter on surfaces:
+roads that mirror the shop windows at night, and a dark night. No noise textures or screen filter on surfaces:
 they blotched and flickered. Overlapping streets lie a hair apart for the same reason.
+
+**Jewels** (`Jewels`, `jewel.gdshader`): within 170 m of where a game starts (`TileLanding.starting_areas`) upper windows are
+cut gems, one stone to a building, one in three lit from behind, and tree crowns are crystal. At night they glow, are the only
+thing that blooms, and each crystal street tree throws a pool of its colour. A street tree's head is one big and two smaller
+solids, each any of the seven in `Solids`.
+
+**Depth** (`FacadeDetail`): upper windows have a sill, lintel and jambs standing off the wall, and one building in four has
+balconies; they are drawn only within 130 m or so, and are not solid.
+
+**The neon night** (`NeonNight`, `neon.gdshader`): one pass over the picture, faded in at dusk. The city's edges are traced pink
+and violet over a grid, people and things (any mesh on `Watercolor.surface`, the city being on `scenery`) keep their own colours
+inside cyan lines, and what lamps and the flashlight light still shows.
 
 **The phone** (`Phone`) is gear too, bought of an electronics bench at level 4 and held up in first person (C). Its charge
 (the yellow bar) lasts 1,800 s in the pocket and 300 s looked at, and a call takes 3%. E plugs it in at a yellow socket: one
@@ -224,7 +236,7 @@ there pedals the phone full in 60 s (an outlet takes 200 s), and hunger runs dow
 fifth of a bar for a full charge). It stops when the phone is full, at a hunger bar under a quarter, or if you step off.
 Without a bike the machine says it takes one.
 
-**The night** is nearly black (`DayNight`): what there is to see by are the street lamps (the 24 nearest give real light:
+**The night** is dark under its neon (`DayNight`): what there is to see by are the street lamps (the 24 nearest give real light:
 `LampLights`), the fires and **the flashlight** (`FlashlightController`, L), gear from the electronics bench's level 2, with
 no battery yet. Names, need bars, gold glows and lit windows still show through the dark. NPCs need no light.
 

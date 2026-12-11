@@ -1,5 +1,5 @@
-## VIEW. The sky and sun, driven by the model's clock: sunrise at 6am, sunset when night falls. The night is nearly black:
-## the street lamps (LampLights), the fires and the hero's flashlight show the way. The sky is painted
+## VIEW. The sky and sun, driven by the model's clock: sunrise at 6am, sunset when night falls. The night is dark, drawn over in
+## neon (NeonNight): the street lamps (LampLights), the fires and the hero's flashlight show what is there. The sky is painted
 ## (assets/shaders/sky.gdshader: soft washes, toon clouds, a sun with a halo, stars at night), warm at dawn and dusk and clear
 ## blue at noon. Also switches the warm lit windows on at night.
 class_name DayNight
@@ -19,6 +19,7 @@ var env: Environment
 var _sky_mat: ShaderMaterial
 var lit_windows: Node3D
 var _lamps: LampLights
+var neon: NeonNight
 
 
 func _ready() -> void:
@@ -53,6 +54,8 @@ func _ready() -> void:
 	add_child(we)
 	_lamps = LampLights.new()
 	add_child(_lamps)
+	neon = NeonNight.new()
+	add_child(neon)
 
 
 ## `frac` is Clock.fraction(): 0 at 6am, Clock.NIGHT_FROM at sunset.
@@ -63,7 +66,7 @@ func update(frac: float) -> void:
 	var daylight := clampf(sin(PI * day_t) * 2.5, 0.0, 1.0) if is_day else 0.0
 	var low := 1.0 - clampf(sin(PI * day_t) * 2.2, 0.0, 1.0)  # near the horizon
 	sun.rotation = Vector3(-(elevation if is_day else deg_to_rad(35.0)), deg_to_rad(-50.0 + day_t * 100.0), 0)
-	sun.light_energy = lerpf(0.012, 1.15, daylight)  # (at night, the faintest moon)
+	sun.light_energy = lerpf(0.012, 1.0, daylight)  # (at night, the faintest moon)
 	sun.light_color = Color(0.7, 0.78, 1.0).lerp(Color(1.0, 0.91, 0.74).lerp(Color(1.0, 0.62, 0.36), low), daylight)
 	# dawn and dusk: a lavender top over a peach horizon; noon: clear blue washing out to pale at the horizon; night: deep blue
 	var lit := clampf(daylight * 2.4, 0.0, 1.0)  # twilight is already bright: the sky does not wait for full day to turn from night
@@ -81,10 +84,13 @@ func update(frac: float) -> void:
 	_sky_mat.set_shader_parameter("cloud_cover", (0.5 + 0.08 * sin(frac * 9.0)) * lerpf(0.55, 1.0, lit))  # fewer at night
 	_sky_mat.set_shader_parameter("drift", frac * 6.0)
 	env.ambient_light_color = NIGHT_HORIZON.lerp(SHADE.lerp(SHADE_LOW, low), lit)
-	env.ambient_light_energy = lerpf(0.05, 0.52, daylight)
+	env.ambient_light_energy = lerpf(0.05, 0.44, daylight)
 	env.adjustment_contrast = lerpf(1.0, 1.2, daylight)  # (by day only: at night it would crush what little shows)
 	env.adjustment_saturation = lerpf(1.0, 1.22, daylight)
-	env.glow_intensity = 0.4 * daylight  # (not at night: the lamps stay as they are)
+	neon.fade(1.0 - smoothstep(0.0, 0.5, daylight))
+	env.glow_intensity = lerpf(0.8, 0.4, daylight)
+	env.glow_hdr_threshold = lerpf(1.15, 1.35, daylight)  # (at night the neon lines bloom)
+	Jewels.material().set_shader_parameter("daylight", daylight)
 	if _lamps != null:
 		_lamps.set_lit(daylight < 0.35)
 	env.fog_light_color = horizon

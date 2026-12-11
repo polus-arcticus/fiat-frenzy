@@ -206,6 +206,7 @@ func _step() -> void:
 ## first tile's market; on worker threads while the picture keeps moving (from the title), then made into nodes here.
 func _build_city() -> void:
 	Landmarks.use(LandmarkStyles.all(), LandmarkStyles.PROPS)  # (the story's landmarks: Frankfurt's, by building, on any map of it)
+	Jewels.quarters = landing.starting_areas()  # (gem windows round where the game starts)
 	# (the kerbs are the model's, which the world is built with: made here, off the main thread)
 	var baked: Dictionary = await _baked(func(): return TileBake.bake(landing.tiles(), landing.datum(), landing.kerbs(), landing.openings()))
 	Ground.landform = baked.land  # (the views stand things on the land...)
@@ -251,6 +252,7 @@ func _build_town() -> void:
 	sky = DayNight.new()
 	add_child(sky)
 	sky.lit_windows = city.get_node("LitWindows")
+	sky.neon.face(landing.start_yaw)
 	world = landing.build()
 	sim = SimLoop.new(world)
 	WorldViews.spawn(self, world, landing.facing)

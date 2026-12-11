@@ -10,6 +10,7 @@ static var _water: ShaderMaterial
 
 static var _surface: ShaderMaterial
 static var _glow: ShaderMaterial
+static var _scenery: ShaderMaterial
 static var _textures: Dictionary[String, NoiseTexture2D] = {}
 
 
@@ -38,6 +39,14 @@ static func surface() -> ShaderMaterial:
 	return _surface
 
 
+## The same for the city itself (its walls, streets and furniture), which the neon night draws unlike the people and things.
+static func scenery() -> ShaderMaterial:
+	if _scenery == null:
+		_scenery = surface().duplicate()
+		_scenery.set_shader_parameter("scenery", 1.0)
+	return _scenery
+
+
 ## The river's: rippling (WaterBuilder).
 static func water() -> ShaderMaterial:
 	if _water == null:
@@ -50,7 +59,7 @@ static func water() -> ShaderMaterial:
 ## Same look but self-lit, for lamps, embers, and anything that should read as glowing.
 static func glowing() -> ShaderMaterial:
 	if _glow == null:
-		_glow = surface().duplicate()
+		_glow = scenery().duplicate()
 		_glow.set_shader_parameter("emission_strength", 1.6)
 	return _glow
 

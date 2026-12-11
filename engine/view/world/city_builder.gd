@@ -30,8 +30,8 @@ const INSIDE := Color(0.90, 0.86, 0.76)   # the walls inside a building with a s
 const FLOOR := Color(0.58, 0.52, 0.46)
 const CEILING := Color(0.86, 0.84, 0.78)
 const CORNICE := Color(0.97, 0.92, 0.82)
-const FOOT_SHADE := 0.28  # a wall is this much darker at the street than at its colour, and paler at the top (TOP_LIFT):
-const TOP_LIFT := 0.18    # painted into its corners, so it costs nothing
+const FOOT_SHADE := 0.28  # a wall is this much darker at the street than at its colour, and richer at the top (TOP_RICH):
+const TOP_RICH := 1.35    # painted into its corners, so it costs nothing (paler there, the sun burnt the top floors white)
 
 
 ## A growable triangle soup with vertex colours.
@@ -104,6 +104,11 @@ static func _tint(base: Color, seed_value: int, spread := 0.05) -> Color:
 	return Color(clampf(base.r * f, 0, 1), clampf(base.g * f, 0, 1), clampf(base.b * f, 0, 1))
 
 
+## A colour made more of itself: the same hue and brightness, more saturated.
+static func _rich(col: Color) -> Color:
+	return Color.from_hsv(col.h, minf(col.s * TOP_RICH, 1.0), col.v)
+
+
 ## Builds the whole district under a new Node3D. `district` is the parsed JSON. `openings` cuts a door into
 ## some buildings and makes them hollow, with a floor, a ceiling and inside walls: {building id: {edge, t,
 ## width, height}}, where `edge` is the footprint's wall (by index), `t` the metres along it to the door's
@@ -134,6 +139,8 @@ static func bake(district: Dictionary, openings := {}, kerbs: Kerbs = null, land
 	var raised := Buf.new()
 	var bar := Buf.new()  # (collision only)
 	var water := Buf.new()
+	var jewels := Buf.new()  # (the jewel quarter's windows: Jewels)
+	var detail := {}  # (the upper windows' surrounds and balconies, by cell: FacadeDetail)
 	var wet := WaterBuilder.holes_of(district.get("water", {}))  # (the ground is cut away over the water)
 	var street := Buf.new()  # (shopfronts, awnings, crates and cafés: MapFrontages)
 	var fronts := MapFrontages.of(district, openings)
@@ -187,9 +194,9 @@ static func bake(district: Dictionary, openings := {}, kerbs: Kerbs = null, land
 			var opening: Dictionary = openings.get(int(bd.id), {})
 			if not opening.is_empty():
 				holes.append(piece.pts)
-			var stands := [walls, windows, lit, roofs, floors]
+			var stands := [walls, windows, lit, roofs, floors, jewels]
 			var skirt := _stand(drape, int(bd.id), piece.pts, stands)
-			_building(bd, walls, windows, lit, roofs, floors, opening, piece.pts, _mapped_style(bd, piece.pts, piece.style, opening), skirt, shopped.get(int(bd.id), {}))
+			_building(bd, walls, windows, lit, roofs, floors, opening, piece.pts, _mapped_style(bd, piece.pts, piece.style, opening), skirt, shopped.get(int(bd.id), {}), jewels, detail)
 			for buf in stands:
 				buf.level = NAN
 	_kerbs(drape, raised, kerbs)
@@ -207,8 +214,8 @@ static func bake(district: Dictionary, openings := {}, kerbs: Kerbs = null, land
 		for k in squares.size():
 			walk.append_array((drape if k == 0 else beside).walk_faces(squares[k], holes))
 	var slabs: Array = grounds if not grounds.is_empty() else [Rect2(b[0] - pad, b[1] - pad, b[2] - b[0] + 2.0 * pad, b[3] - b[1] + 2.0 * pad)]
-	return {"layers": {"Ground": ground, "Streets": streets, "Floors": floors, "Pavements": raised, "Walls": walls, "Windows": windows, "Roofs": roofs, "Water": water, "Frontages": street},
-		"lit": lit, "solid": solid_faces, "slabs": slabs, "hills": not drape.flat,
+	return {"layers": {"Ground": ground, "Streets": streets, "Floors": floors, "Pavements": raised, "Walls": walls, "Windows": windows, "Roofs": roofs, "Water": water, "Frontages": street, "Jewels": jewels},
+		"lit": lit, "detail": detail, "solid": solid_faces, "slabs": slabs, "hills": not drape.flat,
 		"walk_faces": walk, "ground_span": ground_span, "avenue": avenue}
 
 
@@ -234,28 +241,36 @@ static func assemble(baked: Dictionary, props := true) -> Node3D:
 	root.name = "City"
 	if props:
 		Landmarks.add_props(root)
-	var mat := Watercolor.surface()
+	var mat := Watercolor.scenery()
 	var layers: Dictionary = baked.layers
 	for key in layers:
 		var mi := MeshInstance3D.new()
 		mi.name = key
 		mi.mesh = layers[key].to_mesh()
-		mi.material_override = Watercolor.water() if key == "Water" else mat
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if key in ["Ground", "Streets", "Floors", "Pavements", "Windows", "Water"] else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		mi.material_override = Watercolor.water() if key == "Water" else Jewels.material() if key == "Jewels" else mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if key in ["Ground", "Streets", "Floors", "Pavements", "Windows", "Water", "Jewels"] else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		root.add_child(mi)
-	for colour in baked.get("avenue", {}):  # the street trees: one mesh to a colour, stood many times
-		var places: Array = baked.avenue[colour]
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = FrontageBuilder.tree(colour).to_mesh()
-		mm.instance_count = places.size()
-		for k in places.size():
-			mm.set_instance_transform(k, places[k])
-		var trees := MultiMeshInstance3D.new()
-		trees.name = "Avenue%d" % colour
-		trees.multimesh = mm
-		trees.material_override = mat
-		root.add_child(trees)
+	for colour in baked.get("avenue", {}):  # the street trees: one mesh to a colour and head, stood many times
+		var rows := {}  # [variant, crystal] -> [Transform3D]
+		for t: Transform3D in baked.avenue[colour]:
+			var gem := Jewels.has(Vector2(t.origin.x, t.origin.z))  # (in a jewel quarter its head is crystal)
+			rows.get_or_add([FrontageBuilder.variant_at(t.origin), gem], []).append(t)
+			if gem:
+				root.add_child(Jewels.pool(t.origin, FrontageBuilder.LEAVES[colour % FrontageBuilder.LEAVES.size()]))
+		for row: Array in rows:
+			var places: Array = rows[row]
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.mesh = FrontageBuilder.tree(colour, row[0], row[1]).to_mesh()
+			mm.instance_count = places.size()
+			for k in places.size():
+				mm.set_instance_transform(k, places[k])
+			var trees := MultiMeshInstance3D.new()
+			trees.name = "Avenue%d_%d%s" % [colour, row[0], "Gem" if row[1] else ""]
+			trees.multimesh = mm
+			trees.material_override = Jewels.material() if row[1] else mat
+			root.add_child(trees)
+	FacadeDetail.assemble(root, baked.get("detail", {}), mat)
 	var lit_mi := MeshInstance3D.new()
 	lit_mi.name = "LitWindows"
 	lit_mi.mesh = lit.to_mesh()
@@ -414,7 +429,7 @@ static func _part(bd: Dictionary, part: Dictionary, walls: Buf, windows: Buf, li
 		roofs.tri(Vector3(t[0].x, h, t[0].y), Vector3(t[1].x, h, t[1].y), Vector3(t[2].x, h, t[2].y), Vector3.UP, roof_col)
 
 
-static func _building(bd: Dictionary, walls: Buf, windows: Buf, lit: Buf, roofs: Buf, floors: Buf, opening: Dictionary, pts: PackedVector2Array, style: Dictionary, skirt := 0.0, shopped := {}) -> void:
+static func _building(bd: Dictionary, walls: Buf, windows: Buf, lit: Buf, roofs: Buf, floors: Buf, opening: Dictionary, pts: PackedVector2Array, style: Dictionary, skirt := 0.0, shopped := {}, jewels: Buf = null, detail := {}) -> void:
 	var h: float = bd.h
 	var id: int = bd.id
 	var kind: String = bd.kind
@@ -434,6 +449,7 @@ static func _building(bd: Dictionary, walls: Buf, windows: Buf, lit: Buf, roofs:
 	rng.seed = id
 	var gh := minf(h, GROUND_H)
 	var n := pts.size()
+	var gems := jewels != null and Jewels.has(pts[0])
 	for k in n:
 		var p := pts[k]
 		var q := pts[(k + 1) % n]
@@ -458,7 +474,7 @@ static func _building(bd: Dictionary, walls: Buf, windows: Buf, lit: Buf, roofs:
 		var top_p: float = top.call(p)
 		var top_q: float = top.call(q)
 		if maxf(top_p, top_q) > gh:
-			walls.washed(p0 + Vector3(0, gh, 0), q0 + Vector3(0, gh, 0), q0 + Vector3(0, maxf(top_q, gh), 0), p0 + Vector3(0, maxf(top_p, gh), 0), out, plaster.darkened(FOOT_SHADE * 0.4), plaster.lightened(TOP_LIFT))
+			walls.washed(p0 + Vector3(0, gh, 0), q0 + Vector3(0, gh, 0), q0 + Vector3(0, maxf(top_q, gh), 0), p0 + Vector3(0, maxf(top_p, gh), 0), out, plaster.darkened(FOOT_SHADE * 0.4), _rich(plaster))
 		if style.is_empty() and kind != "roof" and not has_door and maxf(top_p, top_q) > gh:  # a band at its foot and a cornice at its head
 			var proud := out * 0.04
 			if not shopped.has(k):
@@ -490,6 +506,16 @@ static func _building(bd: Dictionary, walls: Buf, windows: Buf, lit: Buf, roofs:
 				var warm := rng.randf() < 0.22
 				var buf := lit if warm else windows
 				var col := LIT if warm else _tint(GLASS, id * 31 + w * 7 + f, 0.12)
+				if f > 0:
+					var base := 0.0 if is_nan(walls.level) else walls.level
+					FacadeDetail.window(detail, Vector3(centre.x, base + y0, centre.y), out, id, w)
+				if gems and f > 0 and not warm:  # (the ground floor's stay plain glass)
+					var frame := along * (hw + 0.13)  # its setting, dark behind it
+					var back := c3 - out * 0.02
+					windows.quad(back - frame + Vector3(0, y0 - 0.13, 0), back + frame + Vector3(0, y0 - 0.13, 0),
+						back + frame + Vector3(0, y1 + 0.13, 0), back - frame + Vector3(0, y1 + 0.13, 0), out, Jewels.SETTING)
+					Jewels.pane(jewels, c3 - out * 0.05, along, out, hw, y0, y1, Jewels.stone(id), absi(hash(Vector3i(id, w, f))) % Jewels.BEHIND == 0)
+					continue
 				buf.quad(c3 - along * hw + Vector3(0, y0, 0), c3 + along * hw + Vector3(0, y0, 0),
 					c3 + along * hw + Vector3(0, y1, 0), c3 - along * hw + Vector3(0, y1, 0), out, col)
 	var roof_col := _tint(style.roof_col if style.has("roof_col") else ROOFS[absi(id) % ROOFS.size()], id + 5)

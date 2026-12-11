@@ -170,6 +170,15 @@ func datum() -> float:
 	return 0.0 if landform.flat else landform.height_at(market)
 
 
+## Where a game starts, on the map: each tile's camp. (Their surroundings are dressed up: Jewels.)
+func starting_areas() -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for place in places:
+		if not place.site.is_empty():
+			out.append(place.market)
+	return out
+
+
 ## Which buildings get a door cut into them (CityBuilder): {building id: {edge, t, width, height}}.
 func openings() -> Dictionary:
 	return {}

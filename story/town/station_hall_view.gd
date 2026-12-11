@@ -377,7 +377,7 @@ func _assemble() -> void:
 	collision.shape = shape
 	body.add_child(collision)
 	add_child(body)
-	for part in [["Walls", _solid, Watercolor.surface()], ["Fittings", _soft, Watercolor.surface()], ["Daylight", _glow, Watercolor.glowing()]]:
+	for part in [["Walls", _solid, Watercolor.scenery()], ["Fittings", _soft, Watercolor.surface()], ["Daylight", _glow, Watercolor.glowing()]]:
 		var mi := MeshInstance3D.new()
 		mi.name = part[0]
 		mi.mesh = (part[1] as CityBuilder.Buf).to_mesh()

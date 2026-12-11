@@ -64,7 +64,7 @@ static func assemble(baked: Dictionary) -> Node3D:
 	var mi := MeshInstance3D.new()
 	mi.name = "Track"
 	mi.mesh = (baked.rails as CityBuilder.Buf).to_mesh()
-	mi.material_override = Watercolor.surface()
+	mi.material_override = Watercolor.scenery()
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(mi)
 	return root

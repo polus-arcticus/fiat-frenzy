@@ -10,6 +10,8 @@ const COLORS := {"green": Color(0.52, 0.66, 0.40), "pitch": Color(0.44, 0.62, 0.
 const HEIGHT := {"green": 0.005, "pitch": 0.007, "wood": 0.006}  # (under the water, the streets and the pavements)
 const TRUNK := Color(0.42, 0.32, 0.24)
 const CROWN := Color(0.31, 0.52, 0.31)
+const GEM := "_gem"  # (a crown's name in a jewel quarter, where it is crystal: Jewels)
+const JADE := Color(0.03, 0.56, 0.38)
 
 
 ## The geometry of `dress`: {ground: CityBuilder.Buf, tree: CityBuilder.Buf, trees: [Transform3D]}. The green lies on the
@@ -36,12 +38,14 @@ static func bake(dress: Dictionary, tile_key := "", drape: Drape = null, water: 
 		var crown: String = Solids.NAMES[rng.randi() % Solids.NAMES.size()]
 		var s := rng.randf_range(0.75, 1.35)
 		var basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.9, 1.2), s))
+		if Jewels.has(p):
+			crown += GEM
 		if not trees.has(crown):
 			trees[crown] = []
 		trees[crown].append(Transform3D(basis, Ground.at(p)))  # (on a pavement, on top of it)
 	var meshes := {}
 	for crown in trees:
-		meshes[crown] = _tree(crown)
+		meshes[crown] = _tree(crown.trim_suffix(GEM), crown.ends_with(GEM))
 	return {"ground": ground, "tree": meshes, "trees": trees}
 
 
@@ -49,7 +53,7 @@ static func bake(dress: Dictionary, tile_key := "", drape: Drape = null, water: 
 static func assemble(baked: Dictionary) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Dressing"
-	var mat := Watercolor.surface()
+	var mat := Watercolor.scenery()
 	var ground := MeshInstance3D.new()
 	ground.name = "Ground"
 	ground.mesh = (baked.ground as CityBuilder.Buf).to_mesh()
@@ -70,7 +74,7 @@ static func assemble(baked: Dictionary) -> Node3D:
 		var mmi := MultiMeshInstance3D.new()
 		mmi.name = crown.capitalize()
 		mmi.multimesh = mm
-		mmi.material_override = mat
+		mmi.material_override = Jewels.material() if crown.ends_with(GEM) else mat
 		trees.add_child(mmi)
 	return root
 
@@ -90,7 +94,7 @@ const CROWN_AT := 3.5  # the crown's middle, above the ground
 
 
 # One tree, at the origin: a square trunk and a crown that is one of the Solids.
-static func _tree(crown: String) -> CityBuilder.Buf:
+static func _tree(crown: String, crystal := false) -> CityBuilder.Buf:
 	var b := CityBuilder.Buf.new()
 	var t := 0.16
 	var h := CROWN_AT - 0.6  # (up into the crown)
@@ -99,5 +103,8 @@ static func _tree(crown: String) -> CityBuilder.Buf:
 		var c := Vector2(t, t).rotated((side + 1) * PI * 0.5)
 		var out := Vector3((a + c).x, 0, (a + c).y).normalized()
 		b.quad(Vector3(a.x, 0, a.y), Vector3(c.x, 0, c.y), Vector3(c.x, h, c.y), Vector3(a.x, h, a.y), out, TRUNK)
-	Solids.add(b, crown, Vector3(0, CROWN_AT, 0), float(CROWN_RADIUS[crown]), CROWN)
+	if crystal:
+		Jewels.crown(b, crown, Vector3(0, CROWN_AT, 0), float(CROWN_RADIUS[crown]), JADE)
+	else:
+		Solids.add(b, crown, Vector3(0, CROWN_AT, 0), float(CROWN_RADIUS[crown]), CROWN)
 	return b

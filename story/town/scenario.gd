@@ -159,6 +159,15 @@ func _init(maps: Dictionary) -> void:
 	district["routes"] = trams
 
 
+## The story's four towns, the station's front, and the shop chapter 1 wakes up the street from.
+func starting_areas() -> PackedVector2Array:
+	var out := super()
+	out.append(StoryPlaces.STATION_ENTRANCE)
+	if not bike_shop.is_empty():
+		out.append(bike_shop.door)
+	return out
+
+
 ## The tile that holds `p`: its zone.
 static func zone_at(p: Vector2) -> String:
 	return TileKey.at(StoryPlaces.REGION, p)

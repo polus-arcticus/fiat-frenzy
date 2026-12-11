@@ -10,6 +10,8 @@ uniform float instance_jitter : hint_range(0.0, 0.2) = 0.06;
 uniform float emission_strength = 0.0;
 uniform float pearl_amount : hint_range(0.0, 1.0) = 0.65;
 uniform float pour : hint_range(0.0, 0.3) = 0.07;  // how far the coat's long, slow wave tips what it throws back
+uniform float scenery = 0.0;  // 1: the city itself; 0: the people and things, which at night light up in their own colours
+global uniform float neon;    // how far the night's neon look is in (NeonNight)
 
 varying vec3 world_pos;
 varying vec3 world_normal;
@@ -44,7 +46,9 @@ void fragment() {
 	ALBEDO = clamp(base, 0.0, 1.0);
 	ROUGHNESS = mix(0.2, 0.12, flat_ground);
 	SPECULAR = mix(0.35, 0.16, flat_ground);
-	EMISSION = base * emission_strength;
+	float thing = neon * (1.0 - scenery);
+	ROUGHNESS = mix(ROUGHNESS, 0.45, step(0.5, thing));  // (how the neon pass tells a thing from the city)
+	EMISSION = base * (emission_strength + 0.4 * thing);
 }
 
 void light() {
@@ -53,6 +57,8 @@ void light() {
 	if (LIGHT_IS_DIRECTIONAL) {
 		// the sun and moon: soft, and full well before a face is square to them
 		lit = smoothstep(0.0, 0.75, facing) * ATTENUATION;
+		// level surfaces (roofs, paving) take less of it, or the noon sun bleaches them
+		lit *= 1.0 - 0.6 * level_ground(world_normal.y);
 	} else {
 		// lamps, fires and the flashlight fall off softly (the root of it, so the ground a beam only grazes still shows)
 		lit = sqrt(facing * clamp(ATTENUATION, 0.0, 1.0));

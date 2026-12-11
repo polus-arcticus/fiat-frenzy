@@ -52,7 +52,7 @@ static func bake(things: Dictionary) -> Dictionary:
 static func assemble(baked: Dictionary) -> Node3D:
 	var root := Node3D.new()
 	root.name = "StreetThings"
-	var mat := Watercolor.surface()
+	var mat := Watercolor.scenery()
 	for kind in baked.places:
 		root.add_child(_many(str(kind).capitalize(), (baked.meshes[kind] as CityBuilder.Buf).to_mesh(), baked.places[kind], mat))
 	for key in ["flat", "lines"]:

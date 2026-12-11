@@ -12,7 +12,8 @@ const WING_H := 14.0
 const WING_FLOOR := 7.0    # the cornice between a wing's two storeys
 const BAY := 4.8           # a wing's window, and the pier to the next
 const NARROW := 3.2        # a stretch of the outline shorter than this has no window
-const OUT_FACE := 0.5      # the portal's face stands this far out from the outline
+const OUT_FACE := 1.4      # the portal's face stands this far out from the outline...
+const GLAZED := 0.05       # ...and its glass this far, back inside the arches
 const HALF := 12.5         # half the width of the portal between its towers
 const TOWER := 5.5         # a tower's width...
 const TOWER_OUT := 3.8     # ...how far it stands out...
@@ -29,7 +30,7 @@ const TRIM := Color(0.84, 0.74, 0.57)
 const SHADOW := Color(0.58, 0.47, 0.36)
 const SLATE := Color(0.27, 0.28, 0.34)
 const LEAD := Color(0.55, 0.58, 0.60)
-const GLASS := Color(0.24, 0.30, 0.38)
+const GLASS := Color(0.04, 0.20, 0.62, 0.8)  # sapphire, a little light behind it (Jewels)
 const FRAME := Color(0.46, 0.47, 0.48)
 const BRONZE := Color(0.36, 0.52, 0.44)
 const BIN := Color(0.20, 0.22, 0.25)
@@ -144,6 +145,36 @@ func _arched(on: Callable, nrm: Vector3, c: float, half: float, low: float, spri
 			var a := PI * k / 8.0
 			var b := PI * (k + 1) / 8.0
 			buf.tri(on.call(c, spring, ring[2]), on.call(c + cos(a) * r, spring + sin(a) * r, ring[2]), on.call(c + cos(b) * r, spring + sin(b) * r, ring[2]), nrm, ring[1])
+	_ring(on, c, spring, half, half + 0.4, 0.0, 0.5, TRIM)
+	for side in [-1.0, 1.0]:
+		var near: float = c + side * half
+		var far: float = c + side * (half + 0.4)
+		_stud(on, nrm, minf(near, far), maxf(near, far), low, spring, 0.5, TRIM)
+	_stud(on, nrm, c - half - 0.55, c + half + 0.55, low - 0.35, low, 0.65, TRIM)
+
+
+# A round arch's stonework standing proud: its face from radius `inner` to `outer` about (`c`, `spring`), `front` out, with the
+# underside back to `back` and the top back to the wall. `on` gives the point (along, up, out).
+func _ring(on: Callable, c: float, spring: float, inner: float, outer: float, back: float, front: float, col: Color) -> void:
+	var nrm: Vector3 = (on.call(c, spring, 1.0) - on.call(c, spring, 0.0)).normalized()
+	for k in 12:
+		var a := PI * k / 12.0
+		var b := PI * (k + 1) / 12.0
+		var at := func(r: float, angle: float, o: float) -> Vector3: return on.call(c + cos(angle) * r, spring + sin(angle) * r, o)
+		var up: Vector3 = (at.call(1.0, (a + b) * 0.5, 0.0) - on.call(c, spring, 0.0)).normalized()
+		_stone.quad(at.call(inner, a, front), at.call(outer, a, front), at.call(outer, b, front), at.call(inner, b, front), nrm, col)
+		_stone.quad(at.call(inner, a, back), at.call(inner, b, back), at.call(inner, b, front), at.call(inner, a, front), -up, col.darkened(0.3))
+		_stone.quad(at.call(outer, a, 0.0), at.call(outer, b, 0.0), at.call(outer, b, front), at.call(outer, a, front), up, col)
+
+
+# A flat-faced piece of stone standing `deep` off a wing's wall, with its sides (`on`: along the wall, up, out).
+func _stud(on: Callable, nrm: Vector3, u0: float, u1: float, y0: float, y1: float, deep: float, col: Color) -> void:
+	var along: Vector3 = (on.call(1.0, 0.0, 0.0) - on.call(0.0, 0.0, 0.0)).normalized()
+	_stone.quad(on.call(u0, y0, deep), on.call(u1, y0, deep), on.call(u1, y1, deep), on.call(u0, y1, deep), nrm, col)
+	_stone.quad(on.call(u0, y1, 0.0), on.call(u1, y1, 0.0), on.call(u1, y1, deep), on.call(u0, y1, deep), Vector3.UP, col)
+	_stone.quad(on.call(u0, y0, 0.0), on.call(u1, y0, 0.0), on.call(u1, y0, deep), on.call(u0, y0, deep), Vector3.DOWN, col.darkened(0.3))
+	_stone.quad(on.call(u0, y0, 0.0), on.call(u0, y0, deep), on.call(u0, y1, deep), on.call(u0, y1, 0.0), -along, col.darkened(0.15))
+	_stone.quad(on.call(u1, y0, 0.0), on.call(u1, y0, deep), on.call(u1, y1, deep), on.call(u1, y1, 0.0), along, col.darkened(0.15))
 
 
 func _portal() -> void:
@@ -167,7 +198,7 @@ func _lower_storey() -> void:
 		var x := -wide
 		while x < wide - 0.01:
 			var y := minf(x + STEP, wide)
-			_face(_glass, c + x, c + y, 3.65, 3.65, _arch_y(x, DOOR_SPRING, wide), _arch_y(y, DOOR_SPRING, wide), 0.05, GLASS)
+			_face(_glass, c + x, c + y, 3.65, 3.65, _arch_y(x, DOOR_SPRING, wide), _arch_y(y, DOOR_SPRING, wide), GLAZED, GLASS)
 			x = y
 		for rib in [-0.95, 0.95]:
 			_block(c + rib - 0.07, c + rib + 0.07, 3.65, _arch_y(rib, DOOR_SPRING, wide), 0.0, 0.15, FRAME)
@@ -175,10 +206,13 @@ func _lower_storey() -> void:
 		for side in [-1.0, 1.0]:  # the doors themselves, swung back into the hall
 			var jamb: float = c + side * (wide - 0.08)
 			_block(jamb - 0.06, jamb + 0.06, 0.0, 3.4, -2.3, -0.1, FRAME.darkened(0.2))
-		for k in 13:
-			var angle := PI * k / 12.0
-			var at := Vector2(c + cos(angle) * (wide + 0.35), DOOR_SPRING + sin(angle) * (wide + 0.35))
-			_block(at.x - 0.4, at.x + 0.4, at.y - 0.35, at.y + 0.35, OUT_FACE, OUT_FACE + 0.25, TRIM)
+		var on := func(u: float, y: float, o: float) -> Vector3: return _at(u, y, o)
+		_ring(on, c, DOOR_SPRING, wide, wide + 0.45, GLAZED, OUT_FACE + 0.18, SHADOW.lightened(0.12))
+		_ring(on, c, DOOR_SPRING, wide + 0.45, wide + 0.85, OUT_FACE, OUT_FACE + 0.42, TRIM)
+		for side in [-1.0, 1.0]:  # (the reveal's sides, below where the arch begins)
+			var edge: float = c + side * wide
+			var inward: Vector3 = Vector3(_along.x, 0.0, _along.y) * -float(side)
+			_stone.quad(_at(edge, 0.0, GLAZED), _at(edge, 0.0, OUT_FACE), _at(edge, DOOR_SPRING, OUT_FACE), _at(edge, DOOR_SPRING, GLAZED), inward, SHADOW)
 	for pier in [-12.0, -4.0, 4.0, 12.0]:  # rusticated: bands of stone standing out
 		var y := 0.0
 		while y < 9.5:
@@ -208,19 +242,19 @@ func _great_window() -> void:
 		var y := minf(x + STEP, WINDOW_R)
 		var h0 := _arch_y(x, WINDOW_Y, WINDOW_R)
 		var h1 := _arch_y(y, WINDOW_Y, WINDOW_R)
-		_face(_glass, x, y, WINDOW_Y, WINDOW_Y, h0, h1, OUT_FACE, GLASS)
-		_face(_lit, x, y, WINDOW_Y, WINDOW_Y, h0, h1, OUT_FACE + 0.03, CityBuilder.LIT.darkened(0.15))
+		_face(_glass, x, y, WINDOW_Y, WINDOW_Y, h0, h1, GLAZED, GLASS)
+		_face(_lit, x, y, WINDOW_Y, WINDOW_Y, h0, h1, GLAZED + 0.03, CityBuilder.LIT.darkened(0.15))
 		x = y
 	var rib := -9.9
 	while rib <= 9.91:
 		var heavy := absf(absf(rib) - 3.3) < 0.1 or absf(absf(rib) - 6.6) < 0.1
 		var w := 0.32 if heavy else 0.07
-		_block(rib - w, rib + w, WINDOW_Y, _arch_y(rib, WINDOW_Y, WINDOW_R), OUT_FACE, OUT_FACE + (0.55 if heavy else 0.12), TRIM if heavy else FRAME)
+		_block(rib - w, rib + w, WINDOW_Y, _arch_y(rib, WINDOW_Y, WINDOW_R), GLAZED, GLAZED + (0.55 if heavy else 0.12), TRIM if heavy else FRAME)
 		rib += 1.1
 	var level := WINDOW_Y + 2.2
 	while level < WINDOW_Y + WINDOW_R - 0.5:
 		var half := sqrt(maxf(WINDOW_R * WINDOW_R - (level - WINDOW_Y) * (level - WINDOW_Y), 0.0))
-		_block(-half, half, level, level + 0.12, OUT_FACE, OUT_FACE + 0.1, FRAME)
+		_block(-half, half, level, level + 0.12, GLAZED, GLAZED + 0.1, FRAME)
 		level += 2.2
 
 
@@ -236,12 +270,12 @@ func _great_arch() -> void:
 			_stone.quad(centre.call(ring[0], a, o), centre.call(ring[1], a, o), centre.call(ring[1], b, o), centre.call(ring[0], b, o), _facing(), ring[3])
 			var up := (_at(cos(a), sin(a), 0.0) - _at(0.0, 0.0, 0.0)).normalized()
 			_stone.quad(centre.call(ring[1], a, OUT_FACE - 0.5), centre.call(ring[1], b, OUT_FACE - 0.5), centre.call(ring[1], b, o), centre.call(ring[1], a, o), up, ring[3].darkened(0.1))
-			_stone.quad(centre.call(ring[0], a, OUT_FACE), centre.call(ring[0], b, OUT_FACE), centre.call(ring[0], b, o), centre.call(ring[0], a, o), -up, ring[3].darkened(0.25))
+			_stone.quad(centre.call(ring[0], a, GLAZED), centre.call(ring[0], b, GLAZED), centre.call(ring[0], b, o), centre.call(ring[0], a, o), -up, ring[3].darkened(0.25))
 	for k in range(1, 28):
 		var angle := PI * k / 28.0
 		var at := Vector2(cos(angle), sin(angle)) * (ARCH_R - 0.3)
 		_block(at.x - 0.22, at.x + 0.22, WINDOW_Y + at.y - 0.22, WINDOW_Y + at.y + 0.22, OUT_FACE + 1.5, OUT_FACE + 1.75, SHADOW)
-	_block(-0.9, 0.9, WINDOW_Y + WINDOW_R - 0.4, WINDOW_Y + ARCH_R + 0.4, OUT_FACE, OUT_FACE + 1.9, TRIM)  # the keystone
+	_block(-0.9, 0.9, WINDOW_Y + WINDOW_R - 0.4, WINDOW_Y + ARCH_R + 0.4, GLAZED, OUT_FACE + 1.9, TRIM)  # the keystone
 
 
 func _towers() -> void:
@@ -267,9 +301,9 @@ func _towers() -> void:
 
 func _clock() -> void:
 	var y := WINDOW_Y + 3.0
-	_block(-3.2, 3.2, WINDOW_Y, WINDOW_Y + 1.1, OUT_FACE, OUT_FACE + 0.8, TRIM)
-	_block(-1.7, 1.7, WINDOW_Y + 1.1, y + 1.6, OUT_FACE, OUT_FACE + 0.75, STONE)
-	_block(-1.1, 1.1, y + 1.6, y + 2.2, OUT_FACE, OUT_FACE + 0.8, TRIM)
+	_block(-3.2, 3.2, WINDOW_Y, WINDOW_Y + 1.1, GLAZED, OUT_FACE + 0.8, TRIM)
+	_block(-1.7, 1.7, WINDOW_Y + 1.1, y + 1.6, GLAZED, OUT_FACE + 0.75, STONE)
+	_block(-1.1, 1.1, y + 1.6, y + 2.2, GLAZED, OUT_FACE + 0.8, TRIM)
 	for k in 20:
 		var a := TAU * k / 20.0
 		var b := TAU * (k + 1) / 20.0
@@ -333,7 +367,7 @@ func _assemble() -> void:
 	collision.shape = shape
 	body.add_child(collision)
 	add_child(body)
-	for part in [["Stone", _stone, Watercolor.surface()], ["Glass", _glass, Watercolor.surface()], ["Lit", _lit, Watercolor.glowing()]]:
+	for part in [["Stone", _stone, Watercolor.scenery()], ["Glass", _glass, Jewels.material()], ["Lit", _lit, Watercolor.glowing()]]:
 		var mi := MeshInstance3D.new()
 		mi.name = part[0]
 		mi.mesh = (part[1] as CityBuilder.Buf).to_mesh()

@@ -16,6 +16,7 @@ const LEAVES: Array[Color] = [  # a street's trees, all one of these (MapAvenues
 ]
 const BARK := Color(0.30, 0.20, 0.24)
 const TRUNK_H := 3.6
+const VARIANTS := 7  # different heads a street's trees come in
 
 
 ## A front is not cut to a tile: it is its building's, drawn whole with it.
@@ -113,14 +114,31 @@ static func _umbrella(seen: CityBuilder.Buf, solid: CityBuilder.Buf, f: Dictiona
 	solid.quad(rim[0] + lift, rim[1] + lift, rim[2] + lift, rim[3] + lift, Vector3.UP, col)
 
 
-## One street tree at the origin, of the colour: a leaning trunk and three solids for its head. About ninety triangles.
-static func tree(colour: int) -> CityBuilder.Buf:
+## Which of the VARIANTS of head the tree standing at `at` has: the same each time.
+static func variant_at(at: Vector3) -> int:
+	return absi(hash(Vector3i(roundi(at.x * 2.0), 7, roundi(at.z * 2.0)))) % VARIANTS
+
+
+## The three solids (Solids.NAMES) of a variant's head, the big one first: each its own pick (the big one takes each in turn,
+## so every solid is seen as often).
+static func shapes(variant: int) -> Array:
+	var count := Solids.NAMES.size()
+	return [Solids.NAMES[variant % count], Solids.NAMES[absi(hash(Vector2i(variant, 1))) % count], Solids.NAMES[absi(hash(Vector2i(variant, 2))) % count]]
+
+
+## One street tree at the origin, of the colour: a trunk and a head of three solids, one big and two smaller, evened out in
+## bulk (DressingBuilder.CROWN_RADIUS).
+static func tree(colour: int, variant: int, crystal := false) -> CityBuilder.Buf:
 	var b := CityBuilder.Buf.new()
 	var leaf: Color = LEAVES[colour % LEAVES.size()]
 	_box(b, Vector2.ZERO, Vector2.RIGHT, 0.15, 0.15, 0.0, TRUNK_H, BARK)
-	Solids.add(b, "icosahedron", Vector3(0.0, 4.9, 0.0), 1.65, leaf)
-	Solids.add(b, "dodecahedron", Vector3(0.9, 4.0, 0.4), 1.05, leaf.darkened(0.12))
-	Solids.add(b, "icosahedron", Vector3(-0.85, 4.3, -0.5), 1.0, leaf.lightened(0.12))
+	var head: Callable = Jewels.crown if crystal else Solids.add
+	var solids := shapes(variant)
+	var lumps := [[Vector3(0.0, 4.9, 0.0), 1.65, leaf], [Vector3(0.9, 4.0, 0.4), 1.05, leaf.darkened(0.12)],
+		[Vector3(-0.85, 4.3, -0.5), 1.0, leaf.lightened(0.12)]]
+	for k in lumps.size():
+		var bulk: float = float(DressingBuilder.CROWN_RADIUS[solids[k]]) / float(DressingBuilder.CROWN_RADIUS.icosahedron)
+		head.call(b, solids[k], lumps[k][0], float(lumps[k][1]) * bulk, lumps[k][2])
 	return b
 
 
