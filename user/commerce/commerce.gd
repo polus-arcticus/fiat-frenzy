@@ -15,6 +15,11 @@ const TENT_WARMS := 0.6    # warmth the hero gets from a sit by a standing tent'
 ## What the player starts with in their bag.
 const START_KIT := {"bread": 2, "bottled_water": 2}
 
+## What the hero has done by hand, for the lessons that count it (ChapterGettingBy):
+var hauled := {}    # item -> units delivered to a stand (deliver)
+var supplied := {}  # a stand's kind -> units delivered to it (deliver)
+var bought := {}    # item -> units bought at a stand (buy)
+
 var _w: World
 
 
@@ -74,7 +79,7 @@ func buy(m: Machine, item: String) -> Dictionary:
 	if not gear and not Stacks.can_add(p.carry, item, CARRY_SLOTS):
 		return _no("Your bag is full.")
 	m.output.take(item, 1)
-	p.bought[item] = int(p.bought.get(item, 0)) + 1
+	bought[item] = int(bought.get(item, 0)) + 1
 	_w.ledger.player_cash -= price
 	_w.logistics.pay_supplier(m, price)
 	if _w.loadout.receive(item) == "gear":
@@ -210,8 +215,8 @@ func deliver(m: Machine, item: String) -> Dictionary:
 		m.craft_progress = 0.0  # (a stand that stood still starts on a whole craft, so the hero sees it run its course)
 	owner.wallet -= fee
 	_w.ledger.player_cash += fee
-	p.hauled[item] = int(p.hauled.get(item, 0)) + n
-	p.supplied[m.kind] = int(p.supplied.get(m.kind, 0)) + n
+	hauled[item] = int(hauled.get(item, 0)) + n
+	supplied[m.kind] = int(supplied.get(m.kind, 0)) + n
 	return _yes("You deliver %d %s to %s and are paid $%.2f." % [n, _name(item), owner.label, fee])
 
 

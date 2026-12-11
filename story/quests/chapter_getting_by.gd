@@ -5,8 +5,8 @@
 ## do. The last done, the crash: chapter 2's beginning (ChapterHandoff).
 ##
 ## Words it adds to the shelf's conditions (`words`): drank, banked N (bottles handed in), hauled ITEM N (units the hero has
-## delivered to a stand by hand: Drone.hauled), supplied KIND N (units delivered to a stand of that kind: Drone.supplied),
-## bought ITEM N (units bought at a stand: Drone.bought).
+## delivered to a stand by hand: Commerce.hauled), supplied KIND N (units delivered to a stand of that kind: Commerce.supplied),
+## bought ITEM N (units bought at a stand: Commerce.bought).
 class_name ChapterGettingBy
 extends RefCounted
 
@@ -22,13 +22,13 @@ static func words(w: World) -> Dictionary:
 		"banked": func(n: String) -> bool: return w.foraging != null and w.foraging.banked >= int(n),
 		"hauled": func(a: String) -> bool:
 			var parts := a.split(" ")
-			return w.player != null and int(w.player.hauled.get(parts[0], 0)) >= int(parts[1]),
+			return w.commerce != null and int(w.commerce.hauled.get(parts[0], 0)) >= int(parts[1]),
 		"supplied": func(a: String) -> bool:
 			var parts := a.split(" ")
-			return w.player != null and int(w.player.supplied.get(parts[0], 0)) >= int(parts[1]),
+			return w.commerce != null and int(w.commerce.supplied.get(parts[0], 0)) >= int(parts[1]),
 		"bought": func(a: String) -> bool:
 			var parts := a.split(" ")
-			return w.player != null and int(w.player.bought.get(parts[0], 0)) >= int(parts[1]),
+			return w.commerce != null and int(w.commerce.bought.get(parts[0], 0)) >= int(parts[1]),
 	}
 
 

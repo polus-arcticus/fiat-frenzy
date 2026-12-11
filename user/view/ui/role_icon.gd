@@ -21,7 +21,7 @@ func _init(role_id := "", px := 36.0) -> void:
 
 ## The colour of `role_id`'s trade (grey for one with none).
 static func colour(role_id: String) -> Color:
-	return RoleLooks.of(role_id).get("colour", Color(0.55, 0.55, 0.55))
+	return RoleLooks.colour(role_id)
 
 
 func _draw() -> void:

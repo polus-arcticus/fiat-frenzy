@@ -124,7 +124,7 @@ func test_hauling_a_stand_its_input_pays_the_runner_s_fee_out_of_its_owner_s_wal
 	check(r.ok and n > 0 and w.player.carry.count("water") == 16 - n, "water goes in: %d units (%s)" % [n, r.text])
 	check(is_equal_approx(w.ledger.player_cash, fee) and fee > 0.0, "the hauler is paid the fee, $%.3f" % fee)
 	check(is_equal_approx(owner.wallet, owner_had - worth * n - fee) and is_equal_approx(fund.wallet, fund_had + worth * n), "the owner paid the goods into the fund, and the fee")
-	check(int(w.player.hauled.get("water", 0)) == n and Fixtures.accounted(w), "it is counted, and no dollar was made or lost")
+	check(int(w.commerce.hauled.get("water", 0)) == n and Fixtures.accounted(w), "it is counted, and no dollar was made or lost")
 
 
 func test_what_cannot_be_delivered_is_refused_and_says_why() -> void:

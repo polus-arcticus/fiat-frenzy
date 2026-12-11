@@ -7,6 +7,8 @@
 class_name Phone
 extends RefCounted
 
+const DERIVED := ["mains", "screen_on"]  # what a save leaves out: the map's outlets, and whether it is looked at (Snapshot)
+
 const ITEM := "cellphone"
 const BANK := "charge_bank"
 const SUN_SECONDS := 900.0         # a bank in daylight fills an empty phone in this long (the phone's own, a bank adds one more each)

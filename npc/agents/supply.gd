@@ -3,11 +3,36 @@
 class_name Supply
 extends RefCounted
 
+const DERIVED := ["_sellers", "_sellers_at"]  # what a save leaves out: rebuilt (Snapshot)
+
 var _w: World
+var _sellers := {}      # "zone|class" -> the zone's stands whose kind can ever sell that class, in the zone's order
+var _sellers_at := -1   # the Zones.version they were listed at
+static var _could := {} # "kind|class" -> whether a stand of that kind can ever sell it (what it makes at any level, its wares)
 
 
 func _init(world: World) -> void:
 	_w = world
+
+
+## The stands in `zone` that could sell something of `cls`: only those are asked what they have on their counter now. (A stand
+## sells only what its kind makes: MachineDef. The list is made again when anything is added or moves: Zones.version.)
+func sellers(zone: String, cls: String) -> Array:
+	if _sellers_at != _w.zones.version:
+		_sellers.clear()
+		_sellers_at = _w.zones.version
+	var key := zone + "|" + cls
+	if not _sellers.has(key):
+		_sellers[key] = _w.zones.machines_in(zone).filter(func(m): return could_sell(m.kind, cls))
+	return _sellers[key]
+
+
+static func could_sell(kind: String, cls: String) -> bool:
+	var key := kind + "|" + cls
+	if not _could.has(key):
+		var def := Catalog.machine(kind)
+		_could[key] = (def.all_products() + def.wares.keys() + def.sorts).any(func(it): return Catalog.class_of(it) == cls)
+	return _could[key]
 
 
 ## The open machine whose output answers `cls`, that this drone can afford: best value, which is
@@ -21,7 +46,7 @@ func best_supply(d: Drone, cls: String, zone := "") -> Machine:
 func best_offer(d: Drone, cls: String, zone := "") -> Dictionary:
 	var best := {}
 	var best_value := INF
-	for m in _w.zones.machines_in(zone if zone != "" else d.zone):
+	for m in sellers(zone if zone != "" else d.zone, cls):
 		if m.owner == d.uid:
 			continue
 		for it in answering(m, cls):
@@ -37,8 +62,21 @@ func best_offer(d: Drone, cls: String, zone := "") -> Dictionary:
 
 ## Is anything of `cls` on sale in their zone that they want and can pay for? (The cheap question, without choosing.)
 func on_sale(d: Drone, cls: String) -> bool:
-	return _w.zones.machines_in(d.zone).any(func(m): return m.owner != d.uid and answering(m, cls).any(func(it): \
-		return m.offers(it) and m.price_of(it) <= d.wallet and _w.needs.wants(d, it)))
+	for m: Machine in sellers(d.zone, cls):  # (asked of everyone, every tick: loops, not a list per stand)
+		if m.owner == d.uid:
+			continue
+		if m.residence == null:
+			for it in m.products():
+				if _buys_here(d, m, it, cls):
+					return true
+		for it in m.wares:
+			if _buys_here(d, m, it, cls):
+				return true
+	return false
+
+
+func _buys_here(d: Drone, m: Machine, it: String, cls: String) -> bool:
+	return Catalog.class_of(it) == cls and m.offers(it) and m.price_of(it) <= d.wallet and _w.needs.wants(d, it)
 
 
 ## What `m` sells that answers `cls`, in the order of its counter.

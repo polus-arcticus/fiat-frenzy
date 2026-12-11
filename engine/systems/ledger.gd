@@ -8,6 +8,8 @@
 class_name Ledger
 extends RefCounted
 
+const DERIVED := ["player_cash", "stake_income"]  # what a save leaves out: the local hero's, computed (Snapshot)
+
 var printed := 0.0
 var issued := 0.0   # the part of `printed` paid out as deposits on bottles, once the depot's fund ran dry (Deposit), not the gun
 var sunk := 0.0

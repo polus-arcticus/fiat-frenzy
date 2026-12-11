@@ -16,7 +16,7 @@ extends Errand
 ## A trip waits for this much (at $2 for two, a tent city's keeper went hungry paying for it), or a store smaller than that
 ## filled. Only what a level waits on goes as the last few of what a
 ## store has room for (Machine.materials_wanted). (Topping every stall up a unit or two at a time, the runners made three times
-## the trips the town needed, each paying a fee: they banked $6 a day each, and the welfare office of the day printed it.)
+## the trips the town needed, each paying a fee: they banked $6 a day each, printed money all of it.)
 const MIN_LOAD := 6
 ## What a business does without but does better with (MachineDef.boost: a farm's compost) comes only from a bin at least this
 ## full, so the stalls that need it are not left short, and only when no other trip is worth taking.

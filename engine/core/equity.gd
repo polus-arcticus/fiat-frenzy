@@ -9,6 +9,8 @@
 class_name Equity
 extends RefCounted
 
+const DERIVED := ["stake"]  # what a save leaves out: the local hero's, computed (Snapshot)
+
 const START_VALUE := 50.0  # what a business of level 1 is worth
 
 var stakes := {}  # hero uid -> their share of the takings

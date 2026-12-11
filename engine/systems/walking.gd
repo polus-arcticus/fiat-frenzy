@@ -12,7 +12,7 @@ const SPEED := 1.5         # metres a second, a walker's pace
 const SLOWEST := 0.15      # the least share of their flat pace anyone keeps, however steep (a scramble, not a stop)
 ## Metres between the points a trip's hills are read at. Trips are reckoned often (every job a drone weighs, every tick), and
 ## the land is smoothed over 40 m (Landform.SMOOTH): reading it more finely costs the sim more than it tells (measured:
-## tools/bench_hills.gd, 8 m was 2 ms a game second of 14 for 200 walkers, with nobody walking differently).
+## 2026-11, 8 m was 2 ms a game second of 14 for 200 walkers, with nobody walking differently; the bench is in the git history).
 const EFFORT_STEP := 32.0
 ## A walk no longer than this, straight, leaves the streets when they would make it more than DETOUR times as long (and
 ## DETOUR_FREE metres besides: round a corner is not worth leaving the pavement for).

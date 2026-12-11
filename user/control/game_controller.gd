@@ -233,7 +233,7 @@ func grow_town() -> void:
 ## The landing a spec names ({} or {kind: "story"}, or {kind: "world", tiles}: their maps must be in the tile cache, see
 ## TileSource). `saved`: the spec of the save about to be loaded, {} for a new game.
 func _landing_of(spec: Dictionary, saved := {}) -> TileLanding:
-	if spec.get("kind", "story") in ["tile", "world"]:
+	if spec.get("kind", "story") == "world":
 		var tiled := TileLanding.of_spec(spec, TileSource.CACHE, saved.get("tiles", []))
 		if tiled != null:
 			return tiled

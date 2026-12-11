@@ -10,6 +10,8 @@ const NEAR := 4.0   # metres from the keeper that count as having met them
 const FED := 3      # sales to the town's own people that count as someone fed
 ## Who the town can't do without, in the order the guide brings them: the order a town grows in by itself (Workers).
 const TENTS := ["bottle_depot", "first_aid", "runner", "water_stand", "bakery", "electronics_bench"]
+## Whose stand the guide has mended as they come (each arrives wrecked).
+const MENDED := ["water_stand", "bakery", "electronics_bench"]
 
 
 ## The id of the guide for the town of the tile `zone`.
@@ -26,12 +28,8 @@ static func entry(w: World, zone: String) -> Dictionary:
 		objectives.append({"key": "tent_" + role, "title": "A tent for the %s" % str(row.title).to_lower(),
 			"text": "Click the tent city: put up a tent (${price}) for a %s (%s).{short}" % [str(row.title).to_lower(), row.brings],
 			"at": "role tent", "done": ["covered %s" % row.covers if row.get("covers", "") != "" else "who %s" % role], "note": "They are on their way to their tent."})
-		if role == "water_stand":
-			objectives.append(_mend(role, "water stand"))
-		elif role == "bakery":
-			objectives.append(_mend(role, "bakery"))
-		elif role == "electronics_bench":
-			objectives.append(_mend(role, "electronics bench"))
+		if role in MENDED:
+			objectives.append(_mend(role, Catalog.name_of(role).to_lower()))
 	objectives.append_array([
 		{"key": "fed", "title": "Get someone fed", "text": "Wait for the town to buy %d times ({sold %d} so far). Anyone short of money can be sprayed some." % [FED, FED],
 			"done": ["sold %d" % FED], "note": "Your money is going round the town."},

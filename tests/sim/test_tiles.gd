@@ -24,9 +24,6 @@ func test_neighbouring_tiles_line_up_edge_to_edge() -> void:
 	var east := TileKey.key(TileKey.parse(k).x + 1, TileKey.parse(k).y)
 	check(east in n, "one of them is the tile to the east")
 	check(is_equal_approx(TileKey.rect(k).end.x, TileKey.rect(east).position.x), "whose square starts exactly where this one ends")
-	var b := TileKey.border_point(k, east)
-	check(is_equal_approx(b.x, TileKey.rect(k).end.x) and TileKey.rect(k).grow(0.01).has_point(b), "the border point is on the shared edge")
-	check(not TileKey.border_point(k, TileKey.key(TileKey.parse(k).x + 2, TileKey.parse(k).y)).is_finite(), "tiles that do not touch have no border")
 
 
 func test_slow_a_dormant_town_lives_in_summary_much_as_it_would_in_full() -> void:
@@ -148,8 +145,6 @@ func test_a_world_of_tiles_knows_which_tile_someone_is_in() -> void:
 	var w := World.new()
 	w.zones.add_tile(k)
 	w.zones.add_tile(east)
-	var adj := w.zones.adjacent(k)
-	check(adj.size() == 1 and adj[0] == east, "two loaded tiles side by side are adjacent")
 	var mid_east := TileKey.rect(east).get_center()
 	check(w.zones.zone_for(mid_east, k) == east, "walking into the next tile puts you in its zone")
 	var far := TileKey.rect(TileKey.key(TileKey.parse(k).x + 5, TileKey.parse(k).y)).get_center()

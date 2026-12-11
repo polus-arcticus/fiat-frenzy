@@ -32,7 +32,7 @@ var ladder := Ladder.new()
 ## makes, if not one. "supply": what must be made
 ## near it, units a minute, before it can be set to it: item -> units (Levels.short_supply).
 var products := {}
-## How many crafts' worth of each input it holds (one more per level). Six, so a van visit or a runner's trip goes further; more
+## How many crafts' worth of each input it holds (one more per level). Six, so a runner's trip goes further; more
 ## where a craft takes two goods that come on two trips (lemonade: one load of each makes a cart's worth).
 var stock_crafts := 6
 ## Other things it makes and sells besides its `item`: ware -> its recipe (the tent city's tents and barrel fires, of scrap). Each

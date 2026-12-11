@@ -19,28 +19,21 @@ extends SceneTree
 const ZONE := "atom"
 
 
-func _arg(name: String, fallback: String) -> String:
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with(name + "="):
-			return a.substr(name.length() + 1)
-	return fallback
-
-
 func _initialize() -> void:
-	var days := _arg("days", "365").to_int()
-	var every := _arg("every", "10").to_int()
-	var dt := _arg("dt", "1").to_float()
+	var days := ToolArgs.arg("days", "365").to_int()
+	var every := ToolArgs.arg("every", "10").to_int()
+	var dt := ToolArgs.arg("dt", "1").to_float()
 	var full := "full" in OS.get_cmdline_user_args()
 	if full:
 		dt = 1.0
-	var csv_path := _arg("csv", "")
+	var csv_path := ToolArgs.arg("csv", "")
 	var w := World.new(false)  # (the engine alone: no hero, no story)
 	var tent := Fixtures.grown_atom(w, ZONE)
 	w.begin_play()
 	if not "nofund" in OS.get_cmdline_user_args():
 		Fixtures.fund(w, ZONE)
-	tent.residence.tents_cap += _arg("tents", "0").to_int()  # (a grown atom's tent city is full: room for what is asked)
-	for i in _arg("tents", "0").to_int():
+	tent.residence.tents_cap += ToolArgs.arg("tents", "0").to_int()  # (a grown atom's tent city is full: room for what is asked)
+	for i in ToolArgs.arg("tents", "0").to_int():
 		w.lodging.add_tent(tent, "runner")  # (the hero puts up tents on day one: more runners come to live in them)
 	if "noup" in OS.get_cmdline_user_args():
 		w._end_of_tick.erase(w.levels)  # (nobody levels: for comparison)

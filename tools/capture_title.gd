@@ -1,4 +1,4 @@
-## Windowed screenshots of the welcome screen and the loading cinematic. (The menu's lists and the map: capture_worlds.gd.)
+## Windowed screenshots of the welcome screen and the loading cinematic. (The menu's lists and the map: capture_newgame.gd.)
 ##   godot --path . --script tools/capture_title.gd -- <output dir>
 extends SceneTree
 

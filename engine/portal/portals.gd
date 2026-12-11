@@ -2,6 +2,8 @@
 class_name Portals
 extends RefCounted
 
+const DERIVED := ["all"]  # what a save leaves out as a field: saved as a list of its own (Snapshot)
+
 var all: Array[Portal] = []
 var _w: World  # (only to name new ends; may be null in a test)
 

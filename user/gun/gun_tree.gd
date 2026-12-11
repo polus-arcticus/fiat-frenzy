@@ -63,7 +63,7 @@ static func in_branch(branch: String) -> Array:
 
 
 func owns(id: String) -> bool:
-	return id in owned or id in START  # (a save from before the guns lists no pistol)
+	return id in owned
 
 
 ## Whether `id` is the next step up its branch (the one before it owned, it not yet).

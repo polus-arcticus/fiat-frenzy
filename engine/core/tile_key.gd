@@ -96,15 +96,6 @@ static func neighbours(k: String) -> Array[String]:
 	return out
 
 
-## Where tiles `a` and `b` meet: the middle of their shared edge, in region metres (INF if they do not share one).
-static func border_point(a: String, b: String) -> Vector2:
-	if not b in neighbours(a):
-		return Vector2(INF, INF)
-	var ra := rect(a)
-	var rb := rect(b)
-	return (ra.get_center() + rb.get_center()) * 0.5
-
-
 ## Fractional web-map tile coordinates of a point at `zoom`, as [x, y] (what other web-map layers, like the terrain's, are cut by).
 static func web(lat: float, lon: float, zoom: int) -> Array[float]:
 	return _tile_coords(lat, lon, zoom)

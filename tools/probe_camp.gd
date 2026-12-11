@@ -7,18 +7,11 @@
 extends SceneTree
 
 
-func _arg(name: String, fallback: String) -> String:
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with(name + "="):
-			return a.substr(name.length() + 1)
-	return fallback
-
-
 func _initialize() -> void:
-	var atoms := _arg("atoms", "8").to_int()
-	var days := _arg("days", "60").to_int()
-	var with_camp := _arg("camp", "1") == "1"
-	var off := _arg("walk", "40").to_float()
+	var atoms := ToolArgs.arg("atoms", "8").to_int()
+	var days := ToolArgs.arg("days", "60").to_int()
+	var with_camp := ToolArgs.arg("camp", "1") == "1"
+	var off := ToolArgs.arg("walk", "40").to_float()
 	var total := 0
 	var money30 := 0.0
 	var issued := 0.0
@@ -27,7 +20,7 @@ func _initialize() -> void:
 	for k in atoms:
 		var w := World.new(false)
 		w.rng.seed = 1000 + k
-		Atom.grow(w, Atom.seed(w, "atom", Vector2.ZERO), _arg("founders", "-1").to_int())
+		Atom.grow(w, Atom.seed(w, "atom", Vector2.ZERO), ToolArgs.arg("founders", "-1").to_int())
 		if with_camp:
 			w.build_zone = "atom"
 			Camp.pitch(w, Vector2(-off * 0.6, off * 0.8), Vector2(0, -1), Camp.KEEPER_WALLET, "scrap_camp", "Camp keeper", true)

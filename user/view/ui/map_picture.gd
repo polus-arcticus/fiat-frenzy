@@ -51,7 +51,7 @@ func _init(district: Dictionary) -> void:
 	var fc := PackedColorArray()
 	for farm in district.get("farms", []):
 		var field: PackedVector2Array = farm.poly
-		var col: Color = FARMS[farm.crop if farm.kind == "field" else farm.kind]
+		var col: Color = FARMS.get(farm.crop if farm.kind == "field" else farm.kind, FARMS.allotment)  # (a new crop: as a garden)
 		for i in Geometry2D.triangulate_polygon(field):
 			fv.append(Vector3(field[i].x, field[i].y, 0))
 			fc.append(col)

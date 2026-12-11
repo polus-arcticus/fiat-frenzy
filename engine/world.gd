@@ -71,7 +71,6 @@ var arrivals: Array = []
 
 # The engine's systems (engine/)
 var zones: Zones
-var summary: TileSummary
 var deposit: Deposit
 var lodging: Lodging
 var walking: Walking
@@ -87,6 +86,7 @@ var cash: Cash
 var rescue: Rescue
 var chatter: Chatter
 var passersby: Passersby
+var summary: TileSummary  # the dormant zones, run in coarse jumps (Zones.dormant_due)
 # The hero's (user/) and the story's (story/): only in the game's world (see _init)
 var gun: Gun
 var gun_tree: GunTree
@@ -116,6 +116,12 @@ var _end_of_tick: Array = []
 const SAVED := ["clock", "ledger", "needs", "logistics", "gun", "gun_tree", "commerce", "cash", "levels", "rescue", "chatter",
 	"hero", "riding", "sage", "portals", "transit", "taxis", "skating","quests", "attention", "zones", "freight", "deposit",
 	"lodging", "passersby", "buggies", "phone", "banks"]
+## The lists of things above, by their field, and the class each holds (Snapshot: a thing a save has and the fresh world lacks
+## is made from it). A new list of things is added here, beside its field.
+const LISTS := {"drones": "Drone", "visitors": "Drone", "machines": "Machine", "bins": "WasteBin", "fires": "BarrelFire",
+	"hospitals": "Hospital", "ambulances": "Ambulance", "bills": "Bill", "heroes": "Drone",
+	"bottle_depots": "BottleDepot", "vehicles": "Vehicle", "panels": "SolarPanel",
+	"hauler_stalls": "HaulerStall"}
 
 
 ## `game` false makes an engine-only world: the simulation and its people (engine/ and npc/), and none of the hero's or the
@@ -477,8 +483,6 @@ func add_fire(at: Vector2) -> BarrelFire:
 	return f
 
 
-## What `d` does, as words under their name: what the story calls them (Drone.profession), else the keeper of their stand (so
-## it follows the stand up its levels: LevelDef.keeper, Catalog.KEEPERS), else their kind's.
 ## Is `p` in a park?
 func in_park(p: Vector2) -> bool:
 	return not park_at(p).is_empty()
@@ -497,6 +501,8 @@ func park_at(p: Vector2, near := 0.0) -> PackedVector2Array:
 	return PackedVector2Array()
 
 
+## What `d` does, as words under their name: what the story calls them (Drone.profession), else the keeper of their stand (so
+## it follows the stand up its levels: LevelDef.keeper, Catalog.keeper_of), else their kind's.
 func profession_of(d: Drone) -> String:
 	if d.profession != "":
 		return d.profession
@@ -505,7 +511,9 @@ func profession_of(d: Drone) -> String:
 	var m := machine_of(d)
 	if m != null:
 		var called: String = m.def().ladder.at(m.level, "keeper")
-		return called if called != "" else Catalog.KEEPERS.get(m.kind, m.display_name() + " keeper")
+		if called == "":
+			called = Catalog.keeper_of(m.kind)
+		return called if called != "" else m.display_name() + " keeper"
 	return {"runner": "Cart runner", "attendant": "Recycling attendant", "medic": "Medic",
 		"person": "Out of work", "passerby": "Passing through", "player": ""}.get(d.kind, d.kind.capitalize())
 
@@ -532,7 +540,8 @@ func is_active(zone: String) -> bool:
 
 func tick(dt := 1.0) -> void:
 	clock.advance(dt)
-	zones.step_dormant(dt)
+	for due in zones.dormant_due(dt):
+		summary.step(due[0], due[1])
 	var running := zones.running()
 	for z in running:
 		for m in zones.machines_in(z):

@@ -36,7 +36,7 @@ static func of(spec: Dictionary, saved: Dictionary) -> int:
 static func pack(w: World) -> Dictionary:
 	var p := w.player
 	return {"cash": w.ledger.player_cash, "bag": p.carry.counts.duplicate(), "gear": p.gear.counts.duplicate(), "bars": p.bars.duplicate(),
-		"hauled": p.hauled.duplicate(), "bought": p.bought.duplicate(), "supplied": p.supplied.duplicate()}
+		"hauled": w.commerce.hauled.duplicate(), "bought": w.commerce.bought.duplicate(), "supplied": w.commerce.supplied.duplicate()}
 
 
 ## The rest of a pack, for a hero just made with its cash and bag (World.add_player, which accounts for the money). Nobody
@@ -47,9 +47,9 @@ static func unpack(w: World, packed: Dictionary) -> void:
 		p.gear.add(item, packed.gear[item])
 	for need in packed.bars:
 		p.bars[need] = maxf(packed.bars[need], LEAST_LEFT)
-	p.hauled = packed.hauled.duplicate()
-	p.bought = packed.bought.duplicate()
-	p.supplied = packed.supplied.duplicate()
+	w.commerce.hauled = packed.hauled.duplicate()
+	w.commerce.bought = packed.bought.duplicate()
+	w.commerce.supplied = packed.supplied.duplicate()
 
 
 ## What the hero starts the chapter with: {cash, kit, gun}.
@@ -57,8 +57,3 @@ static func hero(chapter: int) -> Dictionary:
 	if chapter == GETTING_BY:
 		return {"cash": ChapterGettingBy.CASH, "kit": ChapterGettingBy.KIT, "gun": false}
 	return {"cash": 25.0, "kit": Commerce.START_KIT, "gun": true}  # (the gun itself comes by the crash's pickup, unless skipped)
-
-
-## Does the chapter open with the helicopter crash (the story's intro, IntroController)?
-static func opens_with_the_crash(chapter: int) -> bool:
-	return chapter >= SETTLING

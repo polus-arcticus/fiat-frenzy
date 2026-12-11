@@ -5,13 +5,15 @@
 class_name Taxis
 extends RefCounted
 
+const DERIVED := ["stands"]  # what a save leaves out: laid out with the map (Snapshot)
+
 const CAB := "taxi"      # the taxi's name (Vehicle.name)
 const AT_STAND := 8.0    # the taxi is at a place when it stands this near it
 const PACE := 0.7        # of its top speed it averages, corners and all: what an arrival is reckoned by
 
 var open := false        # is the service running?
 ## [{name: String, at: Vector2 (where the taxi stands, at the kerb), sign: Vector2 (where its sign does)}]. The map's: made
-## again on every build, so not saved (Snapshot.DERIVED).
+## again on every build, so not saved (DERIVED).
 var stands: Array = []
 
 var _w: World

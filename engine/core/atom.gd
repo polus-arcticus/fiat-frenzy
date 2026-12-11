@@ -102,7 +102,7 @@ static func ring_middle(city: Machine) -> Vector2:
 ## The aisle of `city`'s market, if it stands on both sides of its street: {from, to: the ends of the middle line, side: the way
 ## across to the far stalls, half: from the middle line to the stalls on each side, tents: how far across from the tent row
 ## the far wall's places are (a vector)}; else {}. Read off the places it keeps (the two stalls that face each other), so a
-## town laid out along one side, an old save's say, has none.
+## town laid out along one side (Atom.LAYOUT) has none.
 static func market(city: Machine) -> Dictionary:
 	var slots: Dictionary = city.residence.slots
 	if city.residence.ringed() or not (slots.has("water_stand") and slots.has("bakery") and slots.has("electronics_bench")) or (slots.bakery.front as Vector2).dot(city.front) > -0.9:

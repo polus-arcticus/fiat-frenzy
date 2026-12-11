@@ -6,6 +6,8 @@
 class_name Rescue
 extends RefCounted
 
+const DERIVED := ["on_admitted"]  # what a save leaves out (Snapshot)
+
 ## Called with each patient as the medical tent takes them in (the hero's own system uses it: see Hero). Not saved.
 var on_admitted := Callable()
 
@@ -164,6 +166,22 @@ func _tend(h: Hospital) -> void:
 		if on_admitted.is_valid():
 			on_admitted.call(best)
 		_w.events.append("t=%d %s in the %s" % [_w.clock.time, _who(best, "are now", "is now"), h.display_name().to_lower()])
+
+
+## A dormant zone's care, in one coarse step (TileSummary): each hospital looks after its patients, and takes in whoever is down
+## in the zone while it has beds, as in full detail but at once (the ambulance's drive is skipped). A first aid post still
+## needs its medic fit, as `_tend` does.
+func step_summary(zone: String, dt: float) -> void:
+	for h in _w.zones.hospitals_in(zone):
+		h.step(dt)
+		var medic := _w.drone(h.owner)
+		if not _w.ambulances.any(func(a): return a.hospital == h) and (medic == null or medic.care != ""):
+			continue
+		for d in _w.zones.drones_in(zone):
+			if h.free_beds() <= 0:
+				break
+			if d.care == "down" and not _kept(d):
+				h.admit(d)
 
 
 ## Is an ambulance already on its way for `d` (a medic nearby leaves them to it)?

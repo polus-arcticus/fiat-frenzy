@@ -11,16 +11,9 @@
 extends SceneTree
 
 
-func _arg(name: String, fallback: String) -> String:
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with(name + "="):
-			return a.substr(name.length() + 1)
-	return fallback
-
-
 func _initialize() -> void:
-	var out := _arg("out", "")
-	var only := _arg("only", "")
+	var out := ToolArgs.arg("out", "")
+	var only := ToolArgs.arg("only", "")
 	if out != "":
 		DirAccess.make_dir_recursive_absolute(out)
 	for name in ["atoms", "tile", "story"]:

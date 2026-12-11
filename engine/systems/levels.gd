@@ -133,14 +133,6 @@ func choice_due(m: Machine) -> int:
 	return 0
 
 
-## A working business waiting on a choice, or null.
-func next_to_choose() -> Machine:
-	for m in _w.machines:
-		if m.working and choice_due(m) > 0:
-			return m
-	return null
-
-
 ## What can be chosen for `m` now, as {kind, product}: each product the level opens ("open"), then what it makes made
 ## "faster" or "leaner". Empty if nothing is due.
 func choices(m: Machine) -> Array:
@@ -239,9 +231,13 @@ func takes_raw_scrap(m: Machine, lines: Array, reach: float) -> bool:
 
 ## It runs everywhere, dormant zones too (a town in summary grows as it would in full detail).
 func step(_dt: float) -> void:
+	var near := {}  # zone -> [its runners' reach, its sorting lines]: the same for every stand of the zone (sorted_near)
 	for m in _w.machines:  # (what is made of sorted scrap where there is a sorting line near, and of raw where there is not)
 		if not m.def().sorted.is_empty():
-			m.set_sorted(sorted_near(m))
+			if not near.has(m.zone):
+				near[m.zone] = [runner_reach(m.zone), sorting_lines(m.zone)]
+			var reach: float = near[m.zone][0]
+			m.set_sorted(near[m.zone][1].any(func(o): return o.pos.distance_to(m.pos) <= reach))
 	for m in _w.machines:
 		if m.working and m.def().ladder.top() > m.level:
 			_climb(_w.drone(m.owner))

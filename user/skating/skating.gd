@@ -8,6 +8,8 @@
 class_name Skating
 extends RefCounted
 
+const DERIVED := ["mounted"]  # what a save leaves out (Snapshot)
+
 const TOP_SPEED := 12.0     # metres a second at full push
 const ACCEL := 7.0          # pushing
 ## Gliding: with no push the board keeps rolling, slowed by its wheels (a flat ROLL_FRICTION) and the air (AIR_DRAG times the

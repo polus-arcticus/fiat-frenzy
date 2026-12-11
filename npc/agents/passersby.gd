@@ -11,6 +11,8 @@
 class_name Passersby
 extends RefCounted
 
+const DERIVED := ["gates", "busy", "walks", "streets", "near_hero"]  # what a save leaves out: built with the map (Snapshot)
+
 ## How many set out in a game hour, by the hour of the day (the clock's): rush hours morning, midday and evening.
 const RUSH := 10.0
 const BY_DAY := 3.0
@@ -55,7 +57,8 @@ const FAR_APART := 80.0   # two street gates this far apart make a way
 var served := {"food": 0, "drink": 0}     # sales to them today...
 var lost := {"food": 0, "drink": 0}       # ...and those who left today still wanting, never having had it
 var yesterday := {}                       # {served, lost}
-var sales := 0                            # every sale to a passerby, all told
+var sales := 0                            # every sale to a passerby, all told...
+var sales_by_zone := {}                   # ...and by the zone they were made in (zone -> count)
 var prettified := 0.0                     # what a pretty street has made them carry, all told (Areas)
 var _due := 0.0
 var _owed := {}                           # zone -> how many of its summary crowd are due (a fraction, carried on)
@@ -190,8 +193,7 @@ func _pass_through(zone: String, from: Vector2, to: Vector2) -> void:
 		if d.wallet >= before:
 			break  # (could not pay, or the shelf was bare: they go on without)
 		had[cls] = true
-		served[cls] = int(served.get(cls, 0)) + 1
-		sales += 1
+		_sold(cls, zone)
 	for bar in NEEDS:
 		var cls: String = Drone.BARS[bar].cls
 		if d.bars[bar] < WANTS_BELOW and not had.has(cls):
@@ -332,9 +334,15 @@ func _shop(d: Drone, dt: float) -> void:
 	if not _had.has(d.uid):
 		_had[d.uid] = {}
 	_had[d.uid][cls] = true
+	_sold(cls, d.zone)
+	_drop_errand(d)
+
+
+# One sale of `cls` to a passerby in `zone`, counted.
+func _sold(cls: String, zone: String) -> void:
 	served[cls] = int(served.get(cls, 0)) + 1
 	sales += 1
-	_drop_errand(d)
+	sales_by_zone[zone] = int(sales_by_zone.get(zone, 0)) + 1
 
 
 func _drop_errand(d: Drone) -> void:

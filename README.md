@@ -90,27 +90,38 @@ itself.
 
 The price is the same for every trade (`Ladder.price`): $50 to reach level 2, $500 for level 3, $5,000 for level 4. Materials come on top.
 Where a level asks for scrap, **one piece of the trade's own sorted kind counts as 10 scrap** (`MachineDef.level_scrap`), and
-the two mix; a sorted piece costs about three scraps, so it is a discount for a town with a sorting line.
+the two mix; a sorted piece costs about five scraps (`Catalog.SORTED`: five kinds), so it is a discount for a town with a
+sorting line.
 
-| trade | level 1 | level 2 | asks besides the price | sorted kind | opens |
-|---|---|---|---|---|---|
-| bread | bakery | bake shop | 40 scrap | metal | grain loaf (needs grain grown near) |
-| drinks | water stand: cups of the fountain's water | lemonade stand | 30 scrap | metal | lemonade (a strawberry and 4 water for 4 glasses, needs fruit grown near) |
-| clothing | thrift stall: old coats | clothing shop | 20 scrap, 4 cotton | fabric | coat (needs cotton near) |
-| salvage | camp: old skateboards | bike camp | 20 scrap | metal | old bike |
-| electronics | bench: batteries (10 scrap) | flashlight workshop | 60 scrap; level 3, 200; level 4, 600 | electronic | flashlight (20 scrap); at level 3, chip (40); at level 4, cellphone (100) |
-| lodging | tent city | hostel | 320 scrap | fabric | twice the tents, warmer |
-| money | recycling center (bottles, for the deposit) | sorting line | 50 scrap, paid from the fund | | sorts scrap into metal, fabric and electronic |
-| haulage | cart: 1.9 m/s, holds 16, 200 m for litter | bike: 4.5 m/s, 40, 600 m | 1 old bike; level 3 another | | at level 3, a pedal buggy (taxi) or a faster trailer |
-| farming | wheat or strawberry farm | tractor | 60 scrap | metal | field work four times as fast |
+| trade | level 1 | level 2 and on (scrap asked besides the price) | sorted kind | opens |
+|---|---|---|---|---|
+| bread | bakery | bake shop (40) | metal | grain loaf (needs grain grown near) |
+| drinks | water stand: cups of the fountain's water | lemonade stand (30); coffee stand (100) | plastic | lemonade (a strawberry and 4 water for 4 glasses, needs fruit near); coffee (4 water and beans for 4 cups) |
+| clothing | thrift stall: old coats | clothing shop (20, and 4 cotton) | fabric | coat (needs cotton near) |
+| salvage | camp: old skateboards | bike camp (20); motor workshop (300); engine workshop (900) | metal | old bike; motor (copper wire, magnets); engine (steel, fuel, copper wire) |
+| electronics | bench: batteries (10 scrap) | flashlight (60); chip (200); phone (600); solar (1,200) workshop | electronic | flashlight; chip; cellphone; solar panel |
+| lodging | tent city | hostel (320) | wood | twice the tents, warmer |
+| money | recycling center (bottles, for the deposit) | sorting line (50, paid from the fund) | | sorts scrap into the five sorted kinds |
+| carpentry | carpenter's bench: planks | trailer workshop (80) | wood | bike trailer (scrap and 4 wood) |
+| smithing | smithy: copper (copper ore, or 2 metal scrap) | wire works (60); steelworks (200); magnet works (600) | metal | copper wire; steel (iron ore and coal); magnet (rare earth) |
+| refining | refining still: fuel (crude oil, or 10 bottles) | | | |
+| fertilizer | fertilizer works (potash and phosphate, or compost, or leftovers) | | | |
+| mining | hobby miner's pit, one of seven resources | small mine (60); mine (300) | metal | a quarter faster each |
+| haulage | cart: 1.9 m/s, holds 16, 200 m for litter | bike: 4.5 m/s, 40, 600 m (1 old bike; level 3 another) | | at level 3, a pedal buggy (taxi) or a faster trailer |
+| farming | a farm of a mapped crop | tractor (60) | metal | field work four times as fast |
+
+Nothing yet asks for a chip, a plank, a trailer, a motor or an engine: they are made, and wait for a trade that takes them
+(`test_content` lists them, so a new dead end shows).
 
 **Towns.** A town is an **atom** (`Atom`): a tent city and its keeper, a bin station, a fountain and a barrel fire. The hero
 pays the keeper $15 a tent and chooses who comes (`Workers`), from a tab for each group, which says what the town still
 lacks: **town services** (recycling attendant and medic, one each; cart runner; wasteman), **food and drink** (water seller, baker,
 grain or fruit gardener: one a victory garden, in the park the tents are in or beside, or on allotments and glasshouses
 within 220 m) and **trades** (thrift seller, scrap mechanic, electronics repairer). They arrive 30 s apart, broke, stands wrecked.
-Nine to a tent city (the keeper and eight founders), eighteen to a hostel. **Electronics** have one buyer: the hero, of the flashlight (the bench's level 2) and the cellphone (level 4).
-No level asks for a battery or a chip, so until flashlights the bench sells nothing and climbs on the hero's money. A tent put down in the street founds another town; a camp kit in a park, a camp.
+Nine to a tent city (the keeper and eight founders), eighteen to a hostel. **Electronics** have one buyer, the hero: batteries
+(for a charge bank), the flashlight, the cellphone and solar panels. No level asks for a battery or a chip, so the bench climbs on
+the hero's money. The carpenter, the smith, the refiner, the fertilizer maker and the wasteman come only when chosen. A tent put
+down in the street founds another town; a camp kit in a park, a camp.
 
 **Bins** (`WasteBin.KINDS`) are what a town lives on: garbage (scrap), recycling (bottles, filling with the residents),
 organics (leftovers) and fountains (water). At level 1 everything is made of these. A tile's **littered** bins give a little
@@ -132,10 +143,14 @@ at the hut, 64 flowers and shrubs scattered over his area, and petals drifting u
 **Scrap and the recycling center.** The recycling center (the bottle depot, renamed) takes in bottles for the deposit; its
 attendant, whose wallet is the town's fund, also runs a **sorting line** that does nothing until its level 2, which the fund pays
 for ($50 and 50 scrap). Then runners bring it raw scrap and it sorts each piece, one out for one in, at random,
-into metal, fabric or electronic scrap, sold off its shelf at $0.51 (three scraps, carried in and sorted at 30% each). While
-a working line is within a runner's reach, the trades make of sorted scrap what they made of raw: a battery is 3 electronic
-scrap (10 raw), a chip 12 and a phone 30; a skateboard 1 metal scrap and a bike 2; a coat 1 fabric scrap. A third of the pieces
-are the right kind, so it is about the same raw scrap in the end (a tenth fewer for a battery). `tools/probe_sorting.gd` runs it.
+into metal, fabric, electronic, wood or plastic scrap, sold off its shelf at $0.85 (five scraps, carried in and sorted at 30%
+each). While a working line is within a runner's reach, the trades make of sorted scrap what they made of raw: a battery is 3
+electronic scrap (10 raw), a chip 12 and a phone 30; a skateboard 1 metal and 1 wood scrap, a bike 2 metal; a coat 1 fabric
+scrap; a plank 2 wood. Only a fifth of the pieces are the right kind, so a sorted recipe now takes more raw scrap in the end than
+its raw one (see Open). **Raw scrap goes only to the line** while one is within a runner's reach (`Levels.takes_raw_scrap`, read by
+`FreightBoard`): a shop with a level or a sorted recipe to feed is asked only for the sorted kind, so a hauler never chooses
+between shop and depot; one whose recipe or wares are raw scrap (the tent keeper's) still takes it. The line has a locker for raw
+scrap in and a cabinet out for each sort (`Lockers.SORTING`). `tools/probe_sorting.gd` runs it.
 
 **Hauling** (`Hauling`, `FreightBoard`). Runners bring every input, from a bin free or from another shop's shelf, which the
 buyer pays. The shop pays the load's worth into the town's fund and 30% of it to the runner (about $5 a day). Running low comes first, then drink,
@@ -227,6 +242,19 @@ them at the garden's stand, the fruit gardener eats off their own shelf, and lem
 input, so a grain gardener lives on little. A garden has no levels yet (vegetables would be its first). It is a few loaves or cups a day: a
 town on grain loaves or lemonade needs several, or a second baker or water seller for what the gardens can't make. Nothing
 stops the hero switching a shop onto a supply that can't feed the town (`tools/probe_gardens.gd` shows it).
+Crops are data (`Crops`, `Catalog.COMPOST`, `SLOW_CROPS`: a crop is a table entry, a garden, a farm and a gardener row; the
+facts are sourced in `crops.gd`). Besides grain, fruit and cotton: a **tree garden** grows a willow coppice (wood, six stages over
+four days, six compost for one more) and a **coffee garden** a glasshouse trial of coffee beans (five stages over four days); a
+map field tagged `crop=coffee` grows it. **Fertilizer** (the fertilizer works') goes in a farm or garden's store as compost does
+and makes four of its crop a piece.
+
+**Mining** (`Catalog.MINES`). The map's mining ground joins the farm land (`OsmFarms`, `World.farms`, marked `mining`):
+`landuse=quarry` areas, and mineshafts, adits and oil wells (`man_made=*`, nodes made a 14 m square), each with a post and a
+sign. A miner (the tent screen's **Mining** tab, only on mining ground within 220 m: `Lodging._mine_sites`) may dig any of seven
+resources there, the player's pick: iron ore, copper ore, coal, crude oil, rare earth, potash, phosphate. A pit digs its item of
+nothing at a flat authored price, a fifth of a unit a minute, a quarter faster at each level. The smithy, the refining still and
+the fertilizer works take them (each with a fallback of the town's own: sorted scrap, bottles, compost or leftovers). Frankfurt's
+map has no mines of these, only sand, gravel and stone pits.
 
 **Saves** (`Snapshot`) lay a world's state over a fresh build of its map; another `Snapshot.VERSION` is not offered. Everything
 has a uid (`World.mint`), the map seeds the same way every time, and only the world's dice (`World.rng`) are rolled.
@@ -286,8 +314,7 @@ are latitude and longitude (`StoryPlaces`).
    Where the street has room on both sides (3.5 m of pavement across), the atom is a **popup market** (`Atom.MARKET`): stalls
    facing each other over an aisle, food across from drink, latecomers on either side, bunting, bulbs and banners over it
    (`MarketView`; the bulbs light it at night). A level street's aisle is 3 m. Otherwise the stalls line one side
-   (`Atom.LAYOUT`). Saved towns stay as they were. To come, not built: popup stalls in place of carts at the higher
-   tiers.
+   (`Atom.LAYOUT`). Saved towns stay as they were.
 4. **Drawn** (`TileBake`): each tile from its own map alone, cut at its edges; `DressingController` adds trees afterwards.
    Water lies 2.2 m under its banks (`WaterBuilder`), the ground cut away over it, quays down into it, rippling. A street the
    map tags `bridge` stands over it on a deck and piers, the water running on beneath (`OsmWater`'s `channel`); one that
@@ -312,7 +339,7 @@ Presentation is a `view/` folder, a `_view` or `_screen` name, or a node in `con
 defined once, as data. Screens register with `ScreenStack` and never switch controls themselves. `World.new(false)` is the
 simulation alone, for benches.
 
-**The simulation runs without the 3D world (2026-12-09).** The economy never depends on a view, a body or a scene: a `World`
+**The simulation runs without the 3D world.** The economy never depends on a view, a body or a scene: a `World`
 is a `RefCounted`, movement is model data (`Walking`, `RoadGraph`, `Navigation`, `Footprint`), and `test_architecture` forbids the
 physics space, navigation server, scene clock and the view's `Ground` in any model file. Only the hero's position is pushed in
 by the controller; what it *does* (crossing a doorway, picking up money, noting objectives: `Hero.step`, `Quests.step`) is the
@@ -325,11 +352,12 @@ tick's. What runs where:
   slower than near ones and the next is measured from there. An errand is done as it begins, so what it brings is up to one trip early;
 - `Crop.step` is independent of `dt`, so a long jump grows what many short ones would.
 Not yet: catching a world up by the real time spent away from the save, and several worlds at once. Cost of a 0.1 s tick
-(`tools/bench_zones.gd`, 9 people and 7 businesses a market; measured 2026-12-09): 1 market 0.6 ms; 4: 3.9 ms in one zone, 2.4 a
-zone each, **0.8 with one running and the rest in summary**; 8: 13.4 / 4.9 / **1.1**; 16: 59 / 9.8 / **1.7**. A zone alone
-grows worse than linearly (planning scans every drone and machine in it); fencing zones and summarising the rest keeps it flat.
+(`tools/bench_zones.gd`, 9 people and 7 businesses a market; measured 2026-12-10): 1 market 0.4 ms; 4: 1.6 ms in one zone, 1.5 a
+zone each, **0.5 with one running and the rest in summary**; 8: 3.9 / 3.1 / **0.75**; 16: 12.0 / 6.7 / **1.2**. A zone alone
+still grows a little worse than linearly: everyone content asks each tick whether better food or drink is on sale, of the
+zone's stands that could sell it (`Supply.sellers`); fencing zones and summarising the rest keeps it flat.
 
-**The crowd (2026-12-10).** Part of the simulation, built for every tile of every world by `World.add_crowd` from its map; no
+**The crowd.** Part of the simulation, built for every tile of every world by `World.add_crowd` from its map; no
 landing or story makes its own (a story puts what it knows on the map: `doors`, the station's). `MapTraffic` estimates **density**
 (each building's floor area as residents or workers by its kind) and **foot traffic**: walks from homes to stops and shops, from
 stops to work and through the tile, laid along the streets and weighted. Passersby take those walks and buy only within 25 m of
@@ -340,12 +368,12 @@ other numbers (floor per person, what a stop draws, fade with distance) are gues
 new tile (`SiteScreen`, after its map is fetched, before the world is built): the same wash, the figure under the pointer, and
 where the camp would stand for a click (`TileLanding.camp_for`; it needs room, so it may move off the click).
 
-**Placing a new worker (2026-12-10).** Choosing someone with a stall at the tent screen closes it for the ghost (as for a barrel
+**Placing a new worker.** Choosing someone with a stall at the tent screen closes it for the ghost (as for a barrel
 fire): their stall, with the tent beside it in a ring and a camp's pile. Within 6 m of the hero, 60 m of the tents, on open level
 ground; paid as it goes down, a sign there until they come (`Lodging.claim`). Gardens and pits are not placed. A stall once down
-can't be moved. A **runner** has a stall too (`HaulerStall`, their place to wait; to grow into a depot, not built: no stock yet). Next, agreed: an auto/manual choice at founding, a Q build menu, a tight-space auto layout.
+can't be moved. A **runner** has a stall too (`HaulerStall`, their place to wait; to grow into a depot, not built: no stock yet).
 
-**Logistics bays (2026-12-10).** A runner's stall is a bay. A business whose town has **no source at all** of something it needs
+**Logistics bays.** A runner's stall is a bay. A business whose town has **no source at all** of something it needs
 is sent it from further off (`Freight`): each runner carries it one hop, bay to bay, as far as their rig reaches (200 m by cart,
 600 m with a trailer), and only when their own town wants nothing carried. Every leg earns its own fee, paid by the business that
 gets the goods, so far goods are dearer. A shipment keeps its route as a list of bays (`path`): a hand-laid route would be the
@@ -354,9 +382,15 @@ stall may go up to 250 m from its tents, inside their tile, as an **outpost** (`
 walks back to shop. The map (M) shows bays, how far each carries, their links, and shipments on the way. Crossing empty tiles
 is left to planes, boats and trains, later. Not yet: stock held at a bay, cargo drawn on the runner (they look empty-handed).
 
-**Adding a feature:** a folder in its space; in `World` a field, `_end_of_tick` if it ticks and `SAVED` if it has state; its
-controller in `GameController`; new things into `World.arrivals` so `WorldViews` draws them. After a new `class_name`, run
-`godot --headless --path . --import`.
+**Adding a feature:** a folder in its space; in `World` a field, `_end_of_tick` if it ticks and `SAVED` if it has state (a new
+list of things in `World.LISTS`); fields a save must leave out (computed, or rebuilt with the map) in the class's own
+`const DERIVED`; its controller in `GameController`; new things into `World.arrivals` so `WorldViews` draws them. After a new
+`class_name`, run `godot --headless --path . --import`.
+
+**Adding an item, crop, ore or tier:** its row in `Catalog` (an authored price only for a raw good: a made one is priced up
+from its inputs, `_price_up`), a recipe or ladder row on the business that makes it, and its trade's row in `Trades`. That
+runs. To be seen well, a colour and a sign in `ItemLooks` and a pictogram in `ItemIcon`; without them it draws as a crate in
+its class's colour. `test_content` checks prices, buyers and looks.
 
 **Adding an errand** (something people go and do): a class on `Errand` (who wants it, the job, whether it is still there,
 where to stand, what happens, whether a dormant tile does it) and a place in `Logistics`' lists, which also set the order
@@ -371,11 +405,15 @@ vocations are asked in. The errands are in `npc/agents/errands/`; hauling, colle
 
 - Sim tests are `test_*` methods in `tests/sim/` and `tests/story/` (`TestCase`, `Fixtures`). `tests/expected_checks.json`
   counts each one's checks, so a test that dies partway fails; update it after adding tests.
-- `test_architecture` holds the spaces, headless models, own dice, and that nothing below the story names its places; what is
-  still owed is listed there.
+- `test_architecture` holds the spaces, headless models, own dice, that nothing below the story names its places, that the
+  economy's model holds no colour (but the trade table's looks), that the save names no class above the engine, and that only
+  the story's seeding writes the economy's state; what is still owed is listed there.
+- `tools/fingerprint.gd -- out=<dir>` saves three worlds run headless, at full precision: a change meant to alter nothing must
+  leave its files the same.
 - Story tests litter only the towns (`LeanStory`); `Fixtures.full_story` and the intro suite build it as played.
-- Tools: `tools/capture*.gd -- <dir>` (screenshots, on `CaptureTool`), `probe_*.gd`, `bench_*.gd`, `epoch.gd`,
-  `check_stages.gd`, `make_tile.gd -- lat=… lon=…`. The story's map: `story_map.gd` and `story_land.gd` fetch from Overpass,
+- Tools: `tools/capture*.gd -- <dir>` (screenshots, on `CaptureTool`, one subject each), `probe_*.gd`, `bench_zones.gd`,
+  `epoch.gd`, `fingerprint.gd`, `check_stages.gd`, `make_tile.gd -- lat=… lon=…`; arguments are `name=value` (`ToolArgs`). A
+  probe whose question is answered is deleted (git keeps it). The story's map: `story_map.gd` and `story_land.gd` fetch from Overpass,
   `story_tiles.gd` cuts the tiles. **A game or tool run by hand writes saves: give it its own `XDG_DATA_HOME`.**
 
 ## Not yet in the story
@@ -393,61 +431,38 @@ A running list for the story's next redo and re-render: what was added since it 
 - Re-render: the story's maps were fetched before bank points were asked for.
 - Re-render: street lamps are missing where the night needs them (none within 40 m of the first tent city).
 
-## Next: salvage
+## Directions
 
-Agreed 2026-12-04 as directions; what is listed here is not built unless it says so.
+Agreed as directions, none of it built.
 
-**Power, what is left.** Solar panels, the charge bank and the pedal machine are built (see "Power" above). A pedalling
-keeper (an NPC who pedals for pay, a socket where there is none) is not.
-
-**The wasteman is built** (see "Areas" above). Still open: his area is one radius and one level; a second level, a second
-trade that makes an area (a bench, a shrine, a lamp: `MachineDef.area` is a row), and the solar panels joining the same
-list, are not done.
-
-**Hazards, a possible direction.** Police and fire each need a hazard to answer (crime, spreading fire). Not planned.
-
-**Wood (built 2026-12-09, awaiting review).** The sorting line's fourth kind is **wood scrap** (one in four pieces: a sorted
-piece now costs four scrap), which a camp's board decks and the hostel's levels count. A **tree garden** (`wood_garden`, tree
-gardener, chosen like the other gardeners) grows a willow coppice (`Crops`, six stages over four days, sourced in `crops.gd`):
-wood, 0.2 a minute, six compost for one more. A **carpenter's bench** (`carpenter_bench`, a chosen trade like the wasteman, in
-no atom grown unchosen) makes planks of scrap or sorted wood scrap, and from level 2 (Trailer workshop) **trailers** of scrap and
-four wood. Nothing asks for a trailer yet: the bike hauler's level (`Runner.LADDER`) does not take one, and the bench has no stand
-art of its own (a plain timber stall). Still open: glass; metal for trailers.
-Each new sorted kind lowers the odds of the right piece from the sorting line: the sorted recipes need pricing again with it.
-**Mining (2026-12-09, awaiting review).** The map's **mining ground** joins the farm land list (`OsmFarms`, `World.farms`, marked
-`mining`): `landuse=quarry` areas, and mineshafts, adits and oil wells (`man_made=*`, nodes made a 14 m square), each with a post and
-a sign ("Quarry (sand)"). The land query asks for them without a new cache version (as bank points did: a tile cached before has
-none until its land file is fetched again). There are no quarries or mines of the seven resources in Frankfurt's map: about 20
-sand, gravel and stone pits, and three disused iron shafts at Bad Homburg. So **a miner may dig any resource on any mining ground**:
-the player picks. Seven pits (`Catalog.MINES`: iron ore, copper ore, coal, crude oil, rare earth, potash, phosphate), seven
-miners on the tent screen under **Mining** (`<ore>_miner`, only on mining ground within 220 m: `Lodging._mine_sites`). A pit digs
-its item from nothing at a flat authored price, a fifth of a unit a minute as a **hobby miner** (like a garden), then a **small mine**
-(60 scrap) and a **mine** (300 scrap), a quarter faster each level. **Nothing consumes any of the seven yet**, so a miner earns
-nothing until a trade asks for one. The pit's art is a windlass over a hole and a heap of ore, not yet looked at in a screenshot.
-**Coffee (2026-12-09).** One more crop in the gardening and farming tree (`Crops` is data: a crop is a table entry, a garden, a farm
-and a gardener row, `Catalog.COMPOST`/`SLOW_CROPS`). The item is `coffee_beans` (`coffee` is the drink): a coffee garden, a
-coffee gardener on the tent screen, a glasshouse trial of five stages over four days, six compost for one more. The water stand's
-**level 3, Coffee stand** (a Barista, 100 scrap), makes coffee of 4 water and a garden's beans for 4 cups. A map field tagged
-`crop=coffee` grows it. Sources in `crops.gd`, from search summaries, pages not read in full.
-**Plastic and the depot (2026-12-09).** The sorting line's fifth kind is **plastic scrap**, which the water stand's levels count.
-**Raw scrap goes only to a working sorting line when one is within a runner's reach** (`Levels.takes_raw_scrap`, read by
-`FreightBoard`): a shop with a level or a sorted recipe to feed is not asked for raw scrap then, only for the sorted kind off the
-line's shelf, so a hauler never chooses between shop and depot. A business whose recipe or wares are raw scrap (the tent keeper's)
-still takes it. The depot's line has a locker for raw scrap in and one cabinet out for each sort (`Lockers.SORTING`). The carpenter's
-bench has a stand of its own (`Stands`, TIMBER) and the tree garden a pile of willow wands and a sapling.
-
-**Relics, for the story.** Rare finds in the scrap (old coins, notes of dead currencies, a jester's playing card) that
-carry the thread of money dying long before the ending. A direction for the storyline in the near future.
+- **Relics, for the story.** Rare finds in the scrap (old coins, notes of dead currencies, a jester's playing card) that carry
+  the thread of money dying long before the ending.
+- **Hazards.** Police and fire each need a hazard to answer (crime, spreading fire). Not planned.
+- **Power.** A pedalling keeper: an NPC who pedals for pay, a socket where there is none.
+- **Areas.** The wasteman's area is one radius and one level: a second level, a second trade that makes an area (a bench, a
+  shrine, a lamp: `MachineDef.area` is a row), and the solar panels joining the same list.
+- **Materials.** Glass; metal for trailers; a buyer for each good nothing asks for yet (a trailer for the bike hauler's level,
+  `Runner.LADDER`; chips, planks, motors, engines).
+- **Placing.** An auto/manual choice at founding, a Q build menu, a tight-space auto layout (agreed 2026-12-10).
 
 ## Open
 
 - The hero's cold was tuned against street fires that are gone: away from a town's fire it is harsh.
 - A full town is flat: nothing levels without the hero. A small steady source of new money is the lever in mind.
-- `TileSummary` repeats the full tick's rules in coarse steps, and runs people's errands from the engine (listed debt).
-- Quests read the economy's internals; `Snapshot.DERIVED` names fields as strings.
+- `TileSummary` (the people's, `npc/agents/`) warms by a fire anywhere in the zone, where the full tick warms by distance.
 - The wreck is only drawn by the intro; `capture_tiles` without `keys=` errors.
-- Logistics at scale: plan idle runners less often, match in batches, cache distances, urgency as data on a request.
+- Logistics at scale: plan idle people and runners less often (a behaviour change: the rest of a big zone's tick), match in
+  batches, cache distances, urgency as data on a request.
 - Worlds keep to one 25 km region, positions aren't re-centred on the hero, and every tile is drawn at once.
+- Sorted recipes were priced when a third of the line's pieces were the right kind; with five kinds it is a fifth, so a sorted
+  recipe takes more raw scrap than its raw one. Price them again.
+- Tier to level: a level's look should come from its trade's tier model (stand below 4, stall 4-6, truck 7-9, storefront 10+;
+  `TierLooks`, `Stalls`, `Trucks` are drawn, `tools/capture_trucks.gd`, but no level wears one). Needs the say on which level
+  wears which tier, and the price curve past level 5.
+- `MachineView`'s stands still build their changing parts (loaves, heaps, signs) as one node each (`Look.box`), not through `Kit`.
+- Presentation is half of `engine/` (`engine/view`, `engine/map`): it could be a space of its own, reading the model only.
+- The station's set pieces are wired in four places (`Scenario`, `StoryViews`, the world): one object per set piece.
+- The mining pit's art (a windlass and a heap of ore) has not been looked at in a screenshot.
 - Designed, not built: the planner's quests after the lift; the seven sins and virtues; block and district tiers; level 3 on
   (café, bakery, hotel, scrap yard, tailor, e-bike) and new trades (builders, groceries, a sorting yard, a clinic); merging saves (three-way against the seed, money = host + guest − seed) and co-op (the host simulates, guests send
   commands); banks, rent and credit, parked.

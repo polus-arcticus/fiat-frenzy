@@ -11,6 +11,8 @@
 class_name Zones
 extends RefCounted
 
+const DERIVED := ["_index", "_dirty", "version", "regions", "home_town"]  # what a save leaves out: rebuilt (Snapshot)
+
 const COARSE_STEP := 10.0  # a dormant zone's businesses run in jumps of this many seconds
 
 const HOME := "district"  # the zone of the starting town, and where the hero is when they are in no region
@@ -19,7 +21,7 @@ const HOME := "district"  # the zone of the starting town, and where the hero is
 var home_town := HOME
 var active: Array[String] = []
 ## Zones nobody has been to yet. They are not in full detail (no walking, queueing or talking), but their economy lives, in
-## summary like any dormant zone (step_dormant), until the hero's own zone is one of them (see `wake`).
+## summary like any dormant zone (dormant_due), until the hero's own zone is one of them (see `wake`).
 var asleep: Array[String] = []
 var regions := {}  # zone -> Rect2: a patch of the map that is a zone of its own (see zone_for). Told by whoever lays the map out.
 ## The tiles of the planet this world has loaded (see TileKey), each a zone named by its key, and the region they are all in
@@ -200,16 +202,6 @@ func add_tile(key: String) -> void:
 	tiles[key] = true
 
 
-## The loaded tiles that share an edge with `zone` (none, if it is not a tile).
-func adjacent(zone: String) -> Array[String]:
-	var out: Array[String] = []
-	if tiles.has(zone):
-		for n in TileKey.neighbours(zone):
-			if tiles.has(n):
-				out.append(n)
-	return out
-
-
 ## Run only `zone` in full detail (the one being watched: the hero's, say).
 func follow(zone: String) -> void:
 	active = [zone] as Array[String]
@@ -237,10 +229,12 @@ func focus(zone: String) -> void:
 	active.append_array(around(zone))
 
 
-## Dormant zones run in summary, in coarse jumps (see TileSummary). Called once a tick.
-func step_dormant(dt: float) -> void:
+## Dormant zones run in summary, in coarse jumps (the people's TileSummary, which the world runs). Called once a tick: the
+## dormant zones whose jump is due, each with the seconds it covers, as [zone, seconds].
+func dormant_due(dt: float) -> Array:
+	var out := []
 	if active.is_empty() and asleep.is_empty():
-		return
+		return out
 	for zone in all_zones():
 		if is_active(zone):  # (a zone nobody has been to is asleep, not frozen: it lives in summary like any other off-screen)
 			_owed.erase(zone)
@@ -248,9 +242,9 @@ func step_dormant(dt: float) -> void:
 		_owed[zone] = float(_owed.get(zone, 0.0)) + dt
 		if _owed[zone] < COARSE_STEP:
 			continue
-		var jump: float = _owed[zone]
+		out.append([zone, _owed[zone]])
 		_owed[zone] = 0.0
-		_w.summary.step(zone, jump)
+	return out
 
 
 ## Every zone anything belongs to (from the index, so it costs nothing per call).

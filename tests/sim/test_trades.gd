@@ -57,8 +57,9 @@ func test_a_grown_atom_as_it_is_found_and_funded() -> void:
 
 
 ## The balance point, over a season: a grown atom, funded once, run on its own in summary (as a block the hero is not in)
-## for 120 days. Nobody goes to the medical tent, it keeps trading and taking its bottles in, and nobody saves up a level on
-## takings alone (tools/epoch.gd prints the same).
+## for 120 days. Nobody goes to the medical tent, it keeps trading and taking its bottles in, and its takings save up the first
+## level at most ($50: a wallet is the business's account, README Levels); level 3's $500 is for the hero's money (tools/epoch.gd
+## prints the same).
 func test_slow_a_season_of_a_grown_atom() -> void:
 	var w := World.new()
 	Fixtures.grown_atom(w, "block")
@@ -79,8 +80,9 @@ func test_slow_a_season_of_a_grown_atom() -> void:
 	check(down == 0, "120 days on its own and nobody goes to the medical tent (%d collapses)" % down)
 	check(worst >= 25, "it sells at least 25 things every day (the worst day: %d)" % worst)
 	check(depot.taken_in > 0, "its people took %d bottles in, for $%.2f" % [depot.taken_in, depot.paid_out])
-	var up: Array = w.zones.machines_in("block").filter(func(m): return m.level > 1).map(func(m): return m.kind)
-	check(up.is_empty(), "and left alone, no business levels: that is for the hero's money (%s)" % [up])
+	var up: Array = w.zones.machines_in("block").filter(func(m): return m.level > 1).map(func(m): return "%s %d" % [m.kind, m.level])
+	check(w.zones.machines_in("block").all(func(m): return m.level <= 2),
+		"and left alone, a business may save up level 2 on its takings, but no further: that is for the hero's money (%s)" % [up])
 	check(leaks == 0, "and the money is accounted for every day")
 
 
@@ -90,7 +92,8 @@ func test_a_trade_is_one_row_whose_sections_each_space_reads() -> void:
 		check(not seen.has(r.role), "%s is one row, not two" % r.role)
 		seen[r.role] = true
 		var look: Dictionary = r.get("look", {})
-		check(look.is_empty() or (look.has("outfit") and look.has("colour") and look.has("item")), "%s: a look is an outfit, a colour and a badge item" % r.role)
+		check(look.is_empty() or (look.has("outfit") and look.has("item") and RoleLooks.colour(r.role) != Color(0.55, 0.55, 0.55)),
+			"%s: a look is an outfit, a badge item and a colour (its own, or its item's)" % r.role)
 		check(look.is_empty() or Outfits.TABLE.has(look.outfit), "%s: its outfit (%s) is one the people can wear" % [r.role, look.get("outfit", "")])
 		check(not r.has("names") or (r.names as Array).all(func(n): return n.size() == 2 and str(n[0]) != "" and str(n[1]) != ""), "%s: each surname says what it was" % r.role)
 	for row in Workers.TABLE:

@@ -95,6 +95,51 @@ func test_models_stay_headless_wherever_they_live() -> void:
 	check(offenders.is_empty(), "no model touches nodes, input or the tree %s" % str(offenders))
 
 
+## Art is the views': the economy's model holds no colour. (The map's own colours, a route's `colour=`, are map data.) The one
+## exception is the trade table, whose `look` section is data for the views (each space reads its own section of a trade's row).
+const ECONOMY_MODEL := ["res://engine/core/", "res://engine/systems/"]
+const COLOURED_DATA := ["res://engine/core/trades.gd"]
+
+
+func test_no_model_holds_a_colour() -> void:
+	var offenders := []
+	for path in _all():
+		if _is_presentation(path) or path in COLOURED_DATA or not (ECONOMY_DIRS + ECONOMY_MODEL).any(func(d): return path.begins_with(d)):
+			continue
+		if _code(path).contains("Color("):
+			offenders.append(path.trim_prefix("res://"))
+	check(offenders.is_empty(), "no model file names a colour (the views pick them) %s" % [offenders])
+
+
+## The save names no class of a later space even in a string: what a system leaves out of a save is its own `DERIVED`.
+func test_the_save_names_nothing_above_the_engine() -> void:
+	var text := RegEx.create_from_string("#[^\\n]*").sub(FileAccess.get_file_as_string("res://engine/core/snapshot.gd"), "", true)
+	var named := RegEx.create_from_string("(?m)^class_name\\s+(\\w+)")
+	var found := []
+	for path in _all():
+		if path.begins_with("res://engine/"):
+			continue
+		var m := named.search(FileAccess.get_file_as_string(path))
+		if m != null and RegEx.create_from_string("\\b%s\\b" % m.get_string(1)).search(text) != null:
+			found.append(m.get_string(1))
+	check(found.is_empty(), "Snapshot names no class of npc, user or story %s" % [found])
+
+
+## The story adds what it knows to the map and seeds its people; it doesn't run the economy. Only its seeding (the scenario,
+## its cast) and the developer's jumps may set a drone needless, fill or empty a stand, mend one, or give money by hand.
+const STORY_SEEDING := ["res://story/town/scenario.gd", "res://story/town/cast.gd", "res://story/quests/dev_stage_controller.gd"]
+const SIM_WRITES := "make_needless\\(|\\.(input|output)\\.(take|add)\\(|\\.working = |levels\\.give\\("
+
+
+func test_the_story_seeds_but_does_not_run_the_economy() -> void:
+	var writes := RegEx.create_from_string(SIM_WRITES)
+	var offenders := []
+	for path in _all():
+		if path.begins_with("res://story/") and not path in STORY_SEEDING and writes.search(_code(path)) != null:
+			offenders.append(path.trim_prefix("res://"))
+	check(offenders.is_empty(), "nothing in the story but its seeding writes the economy's state %s" % [offenders])
+
+
 func test_the_model_rolls_only_its_own_dice() -> void:
 	var bare := RegEx.create_from_string("(?<![\\w.])(randf|randi|randf_range|randi_range)\\(|\\.shuffle\\(\\)")
 	var offenders := []
@@ -150,7 +195,7 @@ func test_the_engine_runs_without_the_hero_or_the_story() -> void:
 ## the clock and names; and for views, Ground (the height of the street's surface, that every view stands its things on).
 const WORLD_DIRS := ["res://engine/map/", "res://engine/view/world/"]
 const ECONOMY_DIRS := ["res://engine/entities/", "res://engine/deposit/", "res://engine/salvage/", "res://engine/lodging/", "res://npc/agents/", "res://npc/medical/"]
-const ECONOMY_CORE := ["Equity", "Catalog", "Atom", "Stacks", "Shelter", "MachineDef", "ItemDef", "Inventory", "Pricing", "Wealth", "Levels", "Ladder", "LevelDef", "Rank", "Heating", "Ledger", "TileSummary"]
+const ECONOMY_CORE := ["Equity", "Catalog", "Atom", "Stacks", "Shelter", "MachineDef", "ItemDef", "Inventory", "Pricing", "Wealth", "Levels", "Ladder", "LevelDef", "Rank", "Heating", "Ledger"]
 const SHARED := ["Ground"]
 ## Where they still meet, to be undone (README.md, "Open"): each "file uses Class".
 const CONCERN_DEBT := []
@@ -216,12 +261,7 @@ func _later_systems(w: World) -> Array:
 
 ## No space reaches into a later one's systems on the world by field: the class rule below can't see `world.quests`. The story's
 ## are looked for after any dot; the others', after the world. The roots may.
-const WORLD_FIELDS_DEBT := [
-	"engine/systems/tile_summary.gd uses world.logistics",  # (a town in summary runs the people's errands and rules...
-	"engine/systems/tile_summary.gd uses world.needs",      # ...so it belongs with them, or they must be handed to it)
-	"engine/systems/tile_summary.gd uses world.rescue",
-	"engine/systems/tile_summary.gd uses world.passersby",  # (...and the crowd that crosses it, which buys as it would in full detail)
-]
+const WORLD_FIELDS_DEBT := []
 
 
 func test_no_space_reads_a_later_ones_systems() -> void:

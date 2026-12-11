@@ -10,10 +10,8 @@
 class_name Catalog
 extends RefCounted
 
-## How many of the compost (leftovers) make one more of a crop (MachineDef.boost): and so what a crop costs.
-## Strawberries, the top food, take twice grain's: so they cost twice as much, and come half as fast.
 ## What a miner digs, by resource: the pit's name, and what a unit is worth (raw goods are the only authored prices, so these
-## are: the dear ones are scarce ones). Nothing in the game asks for any of them yet.
+## are: the dear ones are scarce ones). The smithy, the refining still and the fertilizer works take them.
 const MINES := {
 	"iron_ore": {"name": "Iron pit", "price": 2.0},
 	"copper_ore": {"name": "Copper pit", "price": 3.0},
@@ -23,10 +21,11 @@ const MINES := {
 	"potash": {"name": "Potash pit", "price": 2.5},
 	"phosphate": {"name": "Phosphate pit", "price": 2.5},
 }
-## (Trees are slow: a coppice takes twice what grain does, so wood costs about twice as much and comes half as fast.)
 ## How many of a crop one fertilizer makes, put in a farm or garden's store as compost is (three leftovers a grain): it is made of
 ## two compost (six leftovers), so it goes twice as far.
 const FERTILIZER_YIELD := 4
+## How many of the compost (leftovers) make one more of a crop (MachineDef.boost), and so what a crop costs: strawberries, the
+## top food, take four times grain's; trees and coffee, slow crops, twice.
 const COMPOST := {"grain": 3, "cotton": 3, "fruit": 12, "wood": 6, "coffee_beans": 6}
 ## The crops with a long round (four days): a farm of one gives half as much a minute. And what a farm and a garden of a crop are
 ## called when it is not its item's name (a coppice farm, a tree garden, a coffee farm).
@@ -38,6 +37,7 @@ const SORTED := ["metal_scrap", "fabric_scrap", "electronic_scrap", "wood_scrap"
 
 static var _items: Dictionary[String, ItemDef] = _build_items()
 static var _machines: Dictionary[String, MachineDef] = _build_machines()
+static var _top_tiers := {}  # cls -> top_tier, kept (cleared when an item is added or taken out)
 
 
 static func _build_items() -> Dictionary[String, ItemDef]:
@@ -85,7 +85,7 @@ static func _build_items() -> Dictionary[String, ItemDef]:
 		ItemDef.new("coffee", "drink", 0.0, 0.75),  # a coffee stand's (the water stand's level 3), of water and a garden's coffee beans
 		ItemDef.new("coffee_beans", "material", 0.0),  # a garden's or farm's (a glasshouse trial here, Crops): coffee is made of them
 		# The electronics bench's, of lots of scrap: no price of their own, built up from the scrap's 30% a step (_build_machines).
-		ItemDef.new("battery", "material", 0.0),    # tier 0 (nothing asks for one yet)
+		ItemDef.new("battery", "material", 0.0),    # tier 0 (the hero's, for a charge bank: no trade asks for one)
 		ItemDef.new("flashlight", "light", 0.0),    # tier 1, and carried: gear (FlashlightController)
 		ItemDef.new("chip", "material", 0.0),       # tier 2
 		ItemDef.new("cellphone", "phone", 0.0),     # tier 3, and the hero's to carry: gear (Phone)
@@ -188,7 +188,7 @@ static func _build_machines() -> Dictionary[String, MachineDef]:
 	thrift.repair = 20.0
 	thrift.flat_price = true
 	# The electronics trade: a bench among the scrap that builds batteries, of lots of scrap; at level 2 flashlights, at 3 chips
-	# and at 4 cellphones. Only the flashlight and phone have a buyer (the hero): no level asks for a battery or a chip. Their prices are
+	# and at 4 cellphones. The hero is the one buyer (no level asks for a battery or a chip). Their prices are
 	# the scrap's, built up (below). Its footprint is a camp's.
 	var bench := MachineDef.new("electronics_bench", "Electronics bench", "battery")
 	bench.inputs = {"scrap": 10}
@@ -208,15 +208,11 @@ static func _build_machines() -> Dictionary[String, MachineDef]:
 		"chip": {"inputs": {"scrap": 40}, "rate": 0.15, "cap": 6, "supply": {}},
 		"cellphone": {"inputs": {"scrap": 100}, "rate": 0.06, "cap": 3, "supply": {}},
 		"solar_panel": {"inputs": {"scrap": 160}, "rate": 0.04, "cap": 2, "supply": {}}}
-	for product in bench.all_products():  # (what each costs: its scrap, carried to the bench and made up, 30% each)
-		var cost := 0.0
-		for raw in bench.recipe_of(product).inputs:
-			cost += float(bench.recipe_of(product).inputs[raw]) * _items[raw].price
-		_items[product].price = cost * Pricing.MARKUP * Pricing.MARKUP
+	_price_up(bench, bench.all_products())
 	# The recycling center's sorting line: the depot's attendant (whose wallet is the town's fund) owns it as well, at the kiosk.
-	# It does nothing at level 1; at level 2, the recycling center, it sorts the scrap the runners bring into metal, fabric and
-	# electronic scrap, one piece out at random for each in, and sells them off its shelf. What it costs: three kinds, so
-	# a piece of any one costs about three scraps, carried in and sorted.
+	# It does nothing at level 1; at level 2, the recycling center, it sorts the scrap the runners bring into the SORTED kinds,
+	# one piece out at random for each in, and sells them off its shelf. What it costs: one kind in SORTED.size(), so a piece of
+	# any one costs that many scraps, carried in and sorted.
 	var line := MachineDef.new("recycling_center", "Sorting line", "metal_scrap")
 	line.sorts = SORTED
 	line.inputs = {"scrap": 1}
@@ -232,9 +228,9 @@ static func _build_machines() -> Dictionary[String, MachineDef]:
 	line.ladder = Ladder.new({}, [{"name": "Sorting line", "materials": {"scrap": 50}, "look": "sorting_line",
 		"bio": "Runs the recycling center, which sorts the town's scrap."}])
 	for kind in SORTED:
-		_items[kind].price = float(SORTED.size()) * _items["scrap"].price * Pricing.MARKUP * Pricing.MARKUP
-	# What the other trades make of sorted scrap, when a sorting line works near them: about the same raw scrap in the end (a
-	# third of the pieces are the right kind), but sorted is what their workers will take (ten scrap or three electronic).
+		_items[kind].price = _marked_up(float(SORTED.size()) * _items["scrap"].price)
+	# What the other trades make of sorted scrap, when a sorting line works near them: sorted is what their workers will take
+	# (ten scrap or three electronic). Priced when a third of the pieces were the right kind; it is a fifth now (README, Open).
 	bench.sorted = {"battery": {"electronic_scrap": 3}, "flashlight": {"electronic_scrap": 6}, "chip": {"electronic_scrap": 12}, "cellphone": {"electronic_scrap": 30}, "solar_panel": {"electronic_scrap": 48}}
 	camp.sorted = {"old_skateboard": {"metal_scrap": 1, "wood_scrap": 1}, "old_bike": {"metal_scrap": 2}}  # (a board's deck is wood)
 	thrift.sorted = {"coat": {"fabric_scrap": 1, "cotton": 1}}
@@ -328,8 +324,8 @@ static func _build_machines() -> Dictionary[String, MachineDef]:
 	works.footprint = camp.footprint
 	var farms: Array = []
 	# A farm's stand, at the edge of its ground (OsmFarms), kept by a farmer chosen for a tent (Workers). Its crop grows in
-	# stages, of nothing but the farmer's work, and comes in whole (Crops); every five of compost (the bins' leftovers) makes one
-	# more of the crop.
+	# stages, of nothing but the farmer's work, and comes in whole (Crops); every COMPOST[crop] of compost (the bins' leftovers)
+	# makes one more of the crop.
 	# Level 2, a tractor, does the work four times as fast. Its `repair` is what it is worth before anyone gives it a cent.
 	for crop in ["grain", "fruit", "cotton", "wood", "coffee_beans"]:
 		var farm := MachineDef.new(crop + "_farm", CROP_NAMES.get(crop, crop.capitalize()) + " farm", crop)
@@ -374,7 +370,7 @@ static func _build_machines() -> Dictionary[String, MachineDef]:
 	toilet.repair = 25.0
 	toilet.flat_price = true
 	toilet.area = {"compost": {"radius": 30.0, "amount": 0.5}, "pretty": {"radius": 25.0, "amount": 0.25}}
-	_items["compost"].price = 3.0 * _items["leftovers"].price * Pricing.MARKUP * Pricing.MARKUP
+	_items["compost"].price = _marked_up(3.0 * _items["leftovers"].price)
 	# The miners: one pit for each resource, a hobbyist's hole in the ground that a worker digs at a fifth of a unit a minute (a few
 	# a day, like a garden), and the levels after it, a small mine and a mine, each a quarter faster (Machine.rate_of). They dig
 	# only where there is mining ground (MachineDef.mine, OsmFarms.MINING) and make their item of nothing, sold at its flat price.
@@ -399,33 +395,56 @@ static func _build_machines() -> Dictionary[String, MachineDef]:
 	for m in farms:
 		trades[m] = m.item
 		# What a crop costs: its compost, delivered (the runner's 30%), and the grower's 30%.
-		_items[m.item].price = COMPOST[m.item] * _items["leftovers"].price * Pricing.MARKUP * Pricing.MARKUP
-	for made in [[smithy, smithy.all_products()], [still, still.all_products()], [works, works.all_products()], [camp, ["motor", "engine"]]]:
-		for product in made[1]:  # (the second industries' goods cost their first inputs, carried and made up, 30% each)
-			var cost := 0.0
-			for raw in made[0].recipe_of(product).inputs:
-				cost += float(made[0].recipe_of(product).inputs[raw]) * _items[raw].price
-			_items[product].price = cost * Pricing.MARKUP * Pricing.MARKUP
-	for product in carpenter.all_products():  # (the carpenter's goods cost their scrap and wood, carried to the bench and made up, 30% each)
-		var cost := 0.0
-		for raw in carpenter.recipe_of(product).inputs:
-			cost += float(carpenter.recipe_of(product).inputs[raw]) * _items[raw].price
-		_items[product].price = cost * Pricing.MARKUP * Pricing.MARKUP
+		_items[m.item].price = _marked_up(COMPOST[m.item] * _items["leftovers"].price)
+	# (The second industries' goods and the carpenter's, in the order their inputs are priced: copper before wire before a motor.)
+	for made in [[smithy, smithy.all_products()], [still, still.all_products()], [works, works.all_products()], [camp, ["motor", "engine"]],
+			[carpenter, carpenter.all_products()]]:
+		_price_up(made[0], made[1])
 	for m in trades:
 		m.trade = trades[m]
 		out[m.id] = m
 	return out
 
 
+## What something costs that cost `cost` to make: carried in (the runner's 30%) and made up (the maker's 30%).
+static func _marked_up(cost: float) -> float:
+	return cost * Pricing.MARKUP * Pricing.MARKUP
+
+
+## Prices `products` of `m` from their inputs (each priced already), marked up: the one rule for anything made, not authored.
+static func _price_up(m: MachineDef, products: Array) -> void:
+	for product in products:
+		var inputs: Dictionary = m.recipe_of(product).inputs
+		var cost := 0.0
+		for raw in inputs:
+			cost += float(inputs[raw]) * _items[raw].price
+		_items[product].price = _marked_up(cost)
+
+
 ## The rule for level 1: everything is made of what the town throws away (salvaged from its bins: WasteBin). A trade whose
 ## product is not food or drink makes it from scrap (boards, coats, tents); food and drink are made of leftovers (and water,
 ## from the fountains). Higher levels take other inputs as supply chains grow (test_trades checks it).
-## What the keeper of each kind of stand is called as it starts out; a level may rename them (LevelDef.keeper).
+## What the keeper of each kind of stand is called as it starts out; a level may rename them (LevelDef.keeper). Every pit,
+## farm and garden is kept by the same (keeper_of), so a new ore or crop needs no line here.
 const KEEPERS := {"bakery": "Baker", "water_stand": "Water seller", "tent": "Tent keeper",
 	"bike_shop": "Bike shop owner", "skate_shop": "Skate shop owner", "scrap_camp": "Scrap mechanic",
-	"thrift_stall": "Thrift seller", "grain_farm": "Farmer", "fruit_farm": "Farmer", "cotton_farm": "Farmer", "wood_farm": "Farmer", "coffee_beans_farm": "Farmer", "coffee_beans_garden": "Gardener", "iron_ore_pit": "Hobby miner", "copper_ore_pit": "Hobby miner", "coal_pit": "Hobby miner", "crude_oil_pit": "Hobby miner",
-	"rare_earth_pit": "Hobby miner", "potash_pit": "Hobby miner", "phosphate_pit": "Hobby miner", "grain_garden": "Gardener", "fruit_garden": "Gardener", "wood_garden": "Gardener", "carpenter_bench": "Carpenter", "metal_smith": "Smith", "refining_still": "Refiner", "fertilizer_works": "Fertilizer maker",
-	"electronics_bench": "Electronics repairer", "recycling_center": "Recycling attendant", "compost_toilet": "Wasteman"}
+	"thrift_stall": "Thrift seller", "carpenter_bench": "Carpenter", "metal_smith": "Smith", "refining_still": "Refiner",
+	"fertilizer_works": "Fertilizer maker", "electronics_bench": "Electronics repairer", "recycling_center": "Recycling attendant",
+	"compost_toilet": "Wasteman"}
+
+
+## What the keeper of a stand of `kind` is called as it starts out, or "" if nothing says.
+static func keeper_of(kind: String) -> String:
+	if KEEPERS.has(kind):
+		return KEEPERS[kind]
+	if not _machines.has(kind):
+		return ""
+	var def: MachineDef = _machines[kind]
+	if def.mine:
+		return "Hobby miner"
+	if def.garden:
+		return "Gardener"
+	return "Farmer" if def.by_area else ""
 ## The names of the premises that are not machines (see Premises.display_name).
 const PREMISES_NAMES := {"bottle_depot": "Recycling center", "first_aid": "First aid post", "medical_tent": "Medical tent",
 	"hauler_stall": "Hauler's stall"}
@@ -452,10 +471,25 @@ static func item(id: String) -> ItemDef:
 	return _items[id]
 
 
+## Every kind of item, and every kind of business (for the content checks: test_content).
+static func all_items() -> Array:
+	return _items.values()
+
+
+static func all_machines() -> Array:
+	return _machines.values()
+
+
+## Is `id` a kind of item? (A view asked to draw an id it does not know draws a plain one.)
+static func knows(id: String) -> bool:
+	return _items.has(id)
+
+
 ## Adds a kind of item or business made elsewhere than here (a test's, or content laid out by a generator later). A business on
 ## no ladder of its own has just the one level.
 static func add_item(def: ItemDef) -> void:
 	_items[def.id] = def
+	_top_tiers.clear()
 
 
 static func add_machine(def: MachineDef) -> void:
@@ -466,6 +500,7 @@ static func add_machine(def: MachineDef) -> void:
 static func remove(id: String) -> void:
 	_items.erase(id)
 	_machines.erase(id)
+	_top_tiers.clear()
 
 
 static func machine(id: String) -> MachineDef:
@@ -491,10 +526,13 @@ static func restores(id: String) -> float:
 
 ## The highest tier of anything of class `cls`: as far up its bar as there is anything to take one.
 static func top_tier(cls: String) -> int:
+	if _top_tiers.has(cls):  # (asked for every bar of everyone, every tick)
+		return _top_tiers[cls]
 	var top := 1
 	for d in _items.values():
 		if d.cls == cls:
 			top = maxi(top, d.tier)
+	_top_tiers[cls] = top
 	return top
 
 

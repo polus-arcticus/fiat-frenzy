@@ -105,7 +105,7 @@ func test_the_next_block_has_the_baker_and_the_pay_for_two_loads_buys_a_loaf() -
 		pass
 	w.player.pos = bakery.pos + bakery.front * 1.5
 	var gave: Dictionary = w.commerce.deliver(bakery, "leftovers")
-	check(gave.ok and int(w.player.hauled.get("leftovers", 0)) >= 10, "the leftovers go in: %s" % gave.text)
+	check(gave.ok and int(w.commerce.hauled.get("leftovers", 0)) >= 10, "the leftovers go in: %s" % gave.text)
 	for t in 200:
 		w.tick(0.1)
 	check(bakery.stock() > 0, "and bread comes out")
@@ -156,7 +156,7 @@ func test_the_block_after_that_has_the_tailor_and_a_coat_to_wear() -> void:
 	w.player.pos = bin.pos + Vector2(1.0, 0.0)
 	w.commerce.take_from(bin, "scrap")
 	w.player.pos = stall.pos + stall.front * 1.5
-	check(w.commerce.deliver(stall, "scrap").ok and int(w.player.hauled.get("scrap", 0)) >= 10 and stall.making(), "ten of scrap set the needle going")
+	check(w.commerce.deliver(stall, "scrap").ok and int(w.commerce.hauled.get("scrap", 0)) >= 10 and stall.making(), "ten of scrap set the needle going")
 	w.ledger.player_cash += 10.0  # (the bottle lesson's)
 	w.ledger.printed += 10.0
 	var got: Dictionary = w.commerce.buy(stall, "old_coat")
@@ -263,7 +263,7 @@ func test_the_hero_goes_into_the_next_chapter_with_all_they_had() -> void:
 	before.player.gear.add("old_skateboard", 1)
 	before.player.bars.thirst = 0.6
 	before.player.bars.warmth = 0.02
-	before.player.bought["old_coat"] = 1
+	before.commerce.bought["old_coat"] = 1
 	var packed := StoryChapters.pack(before)
 	var after := World.new()
 	after.add_player(Vector2.ZERO, packed.cash, packed.bag)
@@ -272,4 +272,4 @@ func test_the_hero_goes_into_the_next_chapter_with_all_they_had() -> void:
 	check(after.player.carry.counts == before.player.carry.counts, "the bag: no more, no less")
 	check(after.player.gear.counts == before.player.gear.counts, "the coat and the board")
 	check(after.player.bars.thirst == 0.6 and after.player.bars.warmth == StoryChapters.LEAST_LEFT, "as they were, but nobody about to drop")
-	check(after.player.bought == before.player.bought, "and what they have done")
+	check(after.commerce.bought == before.commerce.bought, "and what they have done")

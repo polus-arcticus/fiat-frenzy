@@ -1,5 +1,5 @@
 ## VIEW. A small pictogram for an item, drawn in code in the same flat, paper-and-ink style as the HUD:
-## a loaf, a cup, a flour sack, a bottle and so on.
+## a loaf, a cup, a flour sack, a bottle and so on. An item with no picture of its own is a crate in its colour (ItemLooks).
 class_name ItemIcon
 extends Control
 
@@ -198,7 +198,7 @@ func _draw() -> void:
 			_line(o, s, Vector2(0.86, 0.28), Vector2(0.5, 0.54), INK, 2.0)
 			_blob(o, s, Vector2(0.5, 0.56), Vector2(0.06, 0.05), Color(0.78, 0.1, 0.12))
 		"iron_ore", "copper_ore", "coal", "crude_oil", "rare_earth", "potash", "phosphate":  # a lump of it, in its own colour (a drop for oil)
-			var tint: Color = Lockers.TINTS[item]
+			var tint := ItemLooks.tint(item)
 			if item == "crude_oil":
 				draw_colored_polygon(PackedVector2Array([o + Vector2(0.5, 0.18) * s, o + Vector2(0.72, 0.55) * s, o + Vector2(0.64, 0.8) * s, o + Vector2(0.36, 0.8) * s, o + Vector2(0.28, 0.55) * s]), tint)
 			else:
@@ -207,41 +207,66 @@ func _draw() -> void:
 				draw_polyline(PackedVector2Array([lump[0], lump[1], lump[2], lump[3], lump[4], lump[0]]), INK, 2.0)
 				draw_line(o + Vector2(0.4, 0.45) * s, o + Vector2(0.55, 0.65) * s, tint.lightened(0.3), s * 0.04)
 		"copper", "steel":  # a bar, and a second behind it
-			var bar: Color = Lockers.TINTS[item]
+			var bar := ItemLooks.tint(item)
 			for k in 2:
 				var at := Vector2(0.2 + k * 0.12, 0.62 - k * 0.2)
 				draw_colored_polygon(PackedVector2Array([o + at * s, o + (at + Vector2(0.5, 0.0)) * s, o + (at + Vector2(0.42, 0.2)) * s, o + (at + Vector2(-0.06, 0.2)) * s]), bar.lightened(0.12 * k))
 				draw_polyline(PackedVector2Array([o + at * s, o + (at + Vector2(0.5, 0.0)) * s, o + (at + Vector2(0.42, 0.2)) * s, o + (at + Vector2(-0.06, 0.2)) * s, o + at * s]), INK, 2.0)
 		"copper_wire":  # a coil
 			for r in [0.3, 0.2, 0.1]:
-				draw_arc(o + Vector2(0.5, 0.5) * s, r * s, 0.0, TAU, 24, Lockers.TINTS[item], s * 0.05)
-			draw_line(o + Vector2(0.5, 0.2) * s, o + Vector2(0.86, 0.12) * s, Lockers.TINTS[item], s * 0.04)
+				draw_arc(o + Vector2(0.5, 0.5) * s, r * s, 0.0, TAU, 24, ItemLooks.tint(item), s * 0.05)
+			draw_line(o + Vector2(0.5, 0.2) * s, o + Vector2(0.86, 0.12) * s, ItemLooks.tint(item), s * 0.04)
 		"magnet":  # a horseshoe, red with white tips
-			draw_arc(o + Vector2(0.5, 0.5) * s, 0.24 * s, PI, TAU, 16, Lockers.TINTS[item], s * 0.14)
+			draw_arc(o + Vector2(0.5, 0.5) * s, 0.24 * s, PI, TAU, 16, ItemLooks.tint(item), s * 0.14)
 			for x in [0.26, 0.74]:
-				draw_line(o + Vector2(x, 0.5) * s, o + Vector2(x, 0.76) * s, Lockers.TINTS[item], s * 0.14)
+				draw_line(o + Vector2(x, 0.5) * s, o + Vector2(x, 0.76) * s, ItemLooks.tint(item), s * 0.14)
 				draw_line(o + Vector2(x, 0.7) * s, o + Vector2(x, 0.8) * s, Color(0.95, 0.95, 0.95), s * 0.14)
 		"fuel":  # a jerrycan
-			draw_rect(Rect2(o + Vector2(0.28, 0.3) * s, Vector2(0.44, 0.52) * s), Lockers.TINTS[item])
+			draw_rect(Rect2(o + Vector2(0.28, 0.3) * s, Vector2(0.44, 0.52) * s), ItemLooks.tint(item))
 			draw_rect(Rect2(o + Vector2(0.28, 0.3) * s, Vector2(0.44, 0.52) * s), INK, false, 2.0)
 			draw_rect(Rect2(o + Vector2(0.34, 0.2) * s, Vector2(0.14, 0.1) * s), INK)
 		"fertilizer":  # a sack
-			_blob(o, s, Vector2(0.5, 0.58), Vector2(0.26, 0.3), Lockers.TINTS[item])
+			_blob(o, s, Vector2(0.5, 0.58), Vector2(0.26, 0.3), ItemLooks.tint(item))
 			draw_line(o + Vector2(0.36, 0.3) * s, o + Vector2(0.64, 0.3) * s, INK, 2.5)
 		"motor":  # a drum with a shaft
-			draw_rect(Rect2(o + Vector2(0.2, 0.34) * s, Vector2(0.46, 0.34) * s), Lockers.TINTS[item])
+			draw_rect(Rect2(o + Vector2(0.2, 0.34) * s, Vector2(0.46, 0.34) * s), ItemLooks.tint(item))
 			draw_rect(Rect2(o + Vector2(0.2, 0.34) * s, Vector2(0.46, 0.34) * s), INK, false, 2.0)
 			draw_line(o + Vector2(0.66, 0.51) * s, o + Vector2(0.84, 0.51) * s, INK, s * 0.05)
 		"engine":  # a block with its pistons up top
-			draw_rect(Rect2(o + Vector2(0.2, 0.46) * s, Vector2(0.6, 0.28) * s), Lockers.TINTS[item])
+			draw_rect(Rect2(o + Vector2(0.2, 0.46) * s, Vector2(0.6, 0.28) * s), ItemLooks.tint(item))
 			for x in [0.28, 0.44, 0.6]:
-				draw_rect(Rect2(o + Vector2(x, 0.3) * s, Vector2(0.1, 0.16) * s), Lockers.TINTS[item].lightened(0.25))
+				draw_rect(Rect2(o + Vector2(x, 0.3) * s, Vector2(0.1, 0.16) * s), ItemLooks.tint(item).lightened(0.25))
 		"scrap":
 			var junk := PackedVector2Array([o + Vector2(0.15, 0.7) * s, o + Vector2(0.3, 0.25) * s, o + Vector2(0.62, 0.38) * s, o + Vector2(0.85, 0.72) * s])
 			draw_colored_polygon(junk, Color(0.55, 0.55, 0.6))
-		_:
-			draw_rect(Rect2(o + Vector2(0.2, 0.2) * s, Vector2(0.6, 0.6) * s), Color(0.7, 0.7, 0.7))
-			draw_string(ThemeDB.fallback_font, o + Vector2(0.3, 0.62) * s, "?", HORIZONTAL_ALIGNMENT_LEFT, -1, int(s * 0.5), INK)
+		"wood", "plank":  # a log end and its rings; planks, two boards stacked
+			if item == "wood":
+				_blob(o, s, Vector2(0.5, 0.52), Vector2(0.3, 0.3), ItemLooks.tint(item))
+				draw_arc(o + Vector2(0.5, 0.52) * s, 0.16 * s, 0.0, TAU, 20, ItemLooks.tint(item).darkened(0.3), 1.5)
+				draw_arc(o + Vector2(0.5, 0.52) * s, 0.07 * s, 0.0, TAU, 12, ItemLooks.tint(item).darkened(0.3), 1.5)
+			else:
+				for k in 2:
+					var board := Rect2(o + Vector2(0.12 + 0.06 * k, 0.58 - 0.2 * k) * s, Vector2(0.7, 0.16) * s)
+					draw_rect(board, ItemLooks.tint(item).lightened(0.1 * k))
+					draw_rect(board, INK, false, 2.0)
+		"wood_scrap":  # splinters
+			for k in 3:
+				_line(o, s, Vector2(0.2 + 0.12 * k, 0.78), Vector2(0.5 + 0.12 * k, 0.24 + 0.06 * k), ItemLooks.tint(item), s * 0.09)
+		"plastic_scrap":  # a crushed bottle
+			var crushed := PackedVector2Array([o + Vector2(0.22, 0.62) * s, o + Vector2(0.4, 0.4) * s, o + Vector2(0.56, 0.48) * s, o + Vector2(0.78, 0.3) * s, o + Vector2(0.84, 0.44) * s, o + Vector2(0.6, 0.7) * s, o + Vector2(0.42, 0.62) * s, o + Vector2(0.28, 0.76) * s])
+			draw_colored_polygon(crushed, ItemLooks.tint(item))
+			crushed.append(crushed[0])
+			draw_polyline(crushed, INK, 2.0)
+		"trailer":  # a cart: a bed on one wheel, and its drawbar
+			draw_rect(Rect2(o + Vector2(0.2, 0.4) * s, Vector2(0.54, 0.22) * s), ItemLooks.tint(item))
+			draw_rect(Rect2(o + Vector2(0.2, 0.4) * s, Vector2(0.54, 0.22) * s), INK, false, 2.0)
+			_line(o, s, Vector2(0.74, 0.56), Vector2(0.92, 0.62), INK, 3.0)
+			draw_arc(o + Vector2(0.46, 0.7) * s, 0.12 * s, 0.0, TAU, 20, INK, 3.0)
+		_:  # a crate, in the item's colour or its class's
+			draw_rect(Rect2(o + Vector2(0.2, 0.3) * s, Vector2(0.6, 0.5) * s), ItemLooks.tint(item))
+			draw_rect(Rect2(o + Vector2(0.2, 0.3) * s, Vector2(0.6, 0.5) * s), INK, false, 2.0)
+			_line(o, s, Vector2(0.2, 0.3), Vector2(0.8, 0.8), INK, 1.5)
+			_line(o, s, Vector2(0.8, 0.3), Vector2(0.2, 0.8), INK, 1.5)
 
 
 func _blob(o: Vector2, s: float, centre: Vector2, radii: Vector2, color: Color) -> void:

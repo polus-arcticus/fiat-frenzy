@@ -66,9 +66,3 @@ func test_the_tree_is_saved() -> void:
 	w2.add_player(Vector2.ZERO)
 	Snapshot.new(w2).apply(data)
 	check(w2.gun_tree.owns("gun_smg") and w2.gun_tree.held == "gun_smg" and w2.gun_tree.bill_value() == 5.0, "a save keeps the guns owned and the one in hand")
-	data.systems.gun_tree.erase("held")  # (a save from before the guns)
-	data.systems.gun_tree.owned = ["bill_1", "rate_6", "paper", "gift", "invest"]
-	var w3 := World.new()
-	w3.add_player(Vector2.ZERO)
-	Snapshot.new(w3).apply(data)
-	check(w3.gun_tree.held == "gun_pistol" and w3.gun_tree.owns("gun_pistol") and w3.gun_tree.guns().size() == 1, "an old save has the pistol")

@@ -6,6 +6,8 @@
 class_name Quests
 extends RefCounted
 
+const DERIVED := ["book", "_news", "_at", "_words"]  # what a save leaves out: the shelf, and caches (Snapshot)
+
 const FED := 0.8     # someone is "well fed" with hunger at least this high...
 const HUNGRY := 0.5  # ...after having been hungry (below this): it counts the first time one has had a proper meal
 
@@ -482,9 +484,9 @@ func _sold(id: String) -> int:
 		return 0
 	var n := 0
 	for m in _w.zones.machines_in(city.zone):
-		if m.trade in ["bread", "drinks"]:
+		if Catalog.class_of(m.item) in ["food", "drink"]:
 			n += m.sold_total
-	return n - _w.passersby.sales
+	return n - int(_w.passersby.sales_by_zone.get(city.zone, 0))
 
 
 ## Of group `name`, whoever is nearest the hero (the giver if there is no hero).
@@ -516,7 +518,7 @@ func _place(id: String, at: String) -> Variant:
 			var city := _city(id)
 			var short: Drone = null
 			for d in (_w.lodging.housed(city) if city != null else []):
-				if d.wallet < 10.0 and (short == null or d.wallet < short.wallet):
+				if d.wallet < Drone.RESERVE and (short == null or d.wallet < short.wallet):
 					short = d
 			return short.pos if short != null else null
 		"unfed":  # the guest nearest the hero who has not had a meal

@@ -4,10 +4,11 @@
 ## errand is planned and carried out by the same rules as in full detail (Logistics.plan and Logistics.complete), only
 ## without the walk: so prices, takings, stakes and the books move exactly as they would, a little sooner.
 ##
-## Warmth is the one thing summarised coarsely: in a zone with a barrel fire, or with a tent of their own in a standing tent
-## city, people are taken to be warm (they do not cool); otherwise they cool as usual. Whoever collapses goes down, as in full detail, and the zone's medical tent takes
-## them in without the ambulance's drive. Nobody walks, so when the hero arrives everyone is where they were left (or in a
-## bed), and plans afresh.
+## Warmth is the one rule summarised coarsely (the full tick warms by distance to a fire, Needs.warmth_gain): in a zone with a
+## barrel fire, or in a shelter, people keep the warmth they had; a tent of their own in a standing tent city warms them as in
+## full detail (Needs.decay); otherwise they cool as usual. Whoever collapses goes down, as in full detail, and the zone's care
+## takes them in by the same rules, without the ambulance's drive (Rescue.step_summary). Nobody walks, so when the hero arrives
+## everyone is where they were left (or in a bed), and plans afresh.
 class_name TileSummary
 extends RefCounted
 
@@ -35,35 +36,16 @@ func step(zone: String, dt: float) -> void:
 	for d in here:
 		_drain(d, dt, by_a_fire)  # (a tile nobody has visited too: its people tire, and buy what answers it)
 		_errands(d, dt)
-	_rescue(zone, dt)
-
-
-## The medical tent, in summary: it looks after its patients as usual, and takes in whoever has collapsed while it has beds
-## (the ambulance's drive is skipped: they are simply in a bed).
-func _rescue(zone: String, dt: float) -> void:
-	for h in _w.zones.hospitals_in(zone):
-		h.step(dt)
-		for d in _w.zones.drones_in(zone):
-			if h.free_beds() <= 0:
-				break
-			if d.care == "down":
-				h.admit(d)
-
-
-## Does `d` have a tent in a tent city that is standing (whose barrels keep them warm)?
-func _home_stands(d: Drone) -> bool:
-	return _w.lodging.is_housed(d)
+	_w.rescue.step_summary(zone, dt)
 
 
 func _drain(d: Drone, dt: float, by_a_fire: bool) -> void:
 	if d.unconscious() or d.needless:
 		return
-	if by_a_fire or d.sheltered_in != null or _home_stands(d):
-		var warmth: float = d.bars.warmth
-		_w.needs.decay(d, dt)
+	var warmth: float = d.bars.warmth
+	_w.needs.decay(d, dt)
+	if by_a_fire or d.sheltered_in != null:
 		d.bars.warmth = maxf(warmth, d.bars.warmth)  # by the fire: they keep what warmth they had
-	else:
-		_w.needs.decay(d, dt)
 	if d.neediest() <= 0.0:
 		_w.rescue.go_down(d)  # as in full detail; the ambulance waits for the hero's arrival, so they stay down till then
 

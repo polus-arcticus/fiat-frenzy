@@ -24,8 +24,7 @@ var wing := 1.0      # the side the row goes on, along its machine's own x (+1 o
 var pitches := {}
 
 
-## Is this town a ring? Read off the places it keeps (a ring's say where the tent by each goes), so an old save's row
-## stays a row.
+## Is this town a ring? Read off the places it keeps (a ring's say where the tent by each goes; a row's do not).
 func ringed() -> bool:
 	return slots.values().any(func(s): return s.has("tent"))
 

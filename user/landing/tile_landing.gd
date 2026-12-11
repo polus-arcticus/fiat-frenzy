@@ -134,7 +134,7 @@ func newest() -> Dictionary:
 	return places.back()
 
 
-## The world a save or a new game asks for ({kind: "world", tiles: [{key, lat, lon}]}, or one {kind: "tile", ...}), from the
+## The world a save or a new game asks for ({kind: "world", tiles: [{key, lat, lon}]}), from the
 ## cache; null if the first tile isn't there or any of the others. `saved`: the tiles of the save about to be laid over it
 ## (empty for a new game); any it lacks has joined the world since, and is `pending` (`settle`).
 static func of_spec(spec: Dictionary, dir := TileSource.CACHE, saved: Array = []) -> TileLanding:

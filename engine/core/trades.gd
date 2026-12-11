@@ -1,5 +1,5 @@
-## One row for each trade the town is made of, so a new trade or a new kind of keeper is one row, not a hunt through eight tables
-## (PLAN_industries.md). Plain data, no scene types, so any space may read it; a row has a section for whoever needs it, and
+## One row for each trade the town is made of, so a new trade or a new kind of keeper is one row, not a hunt through eight tables.
+## Plain data, no scene types, so any space may read it; a row has a section for whoever needs it, and
 ## each space reads its own:
 ##   role     what the rest of the game calls it: a Catalog kind, a premises, "runner", or a keeper's (Workers' roles, and the
 ##            keepers of what Workers doesn't list: "tent", "farmer", "attendant", "medic", "person"...)
@@ -135,11 +135,6 @@ const BASE_ROWS := [
 	{"role": "cotton_farm", "here": "Grows cotton, and takes the town's compost."},
 ]
 
-## What each resource's miner wears on their badge, and its colour.
-const MINER_LOOKS := {"iron_ore": Color(0.55, 0.3, 0.24), "copper_ore": Color(0.78, 0.45, 0.25), "coal": Color(0.2, 0.2, 0.22),
-	"crude_oil": Color(0.15, 0.17, 0.12), "rare_earth": Color(0.6, 0.4, 0.7), "potash": Color(0.85, 0.5, 0.45), "phosphate": Color(0.62, 0.66, 0.3)}
-
-
 ## The miners' rows: one `<resource>_miner` for each of Catalog.MINES, offered on the tent screen under Mining (a pit on mining ground
 ## within walking reach: Lodging), and the pit's own row for its keeper's line; and the one trade they all follow, `miner`, for
 ## their names and clothes (Workers.trade_of).
@@ -154,7 +149,7 @@ static func _miners() -> Array:
 		out.append({"role": ore + "_miner",
 			"work": {"group": "mining", "title": name.replace(" pit", "").replace(" well", "") + " miner",
 				"brings": "%s, dug from a pit on mining ground" % ore.replace("_", " "), "mine": true, "ore": ore},
-			"look": {"outfit": "camp", "colour": MINER_LOOKS[ore], "item": ore}})
+			"look": {"outfit": "camp", "item": ore}})  # (the badge in the ore's own colour: RoleLooks.colour)
 		out.append({"role": ore + "_pit", "here": "Digs %s from the ground, as a hobby at first." % ore.replace("_", " ")})
 	return out
 

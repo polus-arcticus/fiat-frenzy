@@ -37,9 +37,9 @@ func test_the_story_from_waking_to_the_letter_delivered() -> void:
 	var sc: Scenario = one[0]
 	var w: World = one[1]
 	var p := w.player
-	var supply := func(kind: String): p.supplied[kind] = 10
+	var supply := func(kind: String): w.commerce.supplied[kind] = 10
 	var buy := func(item: String):
-		p.bought[item] = 1
+		w.commerce.bought[item] = 1
 		w.loadout.receive(item)
 	_step(w, "water", supply.bind("water_stand"))
 	_step(w, "tap", func(): w.foraging.drinks = 1)

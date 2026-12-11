@@ -12,6 +12,8 @@
 class_name WasteBin
 extends RefCounted
 
+const DERIVED := ["mapped"]  # what a save leaves out: from the map (Snapshot)
+
 ## kind -> {item, rate (a minute; a resident's, `per_head`), cap, start, label (what its heap is called over it), map (the kind
 ## of street thing that is one on the map, StreetThings; "" if the map never has them), station (one of the atom's own, where
 ## the map has none near: World.add_bin_station).

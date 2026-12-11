@@ -404,7 +404,8 @@ func _refresh_machine() -> void:
 		var text := _source_note(raw, cap - have)
 		var extra: int = m.def().boost.get(raw, 0)
 		if extra > 0:
-			text = "compost (%s): room for %d. Not needed, but every %d of it makes one more %s. Runners bring it when a bin has plenty." % [raw, cap - have, extra, m.item]
+			var gives := int(m.def().boost_makes.get(raw, 1))
+			text = "%s: room for %d. Not needed, but every %d of it makes %d more %s. Runners bring it when there is plenty." % [raw.replace("_", " "), cap - have, extra, gives, m.item.replace("_", " ")]
 		if ordered.has(raw):
 			text += " Level %d waits on %d of it." % [m.level + 1, int(ordered[raw])]
 		elif m.ordering(raw):

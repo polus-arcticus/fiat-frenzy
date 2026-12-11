@@ -65,7 +65,7 @@ func test_every_resource_has_a_pit_a_miner_and_a_price() -> void:
 	var hobby := Catalog.machine("coal_pit")
 	var w := World.new()
 	var m := w.machine_of(w.add_vendor("coal_pit", Vector2.ZERO, 20.0))
-	check(is_equal_approx(m.rate_per_min, 0.2) and Workers.trade_of("coal_pit") == "miner" and Catalog.KEEPERS["coal_pit"] == "Hobby miner", "a hobbyist digs a fifth of a unit a minute, as a gardener grows")
+	check(is_equal_approx(m.rate_per_min, 0.2) and Workers.trade_of("coal_pit") == "miner" and Catalog.keeper_of("coal_pit") == "Hobby miner", "a hobbyist digs a fifth of a unit a minute, as a gardener grows")
 	Fixtures.raise(m, 3)
 	check(is_equal_approx(m.rate_per_min, 0.2 * 1.25 * 1.25) and m.display_name() == "Mine" and hobby.mine, "and a mine digs more: a quarter more a level")
 

@@ -81,16 +81,6 @@ func _stock(out_part: float) -> void:
 		goods[k].visible = k < ceili(out_part * goods.size() - 0.001)
 
 
-# A tied sack standing on `foot`; `k` turns its neck, so a stack of them is not all alike.
-func _sack(foot: Vector3, cloth: Color, k: int) -> Node3D:
-	var sack := Node3D.new()
-	sack.position = foot
-	add_child(sack)
-	Look.cylinder(sack, 0.19, 0.34, Vector3(0, 0.17, 0), cloth)
-	Look.box(sack, Vector3(0.16, 0.1, 0.16), Vector3(0, 0.38, 0), cloth.darkened(0.2), Vector3(0, 0.5 * k, 0))
-	return sack
-
-
 # A small bright blob that is lit by nothing: a flame, a drop, a glow.
 func _glow(size: Vector3, at: Vector3, colour: Color, parent: Node3D = self) -> MeshInstance3D:
 	var b := Look.blob(parent, size, at, colour)

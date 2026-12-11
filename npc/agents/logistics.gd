@@ -6,6 +6,8 @@
 class_name Logistics
 extends RefCounted
 
+const DERIVED := ["vocations", "_errands", "_other"]  # what a save leaves out: made with the world (Snapshot)
+
 const TRADE_REACH := 2.0
 const DISTANCE_COST := 0.02  # a shopper weighs a price against this much per unit of walking
 const ARRIVE := 0.3          # close enough to its own stand-off point

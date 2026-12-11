@@ -12,6 +12,8 @@
 class_name Vehicle
 extends RefCounted
 
+const DERIVED := ["line"]  # what a save leaves out: rebuilt with the map (Snapshot)
+
 enum State { AT_STOP, DRIVING, ARRIVED }
 
 ## What each kind is and can do: its inside's length and width in metres (its view builds to these), top speed (metres a second

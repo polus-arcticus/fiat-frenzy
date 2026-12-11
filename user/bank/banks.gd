@@ -6,6 +6,8 @@
 class_name Banks
 extends RefCounted
 
+const DERIVED := ["doors", "benches", "room"]  # what a save leaves out: laid out by the landing (Snapshot)
+
 const ZONE := "bank.room"
 const HALF := Vector2(8.0, 7.0)  # half the room's width (x) and depth (y)
 const AWAY := 3000.0             # metres off the world's first corner that the room stands

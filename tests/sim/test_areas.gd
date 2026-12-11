@@ -18,7 +18,7 @@ func test_the_wasteman_is_a_chosen_worker_and_makes_compost() -> void:
 	check(not "compost_toilet" in Workers.default_roles(), "and not one a town grows by itself")
 	var def := Catalog.machine("compost_toilet")
 	check(def.item == "compost" and def.inputs == {"leftovers": 3} and Catalog.item("compost").price > 0.0, "he makes compost, of leftovers, at $%.2f" % Catalog.item("compost").price)
-	check(Catalog.KEEPERS["compost_toilet"] == "Wasteman", "his keeper is called a wasteman")
+	check(Catalog.keeper_of("compost_toilet") == "Wasteman", "his keeper is called a wasteman")
 
 
 func test_gardens_in_his_area_need_less_compost() -> void:

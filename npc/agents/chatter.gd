@@ -6,19 +6,21 @@
 class_name Chatter
 extends RefCounted
 
+const DERIVED := ["_said", "voices"]  # what a save leaves out (Snapshot)
+
 const NEAR_RANGE := 6.0      # how close the player must be to be spoken to
 const NEAR_CHANCE := 0.35    # each second someone is in range and free to talk
 const NEAR_COOLDOWN := 25.0  # seconds before the same person says another "close" line
 const EVENT_THROTTLE := 2.5  # seconds before the same person says another money line
 const LINE_TIME := 3.2       # how long a line stays up
 
-## Voices besides the town's (Lines.VOICES), by a look or a kind: a story's people add theirs (Snapshot.DERIVED: not saved).
+## Voices besides the town's (Lines.VOICES), by a look or a kind: a story's people add theirs (DERIVED: not saved).
 var voices := {}
 
 var _w: World
 var _rng := RandomNumberGenerator.new()
 var _since_check := 0.0
-var _said := {}  # uid -> Speech (Snapshot.DERIVED: not saved)
+var _said := {}  # uid -> Speech (DERIVED: not saved)
 
 
 func _init(world: World) -> void:

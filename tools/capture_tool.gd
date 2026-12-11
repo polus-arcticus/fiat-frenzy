@@ -47,10 +47,7 @@ func _run() -> void:
 
 ## The argument `name=value` after the output folder, or `fallback`.
 func _arg(name: String, fallback := "") -> String:
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with(name + "="):
-			return a.substr(name.length() + 1)
-	return fallback
+	return ToolArgs.arg(name, fallback)
 
 
 ## Lands the game on the cached tile `key`, at its middle: flat, or with `hills` on its relief.

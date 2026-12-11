@@ -16,33 +16,25 @@
 class_name Snapshot
 extends RefCounted
 
-const VERSION := 31  # (31: no Borders: goods leave a tile only bay to bay; 30:shipments between logistics bays, World.freight; 29:runners have stalls, World.hauler_stalls; 28:a tent city has the spots picked by hand for those on the way, Residence.chosen; 27:a Drone has `busy`, the walk its summary errands still owe; 26: no books: no book stalls, boxes or schooling; 25: no reputation or person levels; a Rank has `ordered_to`, paid as the level is reached; Ledger.given; 24:a depot's attendant also runs a sorting line (recycling_center), and a Machine has `sorted`; 23: compost makes more of a crop by ratio, and a Crop has no `extra`; 22: the drinks stand sells cups of water, lemonade is level 2, fruit; 21: the story is a world of tiles, its zones their keys; no rounds of bins; 20:no van, ring portals or drifters ("person"); 19: farms grow a crop in stages, Machine.crop; 18: taxis, and the story's taxi at the bank's gate; 17: the story's bank town moved and is found with only its keeper; a farm town, and fires on the way; 16: workers are chosen tent by tent, Residence.queue; farmers are townspeople; 15: business levels: Rank on stands and runners, and no more coffee stop, bake shop, hostel or clothing shop kinds; 14: farm stands and their farmers; the bake shop is made of grain; 13: the meat trade is gone, the hot dog stand and burger bar; 12: runners' tiers, and the bins out on their rounds; 11:passersby, World.visitors, and the money they bring and take; 10:the letter quest rides tram 11, no bus: its flags, and the bank's gate and market moved to its stop;
-                    # 9: tram 11's cars; vehicles that go round their lines; money knows which vehicle it lies in)
-                    #(3: the hero's bike is in their loadout, Drone.gear; 4: bins (WasteBin) for scrap piles, no food bank;
-                    # 5: the bottle depot (Deposit) for the welfare office; 6: a runner's cart business is a component,
-                    # Drone.runner, and a tent city's homes, Machine.residence; 7: the vehicles are a list, World.vehicles, and
-                    # a tent city keeps its founders' places, Residence.slots; 8: the story's town is an atom (Scenario), its
-                    # bus and golf cart on lines)
+## One more for any change to what a save holds. A save of another version is not offered (SaveStore.read), so nothing here
+## reads an older shape. (What each version changed is in the git history.)
+const VERSION := 32
 ## The systems whose state is saved: World.SAVED, the one list.
 const SYSTEMS := World.SAVED
-## Variables that are derived, or computed, and so are never written or read.
-const DERIVED := {"Vehicle": ["line"], "Logistics": ["vocations", "_errands", "_other"],"Taxis": ["stands"], "Phone": ["mains", "screen_on"], "Banks": ["doors", "benches", "room"],"Zones": ["_index", "_dirty", "version", "regions", "home_town"], "Rescue": ["on_admitted"], "Chatter": ["_said", "voices"], "Machine": ["shelter", "level", "compost_bonus"], "Skating": ["mounted"], "Portals": ["all"],
-	"Ledger": ["player_cash", "stake_income"], "Passersby": ["gates", "busy", "walks", "streets", "near_hero"],"Equity": ["stake"], "WasteBin": ["mapped"], "Quests": ["book", "_news", "_at", "_words"]}
-## The world's lists of things, and the class each holds (a thing the save has and the fresh world lacks is made from it).
-const LISTS := {"drones": "Drone", "visitors": "Drone","machines": "Machine", "bins": "WasteBin", "fires": "BarrelFire",
-	"hospitals": "Hospital", "ambulances": "Ambulance", "bills": "Bill", "heroes": "Drone",
-	"bottle_depots": "BottleDepot", "vehicles": "Vehicle", "panels": "SolarPanel",
-	"hauler_stalls": "HaulerStall"}
+## The world's lists of things, and the class each holds: World.LISTS, beside them.
+const LISTS := World.LISTS
 ## The things the world holds one of, by its field, and their class.
 const SINGLES := {"player": "Drone"}
 ## The world's own fields that are saved.
 const WORLD_FIELDS := ["build_zone", "gun_owned", "author", "seeding", "_seeded", "_made", "rng_state"]
+const EVENTS_KEPT := 100  # how much of World.events a save keeps
 const _OMIT := "<omit>"
 
 var _world: World
 var _keys := {}   # Object -> uid
 var _things := {} # uid -> Object
 var _classes := {} # global class name -> script path
+var _derived := {} # Script -> its DERIVED (_derived_of)
 
 
 func _init(world: World) -> void:
@@ -97,15 +89,26 @@ func capture() -> Dictionary:
 	for n in SYSTEMS:
 		if _world.get(n) != null:  # (an engine-only world has no hero's or story's systems)
 			systems[n] = _props(_world.get(n))
-	var world := {"events": _encode(_world.events)}
+	var world := {"events": _encode(_world.events.slice(-EVENTS_KEPT))}  # (the news: only the latest, or a save grows with play)
 	for f in WORLD_FIELDS:
 		world[f] = _encode(_world.get(f))
 	return {"version": VERSION, "things": things, "lists": lists, "singles": singles, "systems": systems, "world": world}
 
 
+## The variables `obj` never saves: those its own class lists as `DERIVED` (computed, or rebuilt with the map), looked up once
+## a class. So a new system says what it leaves out beside its fields, and this file names no class above the engine.
+func _derived_of(obj: Object) -> Array:
+	var s: Script = obj.get_script()
+	if s == null:
+		return []
+	if not _derived.has(s):
+		_derived[s] = s.get_script_constant_map().get("DERIVED", [])
+	return _derived[s]
+
+
 func _props(obj: Object, leave_out: Array = []) -> Dictionary:
 	var out := {}
-	var derived: Array = DERIVED.get(_class_of(obj), [])
+	var derived: Array = _derived_of(obj)
 	for p in obj.get_property_list():
 		if not (p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE):
 			continue
@@ -203,8 +206,6 @@ func apply(data: Dictionary) -> Array[Drone]:
 			if t is Drone:
 				made.append(t)
 	for list in LISTS:
-		if not data.lists.has(list):
-			continue  # (a save from before there were any: the fresh world's stand)
 		var arr: Array = _world.get(list)
 		arr.clear()
 		for uid in data.lists[list]:

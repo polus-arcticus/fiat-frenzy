@@ -13,6 +13,9 @@
 class_name Machine
 extends Premises
 
+const DERIVED := ["shelter", "level", "compost_bonus", "_products", "_products_for", "_products_rank",
+	"_products_level", "_products_picks", "_products_n"]  # what a save leaves out: computed (Snapshot)
+
 const LOW_CRAFTS := 3  # an input shows as low under this many crafts' worth (low_on)
 const FASTER := 1.5        # a product worked on to be faster is made this many times as fast
 const LEANER := 1.0 / 3.0  # one worked on to be leaner saves this share of its materials
@@ -36,7 +39,7 @@ var tick := 0.1
 var repair_cost := 0.0
 var equity := Equity.new()
 var rank := Rank.new()      # how far up its ladder it is (see Levels)
-## The level it has reached. Read only: Levels raises it (Rank). Snapshot.DERIVED.
+## The level it has reached. Read only: Levels raises it (Rank). Not saved (DERIVED).
 var level: int:
 	get:
 		return rank.level
@@ -44,7 +47,7 @@ var plots := 1              # a farm: how many plots of its ground it works (Mac
 var crop: Crop = null       # a farm's crop (it grows in stages and comes in whole: Crops); null for any other machine
 var residence: Residence = null  # a tent city's homes (see Lodging); null for any other machine
 ## Its residence's shelter, or null: what warms and beds people, as a barrel fire's does (so whatever treats the two alike asks
-## either for its `shelter`). Read only; Snapshot.DERIVED.
+## either for its `shelter`). Read only; not saved (DERIVED).
 var shelter: Shelter:
 	get:
 		return residence.shelter if residence != null else null
@@ -54,6 +57,12 @@ var crafted_total := 0
 var revenue_total := 0.0
 var line: Array[Drone] = []   # the customers queuing for it, the one being served first (see Queueing)
 var service_left := -1.0      # how long the one at the front still has to be served; below zero: nobody is being
+var _products: Array = []     # products(), kept, and what it was worked out for
+var _products_for := ""
+var _products_rank: Rank = null
+var _products_level := 0
+var _products_picks: Array = []
+var _products_n := 0
 
 
 ## `stocked`: starts with half a shelf of leftovers in the output inventory, and two crafts' worth of inputs.
@@ -128,11 +137,22 @@ func look() -> String:
 
 ## What it can be set to make: its kind's item, then whatever of its levels' products the player has taken (and what it is
 ## making, however it came to). One entry: nothing to switch between.
+## (Asked of every stand by everyone who shops, so it is kept until what it depends on changes: read it, never change it.)
 func products() -> Array:
+	# (Kept for this item, rank, level and list of picks; the size too, as a pick is appended to the same list.)
+	if _products_for == item and is_same(_products_rank, rank) and _products_level == rank.level \
+			and is_same(_products_picks, rank.picks) and _products_n == rank.picks.size() and not _products.is_empty():
+		return _products
 	var out: Array = [def().item]
 	for p in def().ladder.opened(level):
 		if rank.took("open", p) or p == item:
 			out.append(p)
+	_products = out
+	_products_for = item
+	_products_rank = rank
+	_products_level = rank.level
+	_products_picks = rank.picks
+	_products_n = rank.picks.size()
 	return out
 
 

@@ -8,13 +8,6 @@
 extends SceneTree
 
 
-func _arg(name: String, fallback: String) -> String:
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with(name + "="):
-			return a.substr(name.length() + 1)
-	return fallback
-
-
 func _initialize() -> void:
 	_run()
 
@@ -48,9 +41,9 @@ func _relief(key: String, land: Landform, png: String) -> void:
 
 func _run() -> void:
 	await process_frame  # (the tree is not up yet during _initialize: the request needs it)
-	var lat := _arg("lat", "nan").to_float()
-	var lon := _arg("lon", "nan").to_float()
-	var key := _arg("key", "")
+	var lat := ToolArgs.arg("lat", "nan").to_float()
+	var lon := ToolArgs.arg("lon", "nan").to_float()
+	var key := ToolArgs.arg("key", "")
 	if key == "":
 		key = TileKey.of(lat, lon)
 	else:
@@ -97,13 +90,13 @@ func _run() -> void:
 	var span := landform.span()
 	print("land: %s, %.0f to %.0f m above the sea; the market's ground at most %.0f%% steep" % ["flat" if landform.flat else "relief",
 		span.x, span.y, 100.0 * SiteFinder.steepest(landing.site, Atom.LAYOUT, landform)])
-	_relief(key, landform, _arg("png", ""))
+	_relief(key, landform, ToolArgs.arg("png", ""))
 	print("map: %d buildings, %d streets (%d bridges), water in %d pieces with %d m of bank" % [district.buildings.size(), district.roads.size(),
 		district.roads.filter(func(r): return r.get("bridge", false)).size(), district.get("water", {}).get("pieces", []).size(),
 		roundi(district.get("water", {}).get("edges", []).reduce(func(s, e): return s + e.a.distance_to(e.b), 0.0))])
 	print("atom: on %s at %s (along %s); the hero lands %.0f m from the market" % [landing.site.get("street", "(an open site)"), landing.site.point, landing.site.along, landing.start.distance_to(landing.market)])
 	print("people: %s" % ", ".join(w.drones.map(func(d): return "%s (%s)" % [d.label, w.profession_of(d)])))
-	var days := _arg("days", "30").to_int()
+	var days := ToolArgs.arg("days", "30").to_int()
 	w.begin_play()
 	Fixtures.fund(w, key)
 	var down := 0

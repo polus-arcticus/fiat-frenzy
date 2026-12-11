@@ -48,26 +48,13 @@ const LOOKS := {
 	"compost_toilet": {"at": [Vector3(2.95, 0, -0.85), Vector3(3.85, 0, -0.85)], "to": Vector3(1.625, 1.15, -0.85),
 		"out": Vector3(-2.95, 0, -0.85), "from": Vector3(1.4, 0.5, -0.85), "high": 1.45, "out_high": 0.08},  # (its goods go by a pipe along the ground, not across the door)
 }
-## A sorting line (the recycling center's) is the one look with a locker out for each thing it makes (`outs`: one place each,
-## in the order of MachineDef.sorts), and one in, for the raw scrap: the depot is where every scrap goes, and the haulers
-## fetch each sort from its own locker.
-const SORTING := {"sorting_line": {"at": [Vector3(-0.9, 0, 1.1)], "outs": [Vector3(1.0, 0, 1.1), Vector3(1.9, 0, 1.1), Vector3(2.8, 0, 1.1), Vector3(3.7, 0, 1.1), Vector3(4.6, 0, 1.1)],
+## A sorting line (the recycling center's) is the one look with a locker out for each thing it makes (one place each, in the
+## order of MachineDef.sorts, `step` apart from `first`), and one in, for the raw scrap: the depot is where every scrap goes,
+## and the haulers fetch each sort from its own locker. (What each item looks like and is called: ItemLooks.)
+const SORTING := {"sorting_line": {"at": [Vector3(-0.9, 0, 1.1)], "first": Vector3(1.0, 0, 1.1), "step": Vector3(0.9, 0, 0),
 	"to": Vector3(2.8, 1.0, 0.0), "from": Vector3(2.8, 1.0, 0.0), "high": 1.6}}
 const SIZE := Vector3(0.8, 2.2, 0.8)  # the box that is clicked
 const DRAW := 0.3   # the part of a craft in which a piece is on a line, at its start going in and at its end coming out
-## What is written over the output of what is not just called by its name.
-const OUT_NAMES := {"cup_of_water": "purified water", "old_skateboard": "skateboards", "old_bike": "bikes",
-	"old_coat": "old coats", "coat": "coats", "battery": "batteries", "flashlight": "flashlights"}
-const DRINKS := ["cup_of_water", "lemonade", "coffee"]
-const TINTS := {"water": Color(0.54, 0.56, 0.4), "leftovers": Color(0.74, 0.6, 0.34), "scrap": Color(0.58, 0.6, 0.65),
-	"metal_scrap": Color(0.66, 0.68, 0.72), "fabric_scrap": Color(0.68, 0.62, 0.74), "electronic_scrap": Color(0.4, 0.62, 0.5), "wood_scrap": Color(0.62, 0.46, 0.3), "plastic_scrap": Color(0.9, 0.55, 0.3), "wood": Color(0.52, 0.4, 0.26), "coffee_beans": Color(0.4, 0.27, 0.2), "copper": Color(0.78, 0.46, 0.28), "copper_wire": Color(0.85, 0.52, 0.3), "steel": Color(0.5, 0.55, 0.62), "magnet": Color(0.78, 0.2, 0.2),
-	"fuel": Color(0.82, 0.3, 0.2), "fertilizer": Color(0.76, 0.74, 0.6), "motor": Color(0.35, 0.5, 0.45), "engine": Color(0.3, 0.32, 0.38),
-	"iron_ore": Color(0.55, 0.32, 0.26), "copper_ore": Color(0.78, 0.5, 0.3), "coal": Color(0.22, 0.22, 0.24),
-	"crude_oil": Color(0.18, 0.2, 0.14), "rare_earth": Color(0.62, 0.44, 0.72), "potash": Color(0.86, 0.55, 0.5), "phosphate": Color(0.64, 0.68, 0.34), "coffee": Color(0.5, 0.34, 0.24),
-	"fruit": Color(0.8, 0.45, 0.42), "cotton": Color(0.94, 0.93, 0.9), "grain": Color(0.85, 0.73, 0.44),
-	"cup_of_water": Color(0.6, 0.8, 0.94), "lemonade": Color(0.94, 0.85, 0.48), "bread": Color(0.84, 0.62, 0.36),
-	"grain_bread": Color(0.66, 0.46, 0.28), "old_coat": Color(0.7, 0.6, 0.56), "coat": Color(0.56, 0.66, 0.78),
-	"old_skateboard": Color(0.78, 0.56, 0.5), "old_bike": Color(0.58, 0.66, 0.72), "battery": Color(0.55, 0.76, 0.6), "compost": Color(0.5, 0.38, 0.28)}
 const SIGN_IN := Color(0.95, 0.77, 0.63)
 const SIGN_OUT := Color(0.72, 0.85, 0.68)
 const STEEL := Color(0.45, 0.47, 0.52)
@@ -93,10 +80,10 @@ static func of(m: Machine) -> Array:
 		var n := out.size()
 		var high := float(spots.high) + 0.14 * n
 		var to: Vector3 = spots.to + Vector3(-0.1 * n, 0, 0)
-		out.append({"item": raw, "out": false, "name": "unfiltered water" if raw == "water" else str(raw).replace("_", " "),
-			"vessel": "barrel" if raw == "water" else "crate", "at": places[n] if n < places.size() else places[0] + step * n, "work": to, "high": high})
-	out.append({"item": m.item, "out": true, "name": OUT_NAMES.get(m.item, str(m.item).replace("_", " ")),
-		"vessel": "fridge" if m.item in DRINKS else "cabinet", "at": spots.out, "work": spots.from, "high": float(spots.get("out_high", spots.high))})
+		out.append({"item": raw, "out": false, "name": ItemLooks.sign(raw), "vessel": ItemLooks.vessel_in(raw),
+			"at": places[n] if n < places.size() else places[0] + step * n, "work": to, "high": high})
+	out.append({"item": m.item, "out": true, "name": ItemLooks.sign(m.item), "vessel": ItemLooks.vessel_out(m.item),
+		"at": spots.out, "work": spots.from, "high": float(spots.get("out_high", spots.high))})
 	return out
 
 
@@ -105,7 +92,7 @@ static func _sorting(m: Machine, spots: Dictionary) -> Array:
 	var out: Array = [{"item": "scrap", "out": false, "name": "raw scrap", "vessel": "crate", "at": spots.at[0], "work": spots.to, "high": float(spots.high)}]
 	var kinds: Array = m.def().sorts
 	for k in kinds.size():
-		out.append({"item": kinds[k], "out": true, "name": str(kinds[k]).replace("_", " "), "vessel": "cabinet", "at": spots.outs[k],
+		out.append({"item": kinds[k], "out": true, "name": ItemLooks.sign(kinds[k]), "vessel": "cabinet", "at": spots.first + spots.step * k,
 			"work": spots.from, "high": float(spots.high) + 0.1 * k})
 	return out
 
@@ -167,7 +154,7 @@ func shows(item: String) -> bool:
 
 func _build(c: Dictionary) -> Dictionary:
 	var at: Vector3 = c.at
-	var tint: Color = TINTS.get(c.item, STEEL)
+	var tint := ItemLooks.tint(c.item)
 	var pieces: Array = []
 	var gauge: MeshInstance3D = null
 	var height := 1.4
@@ -221,9 +208,10 @@ func _cabinet(at: Vector3, height: float, fridge: bool, item: String, tint: Colo
 	for k in 9:  # the bottom shelf filled first
 		var on := at + Vector3(0.2 - (k % 3) * 0.2, 0.09 + (k / 3) * 0.42, -0.06)
 		var shade := tint.darkened(0.05 * (k % 3))
-		if item in DRINKS or item == "battery":
+		var piece := ItemLooks.piece(item)
+		if piece == "can":
 			pieces.append(Look.cylinder(self, 0.065, 0.22, on + Vector3(0, 0.11, 0), shade))
-		elif item in ["bread", "grain_bread"]:
+		elif piece == "loaf":
 			pieces.append(Look.blob(self, Vector3(0.18, 0.15, 0.3), on + Vector3(0, 0.08, 0), shade))
 		else:
 			pieces.append(Look.box(self, Vector3(0.16, 0.2, 0.3), on + Vector3(0, 0.1, 0), shade))

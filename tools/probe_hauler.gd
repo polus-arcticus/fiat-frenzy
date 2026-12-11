@@ -86,6 +86,6 @@ func _initialize() -> void:
 			day_mark = w.clock.time
 			log.append("day cash $%.2f  hunger %.2f thirst %.2f warm %.2f  delivered %d  bread=%d" % [w.ledger.player_cash, p.bars.hunger, p.bars.thirst, p.bars.warmth, delivered, p.carry.count("bread")])
 	print("PROBE ", "\n".join(log))
-	print("PROBE worst ", worst, " down-spells ", starved, " deliveries ", delivered, " hauled ", w.player.hauled, " cash $", snappedf(w.ledger.player_cash, 0.01))
+	print("PROBE worst ", worst, " down-spells ", starved, " deliveries ", delivered, " hauled ", w.commerce.hauled, " cash $", snappedf(w.ledger.player_cash, 0.01))
 	print("PROBE collapses ", w.events.filter(func(e): return "collapse" in e).size(), " accounted ", Fixtures.accounted(w))
 	quit()

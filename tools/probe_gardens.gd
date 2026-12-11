@@ -14,18 +14,11 @@ const ZONE := "atom"
 const FREED := ["thrift_stall", "scrap_camp"]
 
 
-func _arg(name: String, fallback: String) -> String:
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with(name + "="):
-			return a.substr(name.length() + 1)
-	return fallback
-
-
 func _initialize() -> void:
-	var days := _arg("days", "60").to_int()
+	var days := ToolArgs.arg("days", "60").to_int()
 	var roles: Array = []
 	for crop in ["grain", "fruit"]:
-		for i in _arg(crop, "0").to_int():
+		for i in ToolArgs.arg(crop, "0").to_int():
 			roles.append(crop + "_gardener")
 	var w := World.new(false)
 	var city := Atom.seed(w, ZONE, Vector2.ZERO)

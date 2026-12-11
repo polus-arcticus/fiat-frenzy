@@ -612,7 +612,7 @@ const ROWS := {
 ## A farm's ground (OsmFarms): rows along its longest side.
 static func _farm(drape: Drape, ground: Buf, farm: Dictionary) -> void:
 	var poly: PackedVector2Array = farm.poly
-	var look: Array = ROWS[farm.crop if farm.kind == "field" else farm.kind]
+	var look: Array = ROWS.get(farm.crop if farm.kind == "field" else farm.kind, ROWS.allotment)  # (a new crop: as a garden)
 	var along := Vector2.RIGHT
 	var longest := 0.0
 	for i in poly.size():

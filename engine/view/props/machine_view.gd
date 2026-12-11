@@ -259,13 +259,13 @@ func _build_prop() -> void:
 				_farm_stand(Color(0.58, 0.69, 0.61), Color(0.95, 0.95, 0.92))
 		"small_mine":
 			_kiosk(Color(0.5, 0.44, 0.38))
-			_ore_heap(Lockers.TINTS.get(machine.item, Color(0.5, 0.5, 0.5)))
+			_ore_heap(ItemLooks.tint(machine.item))
 		"mine":
 			_kiosk(Color(0.36, 0.34, 0.34))
-			_ore_heap(Lockers.TINTS.get(machine.item, Color(0.5, 0.5, 0.5)))
+			_ore_heap(ItemLooks.tint(machine.item))
 		_:  # (a kind with no look of its own yet: a plain stall, a kiosk from level 2, so it is never invisible)
 			if machine.def().mine:
-				_pit_stand(Lockers.TINTS.get(machine.item, Color(0.5, 0.5, 0.5)))
+				_pit_stand(ItemLooks.tint(machine.item))
 			elif machine.level > 1:
 				_kiosk(Color(0.45, 0.45, 0.42))
 			else:
